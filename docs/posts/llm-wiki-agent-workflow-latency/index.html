@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>에이전트를 코드에서 떼어냈더니 실험하기가 편해졌다 | Evan’s blog</title>
+<meta name="description" content="에이전트와 Workflow를 선언형으로 나누고 13개 기능의 품질과 실행 시간을 다시 재봤다."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="index.html">
+<link rel="alternate" hreflang="en" href="../../en/posts/llm-wiki-agent-workflow-latency/index.html">
+<script defer src="../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 이동</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">글 목록</a></li><li><a href="../../design/index.html">디자인 시스템</a></li></ul>
+<div class="lang" aria-label="Language"><a href="index.html" lang="ko" hreflang="ko" aria-current="true">KO</a><a href="../../en/posts/llm-wiki-agent-workflow-latency/index.html" lang="en" hreflang="en">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← 글 목록으로</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">설명문</span><span>·</span><span>실험</span><span>·</span><span class="record-date">작성일 <time datetime="2026-12-29">2026-12-29</time></span></div><h1>에이전트를 코드에서 떼어냈더니 실험하기가 편해졌다</h1><p class="dek">에이전트와 Workflow를 선언형으로 나누고 13개 기능의 품질과 실행 시간을 다시 재봤다.</p><p class="article-byline">박은수 (Evan Park)</p></header>
+
+<nav class="toc" aria-label="목차"><span class="toc-title">목차</span><a href="#s1">01 · 프롬프트 하나 바꾸려고 빌드부터</a><a href="#s2">02 · AI가 할 일과 앱이 지켜야 할 일</a><a href="#s3">03 · 검사를 많이 한다고 꼭 결과가 좋아지는 건 아니었다</a><a href="#s4">04 · 이번에는 점수를 보고 바꾸기로 했다</a><a href="#s5">05 · 열심히 고치는 밤보다 반복해서 고칠 수 있는 구조</a></nav>
+<div class="prose"><section id="s1"><h2>프롬프트 하나 바꾸려고 빌드부터</h2><p>LLM Wiki를 몇 달 만들다 보니 AI를 호출하는 기능이 꽤 늘어났다. 이미지로 업무를 캡처하고, 할 일을 다듬고, 작업 기록을 정리하고, 끝난 일을 보고서로 만든다. 다 AI를 쓰지만 원하는 결과도, 필요한 입력도 제각각이다.</p><p>처음에는 프롬프트를 조금 바꾸고 싶어도 네이티브 코드까지 찾아 들어가야 했다. 여러 호출이 엮인 보고서 생성은 더 골치 아팠다. 어떤 호출을 줄여야 할지 생각하려면 구현을 읽고, 수정한 코드를 다시 검증하고, 모델에 넣어 보는 과정을 반복했다. 글을 조금 더 잘 쓰게 하는 일에 빌드부터 해야 하니 이게 참 번거롭더라.</p></section><section id="s2"><h2>AI가 할 일과 앱이 지켜야 할 일</h2><p>그래서 이번에는 기능이 받아야 할 입력과 돌려줘야 할 출력부터 정리했다. 보고서 생성이면 입력에 어떤 기록과 제약이 들어오는지, 결과가 어떤 객체여야 하는지를 계약으로 둔다. 그걸 만들어 내는 과정이 꼭 하나일 필요는 없다.</p><p>에이전트의 역할과 프롬프트는 선언형 파일로 옮겼다. 여러 에이전트가 필요한 경우에는 의존 관계가 있는 Workflow로 묶고, 설정에서 Default와 다른 프로파일을 고를 수 있게 했다. 기능 호출부는 선택된 에이전트의 상세 구현을 알 필요가 없다. 공통 실행 계층을 거쳐 계약에 맞는 결과를 받으면 된다.</p><p>그렇다고 앱이 지켜야 할 것까지 프롬프트에 넘기지는 않았다. 스키마에 맞는지, 출처와 식별자가 실제 자료에 있는지, 권한이 있는 동작인지, 결과를 어디에 저장할지는 여전히 앱이 확인한다. 내가 바꾸고 싶은 건 AI의 일하는 방식이지 앱이 데이터를 보호하는 방식이 아니니까.</p><p>이렇게 나누고 보니 새로운 테스트 방법이 눈에 들어왔다. 한 기능의 실제 입력을 저장해 두고, 다른 프로파일의 결과를 같은 출력 계약으로 비교할 수 있는 것이다.</p></section><section id="s3"><h2>검사를 많이 한다고 꼭 결과가 좋아지는 건 아니었다</h2><p>예를 들어 보고서에서 작성→검증→재작성이라는 흐름을 만들 수 있다. 결과를 확인하는 데는 도움이 되지만, 호출할 때마다 모델은 자료를 다시 읽고 응답을 생성한다. 굳이 모든 문서에 여러 번씩 검토를 시킬 이유가 있을까?</p><p>반대로 무조건 호출을 줄이는 것도 답은 아니었다. 승인 전에는 주문하거나 결제하지 말라는 조건이 보고서에서 빠지는 일이 있었다. 살펴보니 입력을 만들 때 그 조건을 담은 원본의 일부를 빠뜨리고 있었다. 입력을 고친 뒤에도 모델이 그 제약을 답에 반영하지 않는 경우가 있었다.</p><p>스키마를 통과했다는 사실과 좋은 보고서라는 사실은 다른 얘기였다. 여기서 필요한 건 검증 에이전트가 몇 개냐를 세는 게 아니라, 왜 틀렸는지 찾아서 다음 실행에서 같은 문제를 놓치지 않는 것이었다.</p></section><section id="s4"><h2>이번에는 점수를 보고 바꾸기로 했다</h2><p>테스트할 기능을 13개로 묶고 각 기능에 두 가지 입력을 준비했다. 평소 앱이 실제로 넣는 텍스트, 이미지 등 입력 구조를 그대로 가져가고, 기능별 출력 계약도 같이 검사했다. 내용은 별도 평가에서 채점했다. 빠르게 나왔다고 필요한 항목이 사라진 답을 성공으로 계산할 수는 없으니까.</p><p>새벽에 돌린 최적화 프로파일에서는 26개가 모두 완료됐다. 앱의 동작과 출력 스키마, 내용상 반드시 만족해야 할 조건을 모두 통과했다. 별도 모델 평가에서 평균 품질 점수는 100점 만점에 98.04점, 실제 작업 완료까지 걸린 시간은 평균 14.53초였다. 10초 안에 끝난 작업은 26개 중 11개였다.</p><p>같은 코드와 입력, 실행 정책으로 Default도 다시 돌렸다. 중간에 모델 서비스에서 502/503 오류가 나서 26개 중 14개만 정상적으로 모델 응답까지 마쳤다. 그 14개에 한해서는 Default 평균이 16.11초, 최적화 프로파일이 11.93초였다. 이번엔 전체 Default 실행 결과와 품질 점수를 얻지 못했으니, 두 프로파일의 전체 성능 비교는 다음으로 미뤘다.</p><p>지금 내가 재밌게 본 건 평균 하나가 아니다. 같은 앱 안에서도 기능별로 시간이 크게 다르다는 점이다.</p><p>짧은 데이터를 정리하는 작업은 이미 몇 초 만에 끝나는데, 긴 지식 문서는 그렇지 않았다. 이런 문서에는 왜 결정이 바뀌었는지, 무엇이 아직 열린 질문인지, 어떤 근거를 참조하는지가 한데 얽혀 있다. 입력을 쓸데없이 반복해서 읽는 부분은 줄여 보겠지만, 문서 본문이나 근거를 잘라 내서 빠른 것처럼 만들고 싶지는 않다. 독립적인 블록이라면 동시에 실행할 수도 있지만, 서로의 판단을 이해해야 하는 부분까지 억지로 쪼개면 다시 이어 붙이는 일이 생긴다.</p></section><figure class="visual"><div class="visual-head"><h3>같은 최적화 프로파일, 기능에 따라 다른 시간</h3><span class="badge">한눈에 보기</span></div><div class="info-compare"><table aria-label="같은 최적화 프로파일, 기능에 따라 다른 시간"><thead><tr><th scope="col">기능</th><th scope="col">입력 V1 · 품질/시간</th><th scope="col">입력 V2 · 품질/시간</th></tr></thead><tbody><tr><td data-label="기능">정리(Cleanup)</td><td data-label="입력 V1 · 품질/시간">100 / 2.94초</td><td data-label="입력 V2 · 품질/시간">100 / 2.52초</td></tr><tr><td data-label="기능">조사(Investigation)</td><td data-label="입력 V1 · 품질/시간">99 / 8.34초</td><td data-label="입력 V2 · 품질/시간">99 / 7.52초</td></tr><tr><td data-label="기능">보고서</td><td data-label="입력 V1 · 품질/시간">94 / 10.26초</td><td data-label="입력 V2 · 품질/시간">94 / 19.67초</td></tr><tr><td data-label="기능">지식 문서 초안</td><td data-label="입력 V1 · 품질/시간">98 / 53.62초</td><td data-label="입력 V2 · 품질/시간">96 / 40.06초</td></tr></tbody></table></div><figcaption>13개 기능의 두 입력을 모두 돌려봤다. 이 표는 그중 네 기능의 실제 품질 점수와 작업 완료까지의 시간이다.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>계약을 고정하고 실행 흐름을 바꿔 보는 실험</h3><span class="badge">Mermaid · 흐름</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+  A[기능과 고정 평가 입력] --&gt; B[입출력 계약]
+  B --&gt; C[선택된 Agent 또는 Workflow]
+  C --&gt; D[공통 실행기]
+  D --&gt; E{스키마·출처·권한 확인}
+  E -- 통과 --&gt; F[내용 품질과 전체 실행시간]
+  E -- 실패 --&gt; G[누락·실패 원인 확인]
+  F --&gt; H[프로파일 수정 여부 판단]
+  G --&gt; H
+  H --&gt; C</pre></div><details class="diagram-code"><summary>Mermaid 원본 보기</summary><pre>flowchart TD
+  A[기능과 고정 평가 입력] --&gt; B[입출력 계약]
+  B --&gt; C[선택된 Agent 또는 Workflow]
+  C --&gt; D[공통 실행기]
+  D --&gt; E{스키마·출처·권한 확인}
+  E -- 통과 --&gt; F[내용 품질과 전체 실행시간]
+  E -- 실패 --&gt; G[누락·실패 원인 확인]
+  F --&gt; H[프로파일 수정 여부 판단]
+  G --&gt; H
+  H --&gt; C</pre></details><figcaption>실패한 조건과 내용 품질, 실제 종료 시간을 보고 다음 프로파일을 선택한다.</figcaption></figure><section id="s5"><h2>열심히 고치는 밤보다 반복해서 고칠 수 있는 구조</h2><p>이번 목표는 응답 시간을 10초 안으로 만드는 것이었다. 평균 14.53초, 11개만 10초 이내였으니 아직 갈 길이 있다. 로컬 Gemma4에서도 세 번 더 시험했는데, 한 작업은 결과의 모순을 앱이 발견해 거절했고 나머지 두 작업은 시간 제한을 넘겼다.</p><p>긴 문서의 입력 중복을 줄이거나 일부 보고서 작업을 병렬로 처리하는 프로파일도 만들어 앱 내부 테스트까지 돌렸다. 실제 모델 평가를 끝내기 전에는 기존 방식에 넣지 않았다. 다음번에는 준비된 프로파일을 그대로 선택해 느린 기능부터 다시 측정해 볼 생각이다.</p><p>그런데 예전과 달라진 게 하나 있다. 이제 실험이 안 풀리면 설정에서 프로파일을 바꿔 다시 돌려 볼 수 있다. 동일한 평가 입력이 있고, 계약 검사와 품질 점수, 작업 종료까지 걸린 시간이 있다. 새로운 에이전트가 더 빠르게 답했을 때 어느 항목을 놓쳤는지도 볼 수 있다.</p><p>에이전트 프롬프트, 호출 수, Workflow와 프로파일은 바꿔 볼 수 있다. 하지만 같은 기능별 계약과 실제 평가 입력, 필요한 내용과 근거, 앱의 권한·저장 안전장치는 그대로 둔다. 그러고 나서 앱 동작, 필수 조건과 출력 스키마, 내용 점수와 작업 완료까지의 시간을 본다.</p><p>굳이 모든 기능을 하나의 똑똑한 에이전트에 넣지도, 모든 에이전트에 똑같은 긴 Workflow를 강제하지도 않아도 된다. 기능 하나를 하나의 계약으로 보고, 거기에 맞는 방식은 나중에 바꿔 볼 수 있게 한 것. 나는 이번에 그쪽이 더 마음에 든다.</p></section><blockquote>기능 하나를 하나의 계약으로 보고, 거기에 맞는 방식은 나중에 바꿔 볼 수 있게 한 것. 나는 이번에 그쪽이 더 마음에 든다.</blockquote>
+</div>
+</article>
+<aside class="related"><h3>함께 읽으면 좋은 글</h3><ul><li><a href="../llm-wiki-experiments/index.html">LLM Wiki를 만들면서 바꿔 본 것들</a></li><li><a href="../second-brain-rules-hosting/index.html">노트를 정리하는 규칙과 호스팅은 별개의 제품일 수 있다</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>박은수 (Evan Park)</div><div>개발하고 일하면서 배운 것들.</div></div></footer>
+</body></html>

@@ -2229,5 +2229,191 @@
       "comicIntro": "Thirty lunches, and a kitchen that can prepare fifteen at a time."
     },
     "comic": "case-law"
+  },
+  {
+    "slug": "llm-wiki-agent-workflow-latency",
+    "kind": "explainer",
+    "category": "experiments",
+    "date": "2026-12-29",
+    "cover": "agent-workflow-latency.svg",
+    "ko": {
+      "title": "에이전트를 코드에서 떼어냈더니 실험하기가 편해졌다",
+      "summary": "에이전트와 Workflow를 선언형으로 나누고 13개 기능의 품질과 실행 시간을 다시 재봤다.",
+      "alt": "같은 기능 계약에 두 가지 workflow를 연결하고 동일한 검사로 평가한 뒤 프로파일을 다시 조정하는 구조",
+      "caption": "기능 계약은 그대로 두고 실행 방식만 바꾸어 비교한다.",
+      "sections": [
+        {
+          "title": "프롬프트 하나 바꾸려고 빌드부터",
+          "paragraphs": [
+            "LLM Wiki를 몇 달 만들다 보니 AI를 호출하는 기능이 꽤 늘어났다. 이미지로 업무를 캡처하고, 할 일을 다듬고, 작업 기록을 정리하고, 끝난 일을 보고서로 만든다. 다 AI를 쓰지만 원하는 결과도, 필요한 입력도 제각각이다.",
+            "처음에는 프롬프트를 조금 바꾸고 싶어도 네이티브 코드까지 찾아 들어가야 했다. 여러 호출이 엮인 보고서 생성은 더 골치 아팠다. 어떤 호출을 줄여야 할지 생각하려면 구현을 읽고, 수정한 코드를 다시 검증하고, 모델에 넣어 보는 과정을 반복했다. 글을 조금 더 잘 쓰게 하는 일에 빌드부터 해야 하니 이게 참 번거롭더라."
+          ]
+        },
+        {
+          "title": "AI가 할 일과 앱이 지켜야 할 일",
+          "paragraphs": [
+            "그래서 이번에는 기능이 받아야 할 입력과 돌려줘야 할 출력부터 정리했다. 보고서 생성이면 입력에 어떤 기록과 제약이 들어오는지, 결과가 어떤 객체여야 하는지를 계약으로 둔다. 그걸 만들어 내는 과정이 꼭 하나일 필요는 없다.",
+            "에이전트의 역할과 프롬프트는 선언형 파일로 옮겼다. 여러 에이전트가 필요한 경우에는 의존 관계가 있는 Workflow로 묶고, 설정에서 Default와 다른 프로파일을 고를 수 있게 했다. 기능 호출부는 선택된 에이전트의 상세 구현을 알 필요가 없다. 공통 실행 계층을 거쳐 계약에 맞는 결과를 받으면 된다.",
+            "그렇다고 앱이 지켜야 할 것까지 프롬프트에 넘기지는 않았다. 스키마에 맞는지, 출처와 식별자가 실제 자료에 있는지, 권한이 있는 동작인지, 결과를 어디에 저장할지는 여전히 앱이 확인한다. 내가 바꾸고 싶은 건 AI의 일하는 방식이지 앱이 데이터를 보호하는 방식이 아니니까.",
+            "이렇게 나누고 보니 새로운 테스트 방법이 눈에 들어왔다. 한 기능의 실제 입력을 저장해 두고, 다른 프로파일의 결과를 같은 출력 계약으로 비교할 수 있는 것이다."
+          ]
+        },
+        {
+          "title": "검사를 많이 한다고 꼭 결과가 좋아지는 건 아니었다",
+          "paragraphs": [
+            "예를 들어 보고서에서 작성→검증→재작성이라는 흐름을 만들 수 있다. 결과를 확인하는 데는 도움이 되지만, 호출할 때마다 모델은 자료를 다시 읽고 응답을 생성한다. 굳이 모든 문서에 여러 번씩 검토를 시킬 이유가 있을까?",
+            "반대로 무조건 호출을 줄이는 것도 답은 아니었다. 승인 전에는 주문하거나 결제하지 말라는 조건이 보고서에서 빠지는 일이 있었다. 살펴보니 입력을 만들 때 그 조건을 담은 원본의 일부를 빠뜨리고 있었다. 입력을 고친 뒤에도 모델이 그 제약을 답에 반영하지 않는 경우가 있었다.",
+            "스키마를 통과했다는 사실과 좋은 보고서라는 사실은 다른 얘기였다. 여기서 필요한 건 검증 에이전트가 몇 개냐를 세는 게 아니라, 왜 틀렸는지 찾아서 다음 실행에서 같은 문제를 놓치지 않는 것이었다."
+          ]
+        },
+        {
+          "title": "이번에는 점수를 보고 바꾸기로 했다",
+          "paragraphs": [
+            "테스트할 기능을 13개로 묶고 각 기능에 두 가지 입력을 준비했다. 평소 앱이 실제로 넣는 텍스트, 이미지 등 입력 구조를 그대로 가져가고, 기능별 출력 계약도 같이 검사했다. 내용은 별도 평가에서 채점했다. 빠르게 나왔다고 필요한 항목이 사라진 답을 성공으로 계산할 수는 없으니까.",
+            "새벽에 돌린 최적화 프로파일에서는 26개가 모두 완료됐다. 앱의 동작과 출력 스키마, 내용상 반드시 만족해야 할 조건을 모두 통과했다. 별도 모델 평가에서 평균 품질 점수는 100점 만점에 98.04점, 실제 작업 완료까지 걸린 시간은 평균 14.53초였다. 10초 안에 끝난 작업은 26개 중 11개였다.",
+            "같은 코드와 입력, 실행 정책으로 Default도 다시 돌렸다. 중간에 모델 서비스에서 502/503 오류가 나서 26개 중 14개만 정상적으로 모델 응답까지 마쳤다. 그 14개에 한해서는 Default 평균이 16.11초, 최적화 프로파일이 11.93초였다. 이번엔 전체 Default 실행 결과와 품질 점수를 얻지 못했으니, 두 프로파일의 전체 성능 비교는 다음으로 미뤘다.",
+            "지금 내가 재밌게 본 건 평균 하나가 아니다. 같은 앱 안에서도 기능별로 시간이 크게 다르다는 점이다.",
+            "짧은 데이터를 정리하는 작업은 이미 몇 초 만에 끝나는데, 긴 지식 문서는 그렇지 않았다. 이런 문서에는 왜 결정이 바뀌었는지, 무엇이 아직 열린 질문인지, 어떤 근거를 참조하는지가 한데 얽혀 있다. 입력을 쓸데없이 반복해서 읽는 부분은 줄여 보겠지만, 문서 본문이나 근거를 잘라 내서 빠른 것처럼 만들고 싶지는 않다. 독립적인 블록이라면 동시에 실행할 수도 있지만, 서로의 판단을 이해해야 하는 부분까지 억지로 쪼개면 다시 이어 붙이는 일이 생긴다."
+          ]
+        },
+        {
+          "title": "열심히 고치는 밤보다 반복해서 고칠 수 있는 구조",
+          "paragraphs": [
+            "이번 목표는 응답 시간을 10초 안으로 만드는 것이었다. 평균 14.53초, 11개만 10초 이내였으니 아직 갈 길이 있다. 로컬 Gemma4에서도 세 번 더 시험했는데, 한 작업은 결과의 모순을 앱이 발견해 거절했고 나머지 두 작업은 시간 제한을 넘겼다.",
+            "긴 문서의 입력 중복을 줄이거나 일부 보고서 작업을 병렬로 처리하는 프로파일도 만들어 앱 내부 테스트까지 돌렸다. 실제 모델 평가를 끝내기 전에는 기존 방식에 넣지 않았다. 다음번에는 준비된 프로파일을 그대로 선택해 느린 기능부터 다시 측정해 볼 생각이다.",
+            "그런데 예전과 달라진 게 하나 있다. 이제 실험이 안 풀리면 설정에서 프로파일을 바꿔 다시 돌려 볼 수 있다. 동일한 평가 입력이 있고, 계약 검사와 품질 점수, 작업 종료까지 걸린 시간이 있다. 새로운 에이전트가 더 빠르게 답했을 때 어느 항목을 놓쳤는지도 볼 수 있다.",
+            "에이전트 프롬프트, 호출 수, Workflow와 프로파일은 바꿔 볼 수 있다. 하지만 같은 기능별 계약과 실제 평가 입력, 필요한 내용과 근거, 앱의 권한·저장 안전장치는 그대로 둔다. 그러고 나서 앱 동작, 필수 조건과 출력 스키마, 내용 점수와 작업 완료까지의 시간을 본다.",
+            "굳이 모든 기능을 하나의 똑똑한 에이전트에 넣지도, 모든 에이전트에 똑같은 긴 Workflow를 강제하지도 않아도 된다. 기능 하나를 하나의 계약으로 보고, 거기에 맞는 방식은 나중에 바꿔 볼 수 있게 한 것. 나는 이번에 그쪽이 더 마음에 든다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "같은 최적화 프로파일, 기능에 따라 다른 시간",
+        "columns": [
+          "기능",
+          "입력 V1 · 품질/시간",
+          "입력 V2 · 품질/시간"
+        ],
+        "rows": [
+          [
+            "정리(Cleanup)",
+            "100 / 2.94초",
+            "100 / 2.52초"
+          ],
+          [
+            "조사(Investigation)",
+            "99 / 8.34초",
+            "99 / 7.52초"
+          ],
+          [
+            "보고서",
+            "94 / 10.26초",
+            "94 / 19.67초"
+          ],
+          [
+            "지식 문서 초안",
+            "98 / 53.62초",
+            "96 / 40.06초"
+          ]
+        ],
+        "caption": "13개 기능의 두 입력을 모두 돌려봤다. 이 표는 그중 네 기능의 실제 품질 점수와 작업 완료까지의 시간이다."
+      },
+      "diagram": {
+        "heading": "계약을 고정하고 실행 흐름을 바꿔 보는 실험",
+        "code": "flowchart TD\n  A[기능과 고정 평가 입력] --> B[입출력 계약]\n  B --> C[선택된 Agent 또는 Workflow]\n  C --> D[공통 실행기]\n  D --> E{스키마·출처·권한 확인}\n  E -- 통과 --> F[내용 품질과 전체 실행시간]\n  E -- 실패 --> G[누락·실패 원인 확인]\n  F --> H[프로파일 수정 여부 판단]\n  G --> H\n  H --> C",
+        "caption": "실패한 조건과 내용 품질, 실제 종료 시간을 보고 다음 프로파일을 선택한다."
+      },
+      "quote": "기능 하나를 하나의 계약으로 보고, 거기에 맞는 방식은 나중에 바꿔 볼 수 있게 한 것. 나는 이번에 그쪽이 더 마음에 든다."
+    },
+    "en": {
+      "title": "Moving agents out of the application code made experiments easier",
+      "summary": "I freed the agent workflows from native code and measured the quality and latency of 13 features.",
+      "alt": "Two selectable workflows run against the same feature contract and checks, with results feeding back into a profile adjustment",
+      "caption": "Keep the feature contract fixed and compare the execution paths.",
+      "sections": [
+        {
+          "title": "A prompt tweak started with a build",
+          "paragraphs": [
+            "After a few months of building LLM Wiki, I had accumulated quite a few AI-powered features. I capture work from images, refine tasks, organize work logs, and turn completed work into reports. All of them use AI, but they take different inputs and need different results.",
+            "At first, even a small prompt adjustment sent me digging through native code. Reports had several calls strung together, which made things especially awkward. To decide which call I could get rid of, I had to read the implementation, change it, build and validate the code, and run the model again. I was trying to improve a piece of writing and had to start with a build. That got old quickly."
+          ]
+        },
+        {
+          "title": "What the AI can do and what the app has to keep doing",
+          "paragraphs": [
+            "This time I started by defining what each feature takes in and what it returns. For a report, the contract specifies which records and constraints come in and what the output object looks like. There doesn't have to be just one way of producing it.",
+            "I moved the agents' roles and prompts into declarative files. When a job needs several agents, I can group them in a workflow with explicit dependencies and select the default or a different profile in configuration. The calling feature doesn't need to know every detail of the selected agent; it invokes a common controller and receives an answer shaped by the contract.",
+            "I didn't move the things the app has to enforce into a prompt. The app still checks structures, source references and identifiers, whether an action is allowed, and where a result is saved. I wanted to change how the AI does the work, not how the application protects its data.",
+            "That separation gave me a much more appealing way to test. Keep the same actual feature inputs and compare different profiles against the same output contract."
+          ]
+        },
+        {
+          "title": "More checks didn't always make a better result",
+          "paragraphs": [
+            "A report, for example, can go through a draft, review, and rewrite. That can be useful. But every call costs time for the model to read the source again and generate an answer. Does every document really need several rounds of review?",
+            "Cutting calls indiscriminately didn't work either. A constraint against ordering or paying before approval disappeared from a generated report. Looking closer, I found part of the original record containing that constraint was missing from the assembled input. Fixing the input didn't guarantee that the writer would actually mention the restriction, either.",
+            "Passing the JSON schema was not the same thing as writing a good report. I didn't want the goal to become having more verifier agents. I wanted to understand the failure and see if the next run handled it better."
+          ]
+        },
+        {
+          "title": "This time I decided to let the scores guide the changes",
+          "paragraphs": [
+            "I grouped the work into 13 features and prepared two fixed inputs for each. I exercised the app's actual input shapes, including text and images, and checked each feature's output contract. I also evaluated the substance of the answer separately. An answer that arrived quickly by dropping a required item wasn't a successful answer.",
+            "The optimized profile finished all 26 cases that night. Every case passed the app’s expected behavior, output schema, and essential content requirements. An independent model evaluation gave it an average quality score of 98.04 out of 100, and the average end-to-end task time was 14.53 seconds. Eleven of the 26 finished within ten seconds.",
+            "I also ran the default profile with the same code, inputs and execution policy. The model service started returning 502/503 errors partway through, so only 14 of the 26 had complete model-backed results. On those same 14 cases, the default averaged 16.11 seconds versus 11.93 for the optimized profile. I couldn't complete the full default run or its quality evaluation, so the comparison of the two profiles as a whole will have to wait.",
+            "The interesting part wasn't just an average. Different features in the same app had radically different response times.",
+            "Cleanup work on a short piece of data already finished within seconds. Long-form knowledge drafts were a different story. The reasons for decisions, open questions, and citations are intertwined in these documents. I'd like to cut redundant reading and calls, but I don't want to make the numbers look better by cutting out the document or the evidence. Independent pieces may be able to run together. Splitting work whose meaning is tied together just gives me a new problem of putting it back together."
+          ]
+        },
+        {
+          "title": "A better way to keep experimenting",
+          "paragraphs": [
+            "My goal for the evening was getting response times under ten seconds. With a 14.53-second average and just 11 cases within ten seconds, I still have work to do. I tried three more cases with a local Gemma4 model: the application rejected one output because it contained a contradiction, and the other two exceeded their deadlines.",
+            "I also prepared profiles that reduce repeated source text in long documents or run independent pieces of report generation concurrently. They passed the application-side tests, but I didn't put them into the existing profile before finishing their model evaluations. Next time I can select those profiles and start measuring the slower features again.",
+            "One thing has already changed. When an experiment doesn't work, I can change profiles in configuration and run it again. I have the same test inputs, contract checks, content scores, and time to the actual completion of the task. When an agent replies faster, I can see which requirement it happened to lose along the way.",
+            "I can change agent prompts, call counts, workflows and profiles, but keep the same feature contracts, real evaluation inputs, necessary document content and evidence, and application permission and persistence safeguards. Then I check application behavior, essential requirements and the output schema, content quality, and time to actual completion.",
+            "I don't need to put every feature into one smart agent or force every feature through the same lengthy workflow. Treat each feature as a contract and give myself room to change the workflow behind that contract. That's the part I like about this design."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "Same optimized profile, different feature times",
+        "columns": [
+          "Feature",
+          "Input V1 · quality/time",
+          "Input V2 · quality/time"
+        ],
+        "rows": [
+          [
+            "Cleanup",
+            "100 / 2.94 s",
+            "100 / 2.52 s"
+          ],
+          [
+            "Investigation",
+            "99 / 8.34 s",
+            "99 / 7.52 s"
+          ],
+          [
+            "Report",
+            "94 / 10.26 s",
+            "94 / 19.67 s"
+          ],
+          [
+            "Knowledge draft",
+            "98 / 53.62 s",
+            "96 / 40.06 s"
+          ]
+        ],
+        "caption": "I ran two inputs for each of 13 features. These four features show their actual quality score and time to completion."
+      },
+      "diagram": {
+        "heading": "The experiment loop with a fixed contract",
+        "code": "flowchart TD\n  A[Feature and frozen inputs] --> B[Input-output contract]\n  B --> C[Selected agent or workflow]\n  C --> D[Shared executor]\n  D --> E{Schema, source and permission checks}\n  E -- Pass --> F[Content quality and end-to-end time]\n  E -- Fail --> G[Find what was lost or failed]\n  F --> H[Decide whether to change the profile]\n  G --> H\n  H --> C",
+        "caption": "Use failed requirements, content quality and total elapsed time to choose the next profile."
+      },
+      "quote": "Treat each feature as a contract and give myself room to change the workflow behind that contract. That's the part I like about this design."
+    },
+    "dateKind": "note"
   }
 ]

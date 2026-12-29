@@ -39,7 +39,7 @@ backend is needed. To enable the site when the author has approved publication:
 `.nojekyll` is included and all site links and assets work relative to the project
 subpath. Pages hosting is not enabled as part of the initial repository upload.
 
-The initial archive contains 18 bilingual articles (36 language variants): seven
+The archive contains 19 bilingual articles (38 language variants): eight
 explainers and eleven essays. Each article and index displays only the original writing date or explicitly
 labelled conversation date. Adaptation history belongs in Git, not the article.
 
