@@ -160,3 +160,20 @@ details pre{white-space:pre-wrap;font:12px/1.6 var(--mono);overflow-wrap:anywher
 .benchmark tbody tr:last-child{background:#f5e7c9;font-weight:700}
 .benchmark figcaption{border-top:0}
 @media(max-width:560px){.benchmark table{font-size:12px}.benchmark th,.benchmark td{padding:7px 5px}.benchmark thead th:first-child{width:35%}.benchmark .visual-head{padding:12px}.benchmark .visual-head h3{font-size:14px}}
+
+/* Native vs declarative execution: readable HTML infographic, not a raster with tiny labels. */
+.declaration-architecture .arch-compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:18px 18px 0}
+.declaration-architecture section{margin:0;min-width:0;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--paper)}
+.declaration-architecture h4{margin:0 0 12px;font-size:15px;line-height:1.4;color:var(--ink)}
+.arch-stack{list-style:none;padding:0;margin:0;display:grid;gap:13px}.arch-stack li{position:relative;min-width:0;border:1px solid var(--line);border-radius:5px;padding:9px 10px;background:var(--card)}
+.arch-stack li:not(:last-child)::after{content:'↓';color:var(--jade);position:absolute;bottom:-14px;left:50%;font-size:13px;line-height:14px;font-weight:750}
+.arch-stack strong,.arch-stack span,.arch-config-item span,.arch-choice span{display:block;font-size:13px;line-height:1.45;overflow-wrap:anywhere}.arch-stack strong{color:var(--ink);font-size:14px;margin-bottom:3px}
+.arch-before .arch-stack li:nth-child(2){border-left:4px solid var(--rust)}.arch-after .arch-stack li:nth-child(2){background:var(--mint);border-color:#a8c7b1}.arch-after .arch-stack li:nth-child(1),.arch-after .arch-stack li:nth-child(3){border-left:4px solid var(--jade)}
+.arch-input{margin:12px 18px 0;padding:12px;background:var(--mint);border:1px solid #bdd3c1;border-radius:7px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.arch-input>span{grid-column:1/-1;font-weight:700;color:var(--ink);font-size:13px}.arch-config-item{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:5px;padding:9px}.arch-config-item code,.arch-choice code,.arch-operation code{font:600 12px/1.5 var(--mono);overflow-wrap:anywhere;color:var(--jade);display:block;margin-bottom:5px}
+.arch-example{margin:20px 18px 18px;border-top:1px solid var(--line);padding-top:15px}.arch-operation{text-align:center;background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:8px;position:relative;margin:0 0 12px}.arch-operation code{color:var(--ink);margin:0}
+.arch-choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}.arch-choice{min-width:0;border:1px solid var(--line);border-radius:6px;padding:11px;background:var(--paper)}.arch-choice:nth-child(2){background:var(--mint);border-color:#a8c7b1}.arch-choice strong{color:var(--ink);font-size:14px;display:block;margin-bottom:5px}.arch-choice code{font-size:11px}.arch-guard{margin-top:10px;background:#f5e7c9;padding:9px 11px;border-radius:5px;color:var(--ink);font-size:13px;line-height:1.5}
+@media(max-width:600px){.declaration-architecture .arch-compare{grid-template-columns:1fr;padding:12px 12px 0;gap:10px}.arch-input{margin:10px 12px 0;grid-template-columns:1fr;gap:6px}.arch-config-item{display:grid;grid-template-columns:minmax(75px,29%) 1fr;gap:8px}.arch-config-item code{margin:0}.arch-example{margin:14px 12px 12px}.arch-choices{grid-template-columns:1fr;gap:7px}.arch-example h4{font-size:14px}.arch-choice code{font-size:12px}}
+
+.code-example pre{margin:0;padding:14px 17px;background:var(--paper);font:13px/1.6 var(--mono);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}.code-example code{font:inherit;white-space:inherit;user-select:text}.code-example figcaption{border-top:1px solid var(--line)}
+@media(max-width:560px){.code-example pre{padding:12px 9px;font-size:11px}}

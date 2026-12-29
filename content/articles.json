@@ -2257,7 +2257,13 @@
             "스키마, 출처, 권한, 결과 저장처럼 앱이 지켜야 할 것은 그대로 뒀다. 이제 더 단순한 Agent 하나로 바꿔 보거나 필요할 때만 여러 개를 묶을 수 있다. 그때마다 기능의 네이티브 호출 코드를 바꿀 필요는 없어졌다.",
             "실제 기능에 들어가는 입력은 평가셋으로 고정했다. 같은 계약으로 결과를 확인하고, 별도 모델로 내용의 품질을 채점하며, 시작부터 실제 작업 종료까지 시간을 잰다. AI가 결과표를 읽고 느린 기능이나 놓친 요구사항을 찾으면 어떤 Workflow를 바꿔 볼지 정하고 실행한다.",
             "이제 실험마다 어떻게 할지 사람에게 물어보지 않아도 된다. 실패 원인 확인 → 설정 변경 → 같은 평가 실행 → 결과 읽기 → 다음 선택. 이 루프를 AI에게 맡길 수 있게 된 것이다. 실험할 때는 워크트리도 분리하고 기존 Default는 그대로 뒀다."
-          ]
+          ],
+          "codeExample": {
+            "heading": "agents.conf · 보고서 생성 경로만 발췌",
+            "language": "yaml",
+            "code": "version: 3\nprofiles:\n  default:\n    agents:\n      report_generation: report_generation_workflow\n  optimized:\n    extends: default\n    agents:\n      report_generation: report_generation_compact_workflow",
+            "caption": "같은 report_generation 계약을 사용한다. 프로파일만 바꾸면 실행할 Workflow가 달라진다."
+          }
         },
         {
           "title": "어젯밤 루프가 남긴 결과",
@@ -2277,32 +2283,6 @@
           ]
         }
       ],
-      "info": {
-        "heading": "AI가 루프를 실행하기 위한 세 가지",
-        "columns": [
-          "AI가 할 일",
-          "고정된 기준",
-          "다음 시도"
-        ],
-        "rows": [
-          [
-            "느린 기능이나 누락 요구사항 찾기",
-            "동일 실제 입력, 동일 계약",
-            "문제 있는 Workflow 선택"
-          ],
-          [
-            "프롬프트·호출·의존성 변경",
-            "스키마, 출처·권한·저장 안전장치",
-            "같은 평가셋으로 실행"
-          ],
-          [
-            "새 결과 읽기",
-            "내용 점수와 전체 작업 시간",
-            "유지·수정·되돌림 결정"
-          ]
-        ],
-        "caption": "같은 기준으로 테스트 결과를 읽을 수 있으면 AI도 다음 실험을 고를 수 있다."
-      },
       "diagram": {
         "heading": "AI가 직접 반복하는 실험 루프",
         "code": "flowchart TD\n A[고정 평가 입력] --> B[선택된 Agent/Workflow]\n B --> C[실제 앱 기능 실행]\n C --> D[계약 검사 · 품질 점수 · 완료 시간]\n D --> E[AI가 결과와 실패 원인 확인]\n E --> F{다음 시도}\n F -- 개선 시도 --> G[선언형 설정 수정]\n G --> B\n F -- 통과/보류 --> H[후보 유지 또는 되돌림]",
@@ -2491,7 +2471,71 @@
         "AI는 성공할 때까지 반복한다.",
         "채점만 하는 에이전트를 떠올린다.",
         "AI는 점수에 맞춰 개선을 반복한다."
-      ]
+      ],
+      "architecture": {
+        "heading": "네이티브 호출에서 선언형 Workflow로",
+        "before_label": "이전 · 네이티브 코드에 묶인 방식",
+        "before": [
+          [
+            "기능 호출",
+            "보고서 생성 등 각 기능"
+          ],
+          [
+            "네이티브 구현",
+            "프롬프트 · 호출 순서 · 조건 분기"
+          ],
+          [
+            "모델 호출",
+            "입력과 결과 처리"
+          ]
+        ],
+        "after_label": "이후 · 계약은 고정, 실행 방식은 교체",
+        "after": [
+          [
+            "기능 계약",
+            "입력·출력 JSON Schema (13개 기능)"
+          ],
+          [
+            "공통 Controller",
+            "프로파일에 따라 Agent/Workflow 실행"
+          ],
+          [
+            "네이티브 안전장치",
+            "출처 확인 · 검증 · 조립 · 저장"
+          ]
+        ],
+        "config_label": "실행 방식의 선언",
+        "config": [
+          [
+            "agents.conf",
+            "13개 기능 → 선택된 프로파일의 Agent/Workflow"
+          ],
+          [
+            "AGENT.md",
+            "프롬프트 · 톤 · 정보 활용 · 판단 기준"
+          ],
+          [
+            "agent.yaml",
+            "Atomic 또는 Workflow 타입 · DAG · depends_on · 조건 · 선택적 null"
+          ]
+        ],
+        "example_heading": "실제 예: 보고서 생성 기능 하나를 다르게 실행",
+        "operation": "report_generation · 같은 기능 계약",
+        "choices": [
+          [
+            "default",
+            "report_generation_workflow",
+            "개별 작성 → 검증 → 조립 → polish"
+          ],
+          [
+            "optimized",
+            "report_generation_compact_workflow",
+            "배치 작성 → 검증 → 조립, polish: null"
+          ]
+        ],
+        "guard": "두 방식 모두 네이티브의 출처·정합성 검사와 조립·저장 책임을 유지한다.",
+        "caption": "AI는 선언을 비교하고 수정한 다음 같은 계약·평가 입력으로 다시 실행한다. 네이티브 기능의 계약과 안전장치는 바꾸지 않는다."
+      }
     },
     "en": {
       "title": "Testability was not just for humans",
@@ -2514,7 +2558,13 @@
             "The application still enforces schemas, source references, permissions and persistence. I can replace a workflow with a simpler agent or group agents only where needed, without rewriting the native feature call each time.",
             "I froze real feature inputs in evaluation fixtures. The same contract checks results, a separate model scores their substance, and I measure time from start through actual completion. AI can read the matrix, find a slow feature or missed requirement, decide which workflow to change, and run it again.",
             "I no longer have to prescribe every experiment. Find the failure, change the configuration, rerun the same evaluation, read the result, choose the next attempt. AI can own that loop. I used a separate worktree and kept the existing Default profile in place."
-          ]
+          ],
+          "codeExample": {
+            "heading": "agents.conf · report-generation route only",
+            "language": "yaml",
+            "code": "version: 3\nprofiles:\n  default:\n    agents:\n      report_generation: report_generation_workflow\n  optimized:\n    extends: default\n    agents:\n      report_generation: report_generation_compact_workflow",
+            "caption": "Both use the same report_generation contract. Selecting a different profile changes the workflow."
+          }
         },
         {
           "title": "What the overnight loop produced",
@@ -2534,32 +2584,6 @@
           ]
         }
       ],
-      "info": {
-        "heading": "Three things AI needs to run the loop",
-        "columns": [
-          "What AI does",
-          "What stays fixed",
-          "Next step"
-        ],
-        "rows": [
-          [
-            "Find a slow feature or missing requirement",
-            "Same real inputs and contract",
-            "Choose workflow to change"
-          ],
-          [
-            "Change prompts, calls or dependencies",
-            "Schemas, sources, permissions and persistence",
-            "Rerun the evaluation"
-          ],
-          [
-            "Read the new result",
-            "Content score and end-to-end time",
-            "Keep, revise or revert"
-          ]
-        ],
-        "caption": "Comparable test feedback lets AI choose its next experiment."
-      },
       "diagram": {
         "heading": "An experiment loop AI can run",
         "code": "flowchart TD\n A[Fixed evaluation inputs] --> B[Selected Agent/Workflow]\n B --> C[Run real app feature]\n C --> D[Contract checks · quality score · elapsed time]\n D --> E[AI reads results and failures]\n E --> F{Next attempt}\n F -- Try change --> G[Edit declarative configuration]\n G --> B\n F -- Keep or defer --> H[Retain or revert candidate]",
@@ -2748,7 +2772,71 @@
         "AI iterates until it works.",
         "An idea for scoring agents.",
         "AI iterates toward the target score."
-      ]
+      ],
+      "architecture": {
+        "heading": "From native call sequences to declared workflows",
+        "before_label": "Before · tied to native implementation",
+        "before": [
+          [
+            "Feature call",
+            "An operation such as report generation"
+          ],
+          [
+            "Native implementation",
+            "Prompt · call order · conditional branches"
+          ],
+          [
+            "Model call",
+            "Input and result handling"
+          ]
+        ],
+        "after_label": "After · fixed contract, interchangeable execution",
+        "after": [
+          [
+            "Feature contract",
+            "Input/output JSON Schema (13 features)"
+          ],
+          [
+            "Shared controller",
+            "Execute the agent/workflow selected by the profile"
+          ],
+          [
+            "Native safeguards",
+            "Source checks · validation · assembly · persistence"
+          ]
+        ],
+        "config_label": "Declare how work is executed",
+        "config": [
+          [
+            "agents.conf",
+            "13 features → agent/workflow in the selected profile"
+          ],
+          [
+            "AGENT.md",
+            "Prompt · tone · use of information · judgment criteria"
+          ],
+          [
+            "agent.yaml",
+            "Atomic or workflow type · DAG · depends_on · conditions · optional null"
+          ]
+        ],
+        "example_heading": "Actual example: one report-generation operation, different execution",
+        "operation": "report_generation · same feature contract",
+        "choices": [
+          [
+            "default",
+            "report_generation_workflow",
+            "Per-task draft → review → assembly → polish"
+          ],
+          [
+            "optimized",
+            "report_generation_compact_workflow",
+            "Batch draft → checks → assembly, polish: null"
+          ]
+        ],
+        "guard": "Both routes retain native source/consistency checks, assembly and persistence.",
+        "caption": "AI compares and edits the declarations, then reruns the same contract and evaluation inputs. Native feature boundaries and safeguards stay in place."
+      }
     },
     "dateKind": "note",
     "comic": "agent-loop"

@@ -82,6 +82,10 @@ for a in articles:
     for ks,es in zip(ko["sections"],en["sections"]):
         if len(ks["paragraphs"])!=len(es["paragraphs"]) or len(ks.get("bullets",[]))!=len(es.get("bullets",[])):
             errors.append(f"{a['slug']}: paragraph or bullet parity")
+        if ks.get("codeExample") or es.get("codeExample"):
+            kex,eex=ks.get("codeExample",{}),es.get("codeExample",{})
+            if not all(kex.get(field) and eex.get(field) for field in ("heading","language","code","caption")) or kex.get("code")!=eex.get("code") or kex.get("language")!=eex.get("language"):
+                errors.append(f"{a['slug']}: localized code example mismatch")
     if a["kind"]=="explainer":
         if ko.get("benchmarkTables") or en.get("benchmarkTables"):
             for d in (ko,en):
@@ -90,8 +94,14 @@ for a in articles:
                     errors.append(f"{a['slug']}: incomplete two-suite benchmark tables")
         for d in (ko,en):
             info=d.get("info",{})
-            if len(info.get("columns",[]))!=3 or not (2<=len(info.get("rows",[]))<=5) or any(len(row)!=3 or not all(str(v).strip() for v in row) for row in info.get("rows",[])) or not info.get("caption","").strip() or not d.get("diagram",{}).get("code","").startswith("flowchart TD"):
-                errors.append(f"{a['slug']}: explainer visual incomplete")
+            arch=d.get("architecture")
+            if arch:
+                if not all(len(arch.get(k,[]))==3 and all(len(row)==2 and all(row) for row in arch[k]) for k in ("before","after","config")) or len(arch.get("choices",[]))!=2 or any(len(row)!=3 or not all(row) for row in arch.get("choices",[])) or not all(arch.get(k) for k in ("heading","before_label","after_label","config_label","example_heading","operation","guard","caption")):
+                    errors.append(f"{a['slug']}: declaration architecture visual incomplete")
+            elif len(info.get("columns",[]))!=3 or not (2<=len(info.get("rows",[]))<=5) or any(len(row)!=3 or not all(str(v).strip() for v in row) for row in info.get("rows",[])) or not info.get("caption","").strip():
+                errors.append(f"{a['slug']}: explainer comparison incomplete")
+            if not d.get("diagram",{}).get("code","").startswith("flowchart TD"):
+                errors.append(f"{a['slug']}: explainer diagram incomplete")
     if a["kind"]=="essay" or "comic" in a:
         if any(len(d.get("comicCaptions",[]))!=4 for d in (ko,en)):
             errors.append(f"{a['slug']}: comic incomplete")

@@ -439,6 +439,15 @@ panel("case-law",4,turtle(133,105,.73,"happy",pose="sit")+scribble_doc(230,140,1
 
 # Agent feedback loop: the author makes an idea, the AI iterates, then the author makes scoring testable.
 panel("agent-loop",1,turtle(129,106,.75,"happy",pose="think")+scribble_laptop(238,146,.95)+scribble_table(220,188,104)+ink("M187 101l9 -7 M191 114l13 0 M178 91l1 -10",1.4)+ground(126,200,86),"Turtle has a prompt idea")
-panel("agent-loop",2,turtle(132,107,.75,"happy",pose="sit")+scribble_laptop(242,145,.9)+scribble_table(218,188,103)+ink("M273 135 Q298 105 265 107 L259 116 M259 116L259 106",1.55)+ground(129,200,85),"AI keeps improving through a loop")
+def progress_monitor(fraction):
+    # All AI dialogue sits on the screen of a visibly separate desktop computer.
+    # The bar is a comic metaphor for continuing iterations, not a measured percentage.
+    return (ink("M169 35 L403 37 L402 170 L168 168 Z",1.8,WHITE)
+            +ink("M176 43 L395 44 L395 160 L177 159 Z",1.1,WHITE)
+            +ink("M268 169 L268 186 M303 170 L304 186 M248 187 L324 187",1.6)
+            +r(195,125,181,14,WHITE,BLACK,4,1.35)
+            +r(198,128,175*fraction,8,BLACK,None,2)
+            +ink("M192 146 Q199 151 206 145",.85))
+panel("agent-loop",2,turtle(55,111,.76,"happy",pose="sit")+progress_monitor(.43)+ground(52,204,85),"AI keeps improving through a progress bar on its computer screen",(181,71))
 panel("agent-loop",3,turtle(129,107,.75,"happy",pose="point")+scribble_doc(248,136,.9)+scribble_check(290,157,.85)+ground(126,200,87),"Turtle thinks of an agent that can be scored independently",(166,65))
-panel("agent-loop",4,turtle(129,107,.75,"happy",pose="sit")+scribble_laptop(233,145,.9)+scribble_table(214,188,104)+scribble_check(291,139,.85)+ink("M256 126 Q285 105 306 122 L304 111 M306 122L296 123",1.55)+ground(126,200,86),"AI iterates toward the target score")
+panel("agent-loop",4,turtle(55,111,.76,"happy",pose="sit")+progress_monitor(.73)+ground(52,204,85),"AI iterates toward the target score shown on the computer screen",(181,71))
