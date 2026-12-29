@@ -83,11 +83,16 @@ for a in articles:
         if len(ks["paragraphs"])!=len(es["paragraphs"]) or len(ks.get("bullets",[]))!=len(es.get("bullets",[])):
             errors.append(f"{a['slug']}: paragraph or bullet parity")
     if a["kind"]=="explainer":
+        if ko.get("benchmarkTables") or en.get("benchmarkTables"):
+            for d in (ko,en):
+                tables=d.get("benchmarkTables",[])
+                if len(tables)!=2 or any(len(t.get("columns",[]))!=3 or len(t.get("rows",[]))!=14 or any(len(row)!=3 or not all(str(v).strip() for v in row) for row in t.get("rows",[])) for t in tables):
+                    errors.append(f"{a['slug']}: incomplete two-suite benchmark tables")
         for d in (ko,en):
             info=d.get("info",{})
             if len(info.get("columns",[]))!=3 or not (2<=len(info.get("rows",[]))<=5) or any(len(row)!=3 or not all(str(v).strip() for v in row) for row in info.get("rows",[])) or not info.get("caption","").strip() or not d.get("diagram",{}).get("code","").startswith("flowchart TD"):
                 errors.append(f"{a['slug']}: explainer visual incomplete")
-    elif a["kind"]=="essay":
+    if a["kind"]=="essay" or "comic" in a:
         if any(len(d.get("comicCaptions",[]))!=4 for d in (ko,en)):
             errors.append(f"{a['slug']}: comic incomplete")
         if any(len(d.get(key,[]))!=4 or not all(str(v).strip() for v in d.get(key,[])) for d in (ko,en) for key in ("comicNarration","comicDialogue")):

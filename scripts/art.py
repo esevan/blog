@@ -436,3 +436,9 @@ panel("case-law",1,turtle(122,105,.72,"neutral",pose="point")+turtle(265,109,.69
 panel("case-law",2,turtle(138,106,.73,"worried")+scribble_table(225,189,90)+sketch_bowl(243,163,.82)+sketch_bowl(278,163,.82)+ground(136,198,81),"The kitchen has a batch-size limit")
 panel("case-law",3,turtle(132,105,.73,"neutral",pose="think")+sketch_bowl(236,148,.8)+scribble_arrow(252,151,278,151)+sketch_bowl(295,148,.8)+sketch_clock(295,181,.59)+ground(129,197,84),"The request can be met with agreed staged delivery",thought=True)
 panel("case-law",4,turtle(133,105,.73,"happy",pose="sit")+scribble_doc(230,140,1.0)+scribble_check(272,155,.75)+scribble_table(210,189,102)+ground(130,197,86),"They keep a record of the reason for the decision")
+
+# Agent feedback loop: the author makes an idea, the AI iterates, then the author makes scoring testable.
+panel("agent-loop",1,turtle(129,106,.75,"happy",pose="think")+scribble_laptop(238,146,.95)+scribble_table(220,188,104)+ink("M187 101l9 -7 M191 114l13 0 M178 91l1 -10",1.4)+ground(126,200,86),"Turtle has a prompt idea")
+panel("agent-loop",2,turtle(132,107,.75,"happy",pose="sit")+scribble_laptop(242,145,.9)+scribble_table(218,188,103)+ink("M273 135 Q298 105 265 107 L259 116 M259 116L259 106",1.55)+ground(129,200,85),"AI keeps improving through a loop")
+panel("agent-loop",3,turtle(129,107,.75,"happy",pose="point")+scribble_doc(248,136,.9)+scribble_check(290,157,.85)+ground(126,200,87),"Turtle thinks of an agent that can be scored independently",(166,65))
+panel("agent-loop",4,turtle(129,107,.75,"happy",pose="sit")+scribble_laptop(233,145,.9)+scribble_table(214,188,104)+scribble_check(291,139,.85)+ink("M256 126 Q285 105 306 122 L304 111 M306 122L296 123",1.55)+ground(126,200,86),"AI iterates toward the target score")

@@ -76,6 +76,10 @@ def info(current,lang,d):
     heads="".join(f'<th scope="col">{e(h)}</th>' for h in d["columns"])
     rows="".join("<tr>"+"".join(f'<td data-label="{e(h)}">{e(cell)}</td>' for h,cell in zip(d["columns"],row))+"</tr>" for row in d["rows"])
     return f'<figure class="visual"><div class="visual-head"><h3>{e(d["heading"])}</h3><span class="badge">{e(t["infographic"])}</span></div><div class="info-compare"><table aria-label="{e(d["heading"])}"><thead><tr>{heads}</tr></thead><tbody>{rows}</tbody></table></div><figcaption>{e(d["caption"])}</figcaption></figure>'
+def benchmark_table(current,lang,d):
+    heads="".join(f'<th scope="col">{e(h)}</th>' for h in d["columns"])
+    rows="".join("<tr>"+f'<th scope="row">{e(row[0])}</th>'+"".join(f'<td>{e(cell)}</td>' for cell in row[1:])+"</tr>" for row in d["rows"])
+    return f'<figure class="visual benchmark"><div class="visual-head"><h3>{e(d["heading"])}</h3></div><table aria-label="{e(d["heading"])}"><thead><tr>{heads}</tr></thead><tbody>{rows}</tbody></table><figcaption>{e(d["caption"])}</figcaption></figure>'
 def diagram(current,lang,d):
     t=TRANSLATIONS[lang]
     return f'<figure class="visual"><div class="visual-head"><h3>{e(d["heading"])}</h3><span class="badge">{e(t["diagram"])}</span></div><div class="mermaid-wrap"><pre class="mermaid">{e(d["code"])}</pre></div><details class="diagram-code"><summary>{e(t["diagramCode"])}</summary><pre>{e(d["code"])}</pre></details><figcaption>{e(d["caption"])}</figcaption></figure>'
@@ -109,8 +113,12 @@ def render_article(article,lang):
         if section.get("bullets"):s+='<ul>'+''.join('<li>'+e(b)+'</li>' for b in section["bullets"])+'</ul>'
         s+='</section>'
         sections.append(s)
-        if i==len(d["sections"])-2 and article["kind"]=="explainer":sections.extend([info(current,lang,d["info"]),diagram(current,lang,d["diagram"])])
-        if i==0 and article["kind"]=="essay": sections.append(comic(current,article,lang))
+        if article["kind"]=="explainer":
+            if d.get("benchmarkTables"):
+                if i==len(d["sections"])-3:sections.extend([info(current,lang,d["info"]),diagram(current,lang,d["diagram"])])
+                if i==len(d["sections"])-2:sections.extend(benchmark_table(current,lang,table) for table in d["benchmarkTables"])
+            elif i==len(d["sections"])-2:sections.extend([info(current,lang,d["info"]),diagram(current,lang,d["diagram"])])
+        if i==0 and "comic" in article: sections.append(comic(current,article,lang))
     related=[a for a in A if a["slug"]!=article["slug"]]
     related=sorted(related,key=lambda a:(a["category"]!=article["category"],a["kind"]!=article["kind"]))[:2]
     links=''.join(f'<li><a href="{url(current,lang,"article",a["slug"])}">{e(a[lang]["title"])}</a></li>' for a in related)

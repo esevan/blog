@@ -2237,183 +2237,520 @@
     "date": "2026-12-29",
     "cover": "agent-workflow-latency.svg",
     "ko": {
-      "title": "에이전트를 코드에서 떼어냈더니 실험하기가 편해졌다",
-      "summary": "에이전트와 Workflow를 선언형으로 나누고 13개 기능의 품질과 실행 시간을 다시 재봤다.",
-      "alt": "같은 기능 계약에 두 가지 workflow를 연결하고 동일한 검사로 평가한 뒤 프로파일을 다시 조정하는 구조",
-      "caption": "기능 계약은 그대로 두고 실행 방식만 바꾸어 비교한다.",
+      "title": "Testability는 사람만을 위한 것이 아니었다",
+      "summary": "LLM Wiki의 AI 작업을 선언형으로 분리하고 나니, AI가 직접 평가하고 고치는 루프를 설계하기 편해졌다.",
+      "alt": "같은 입력과 계약을 기준으로 에이전트 Workflow를 실행하고 평가 결과를 다시 실험에 돌려주는 구조",
+      "caption": "같은 입력으로 다시 평가하는 루프.",
       "sections": [
         {
-          "title": "프롬프트 하나 바꾸려고 빌드부터",
+          "title": "AI에게도 테스트할 수 있는 구조가 필요했다",
           "paragraphs": [
-            "LLM Wiki를 몇 달 만들다 보니 AI를 호출하는 기능이 꽤 늘어났다. 이미지로 업무를 캡처하고, 할 일을 다듬고, 작업 기록을 정리하고, 끝난 일을 보고서로 만든다. 다 AI를 쓰지만 원하는 결과도, 필요한 입력도 제각각이다.",
-            "처음에는 프롬프트를 조금 바꾸고 싶어도 네이티브 코드까지 찾아 들어가야 했다. 여러 호출이 엮인 보고서 생성은 더 골치 아팠다. 어떤 호출을 줄여야 할지 생각하려면 구현을 읽고, 수정한 코드를 다시 검증하고, 모델에 넣어 보는 과정을 반복했다. 글을 조금 더 잘 쓰게 하는 일에 빌드부터 해야 하니 이게 참 번거롭더라."
+            "LLM Wiki를 몇 달 만들다 보니 AI를 호출하는 기능이 늘었다. 이미지로 업무를 캡처하고, 할 일을 다듬고, 작업 로그를 정리하고, 보고서를 만든다. 각자 원하는 입력과 결과가 달랐다.",
+            "예전에는 프롬프트 하나 바꿔 보려면 네이티브 코드까지 찾아 들어가야 했다. 코드를 수정하고 검증하고, 다시 모델에 넣어 보라고 알려줘야 했다. 이걸 AI에게 밤새 반복하게 할 수 있을까?",
+            "이번에 구조를 바꾸고 나니 Testability라는 말을 다시 생각하게 됐다. 사람이 코드를 테스트하기 쉽게 만드는 것만이 아니었다. AI가 스스로 같은 입력으로 결과를 내고, 왜 실패했는지 찾고, 다시 고쳐 볼 수 있게 만드는 것. 내가 설계하고 싶었던 건 이런 루프였다."
           ]
         },
         {
-          "title": "AI가 할 일과 앱이 지켜야 할 일",
+          "title": "루프를 만드는 데 필요한 것들",
           "paragraphs": [
-            "그래서 이번에는 기능이 받아야 할 입력과 돌려줘야 할 출력부터 정리했다. 보고서 생성이면 입력에 어떤 기록과 제약이 들어오는지, 결과가 어떤 객체여야 하는지를 계약으로 둔다. 그걸 만들어 내는 과정이 꼭 하나일 필요는 없다.",
-            "에이전트의 역할과 프롬프트는 선언형 파일로 옮겼다. 여러 에이전트가 필요한 경우에는 의존 관계가 있는 Workflow로 묶고, 설정에서 Default와 다른 프로파일을 고를 수 있게 했다. 기능 호출부는 선택된 에이전트의 상세 구현을 알 필요가 없다. 공통 실행 계층을 거쳐 계약에 맞는 결과를 받으면 된다.",
-            "그렇다고 앱이 지켜야 할 것까지 프롬프트에 넘기지는 않았다. 스키마에 맞는지, 출처와 식별자가 실제 자료에 있는지, 권한이 있는 동작인지, 결과를 어디에 저장할지는 여전히 앱이 확인한다. 내가 바꾸고 싶은 건 AI의 일하는 방식이지 앱이 데이터를 보호하는 방식이 아니니까.",
-            "이렇게 나누고 보니 새로운 테스트 방법이 눈에 들어왔다. 한 기능의 실제 입력을 저장해 두고, 다른 프로파일의 결과를 같은 출력 계약으로 비교할 수 있는 것이다."
+            "각 기능의 입출력 계약을 정의하고 프롬프트와 AI의 판단 방식은 선언형 에이전트로 빼냈다. 여러 에이전트가 필요하면 depends_on으로 의존 관계를 정의한 Workflow를 쓰고 agents.conf에서 프로파일을 고르게 했다.",
+            "스키마, 출처, 권한, 결과 저장처럼 앱이 지켜야 할 것은 그대로 뒀다. 이제 더 단순한 Agent 하나로 바꿔 보거나 필요할 때만 여러 개를 묶을 수 있다. 그때마다 기능의 네이티브 호출 코드를 바꿀 필요는 없어졌다.",
+            "실제 기능에 들어가는 입력은 평가셋으로 고정했다. 같은 계약으로 결과를 확인하고, 별도 모델로 내용의 품질을 채점하며, 시작부터 실제 작업 종료까지 시간을 잰다. AI가 결과표를 읽고 느린 기능이나 놓친 요구사항을 찾으면 어떤 Workflow를 바꿔 볼지 정하고 실행한다.",
+            "이제 실험마다 어떻게 할지 사람에게 물어보지 않아도 된다. 실패 원인 확인 → 설정 변경 → 같은 평가 실행 → 결과 읽기 → 다음 선택. 이 루프를 AI에게 맡길 수 있게 된 것이다. 실험할 때는 워크트리도 분리하고 기존 Default는 그대로 뒀다."
           ]
         },
         {
-          "title": "검사를 많이 한다고 꼭 결과가 좋아지는 건 아니었다",
+          "title": "어젯밤 루프가 남긴 결과",
           "paragraphs": [
-            "예를 들어 보고서에서 작성→검증→재작성이라는 흐름을 만들 수 있다. 결과를 확인하는 데는 도움이 되지만, 호출할 때마다 모델은 자료를 다시 읽고 응답을 생성한다. 굳이 모든 문서에 여러 번씩 검토를 시킬 이유가 있을까?",
-            "반대로 무조건 호출을 줄이는 것도 답은 아니었다. 승인 전에는 주문하거나 결제하지 말라는 조건이 보고서에서 빠지는 일이 있었다. 살펴보니 입력을 만들 때 그 조건을 담은 원본의 일부를 빠뜨리고 있었다. 입력을 고친 뒤에도 모델이 그 제약을 답에 반영하지 않는 경우가 있었다.",
-            "스키마를 통과했다는 사실과 좋은 보고서라는 사실은 다른 얘기였다. 여기서 필요한 건 검증 에이전트가 몇 개냐를 세는 게 아니라, 왜 틀렸는지 찾아서 다음 실행에서 같은 문제를 놓치지 않는 것이었다."
+            "13개 기능에 복잡한 실제 호출 형태의 평가 입력을 두 가지씩 마련했다. 이전 Default와 마지막 최적화 프로파일 모두 Astra 6.3의 같은 평가 기준으로 채점했다. 100점 만점이고, 필수 조건 위반이나 기능 실행 실패는 0점이다.",
+            "V1 평균은 83.54점·20.93초에서 98.23점·14.49초, V2는 87.62점·26.69초에서 97.85점·14.57초였다. 최적화 26개는 모두 앱 동작, 필수 품질 조건, 출력 스키마를 통과했고, 합쳐서 평균 98.04점·14.53초였다. 10초 이내는 11개.",
+            "이전 Default는 당시 코드와 직렬 호출로, 마지막 최적화는 수정된 코드와 최대 두 개 동시 요청을 허용한 환경에서 실행했다. 같은 최신 코드의 Default 재실행은 모델 서비스 오류로 14개만 온전한 응답을 얻었다. 아래 두 표는 두 시점의 실제 평가 결과다.",
+            "업무 이력 정제는 이전 평가에서 입력 검사가 막혀 모델을 호출하지도 않았다. 0.14초를 빠른 응답이라고 볼 수는 없다. V1 보고서도 응답은 나왔지만 필수 조건을 위반해 0점이었다.",
+            "평균 10초라는 목표는 못 달성했다. 긴 지식 문서와 참조 기반 다듬기가 특히 느렸다. 로컬 Gemma4 추가 실험도 세 건 모두 실패했다. 입력 중복을 줄이거나 독립 작업을 병렬화하는 후보는 앱 내부 테스트까지 통과했고, 모델 평가가 남아 있다."
           ]
         },
         {
-          "title": "이번에는 점수를 보고 바꾸기로 했다",
+          "title": "다음 실험도 같은 루프에서",
           "paragraphs": [
-            "테스트할 기능을 13개로 묶고 각 기능에 두 가지 입력을 준비했다. 평소 앱이 실제로 넣는 텍스트, 이미지 등 입력 구조를 그대로 가져가고, 기능별 출력 계약도 같이 검사했다. 내용은 별도 평가에서 채점했다. 빠르게 나왔다고 필요한 항목이 사라진 답을 성공으로 계산할 수는 없으니까.",
-            "새벽에 돌린 최적화 프로파일에서는 26개가 모두 완료됐다. 앱의 동작과 출력 스키마, 내용상 반드시 만족해야 할 조건을 모두 통과했다. 별도 모델 평가에서 평균 품질 점수는 100점 만점에 98.04점, 실제 작업 완료까지 걸린 시간은 평균 14.53초였다. 10초 안에 끝난 작업은 26개 중 11개였다.",
-            "같은 코드와 입력, 실행 정책으로 Default도 다시 돌렸다. 중간에 모델 서비스에서 502/503 오류가 나서 26개 중 14개만 정상적으로 모델 응답까지 마쳤다. 그 14개에 한해서는 Default 평균이 16.11초, 최적화 프로파일이 11.93초였다. 이번엔 전체 Default 실행 결과와 품질 점수를 얻지 못했으니, 두 프로파일의 전체 성능 비교는 다음으로 미뤘다.",
-            "지금 내가 재밌게 본 건 평균 하나가 아니다. 같은 앱 안에서도 기능별로 시간이 크게 다르다는 점이다.",
-            "짧은 데이터를 정리하는 작업은 이미 몇 초 만에 끝나는데, 긴 지식 문서는 그렇지 않았다. 이런 문서에는 왜 결정이 바뀌었는지, 무엇이 아직 열린 질문인지, 어떤 근거를 참조하는지가 한데 얽혀 있다. 입력을 쓸데없이 반복해서 읽는 부분은 줄여 보겠지만, 문서 본문이나 근거를 잘라 내서 빠른 것처럼 만들고 싶지는 않다. 독립적인 블록이라면 동시에 실행할 수도 있지만, 서로의 판단을 이해해야 하는 부분까지 억지로 쪼개면 다시 이어 붙이는 일이 생긴다."
-          ]
-        },
-        {
-          "title": "열심히 고치는 밤보다 반복해서 고칠 수 있는 구조",
-          "paragraphs": [
-            "이번 목표는 응답 시간을 10초 안으로 만드는 것이었다. 평균 14.53초, 11개만 10초 이내였으니 아직 갈 길이 있다. 로컬 Gemma4에서도 세 번 더 시험했는데, 한 작업은 결과의 모순을 앱이 발견해 거절했고 나머지 두 작업은 시간 제한을 넘겼다.",
-            "긴 문서의 입력 중복을 줄이거나 일부 보고서 작업을 병렬로 처리하는 프로파일도 만들어 앱 내부 테스트까지 돌렸다. 실제 모델 평가를 끝내기 전에는 기존 방식에 넣지 않았다. 다음번에는 준비된 프로파일을 그대로 선택해 느린 기능부터 다시 측정해 볼 생각이다.",
-            "그런데 예전과 달라진 게 하나 있다. 이제 실험이 안 풀리면 설정에서 프로파일을 바꿔 다시 돌려 볼 수 있다. 동일한 평가 입력이 있고, 계약 검사와 품질 점수, 작업 종료까지 걸린 시간이 있다. 새로운 에이전트가 더 빠르게 답했을 때 어느 항목을 놓쳤는지도 볼 수 있다.",
-            "에이전트 프롬프트, 호출 수, Workflow와 프로파일은 바꿔 볼 수 있다. 하지만 같은 기능별 계약과 실제 평가 입력, 필요한 내용과 근거, 앱의 권한·저장 안전장치는 그대로 둔다. 그러고 나서 앱 동작, 필수 조건과 출력 스키마, 내용 점수와 작업 완료까지의 시간을 본다.",
-            "굳이 모든 기능을 하나의 똑똑한 에이전트에 넣지도, 모든 에이전트에 똑같은 긴 Workflow를 강제하지도 않아도 된다. 기능 하나를 하나의 계약으로 보고, 거기에 맞는 방식은 나중에 바꿔 볼 수 있게 한 것. 나는 이번에 그쪽이 더 마음에 든다."
+            "이번에 가장 마음에 든 건 점수가 올라간 것만이 아니다. AI에게 다시 사용법을 설명하면서 하나씩 지시하는 대신, AI가 읽고 판단할 수 있는 결과표와 바꿀 수 있는 설정이 생겼다. 다음번에도 같은 루프에서 실험을 이어갈 수 있다.",
+            "좋은 테스트가 개발자에게 주는 피드백을 이제 AI도 사용할 수 있다. AI에게 일을 잘 시키는 것 못지않게, AI 스스로 결과를 확인하고 다음 실험을 할 수 있게 만드는 설계가 중요하다는 생각이 들었다."
           ]
         }
       ],
       "info": {
-        "heading": "같은 최적화 프로파일, 기능에 따라 다른 시간",
+        "heading": "AI가 루프를 실행하기 위한 세 가지",
         "columns": [
-          "기능",
-          "입력 V1 · 품질/시간",
-          "입력 V2 · 품질/시간"
+          "AI가 할 일",
+          "고정된 기준",
+          "다음 시도"
         ],
         "rows": [
           [
-            "정리(Cleanup)",
-            "100 / 2.94초",
-            "100 / 2.52초"
+            "느린 기능이나 누락 요구사항 찾기",
+            "동일 실제 입력, 동일 계약",
+            "문제 있는 Workflow 선택"
           ],
           [
-            "조사(Investigation)",
-            "99 / 8.34초",
-            "99 / 7.52초"
+            "프롬프트·호출·의존성 변경",
+            "스키마, 출처·권한·저장 안전장치",
+            "같은 평가셋으로 실행"
           ],
           [
-            "보고서",
-            "94 / 10.26초",
-            "94 / 19.67초"
-          ],
-          [
-            "지식 문서 초안",
-            "98 / 53.62초",
-            "96 / 40.06초"
+            "새 결과 읽기",
+            "내용 점수와 전체 작업 시간",
+            "유지·수정·되돌림 결정"
           ]
         ],
-        "caption": "13개 기능의 두 입력을 모두 돌려봤다. 이 표는 그중 네 기능의 실제 품질 점수와 작업 완료까지의 시간이다."
+        "caption": "같은 기준으로 테스트 결과를 읽을 수 있으면 AI도 다음 실험을 고를 수 있다."
       },
       "diagram": {
-        "heading": "계약을 고정하고 실행 흐름을 바꿔 보는 실험",
-        "code": "flowchart TD\n  A[기능과 고정 평가 입력] --> B[입출력 계약]\n  B --> C[선택된 Agent 또는 Workflow]\n  C --> D[공통 실행기]\n  D --> E{스키마·출처·권한 확인}\n  E -- 통과 --> F[내용 품질과 전체 실행시간]\n  E -- 실패 --> G[누락·실패 원인 확인]\n  F --> H[프로파일 수정 여부 판단]\n  G --> H\n  H --> C",
-        "caption": "실패한 조건과 내용 품질, 실제 종료 시간을 보고 다음 프로파일을 선택한다."
+        "heading": "AI가 직접 반복하는 실험 루프",
+        "code": "flowchart TD\n A[고정 평가 입력] --> B[선택된 Agent/Workflow]\n B --> C[실제 앱 기능 실행]\n C --> D[계약 검사 · 품질 점수 · 완료 시간]\n D --> E[AI가 결과와 실패 원인 확인]\n E --> F{다음 시도}\n F -- 개선 시도 --> G[선언형 설정 수정]\n G --> B\n F -- 통과/보류 --> H[후보 유지 또는 되돌림]",
+        "caption": "앱의 계약을 고정하고 AI가 설정을 수정해 같은 입력으로 다시 실행한다."
       },
-      "quote": "기능 하나를 하나의 계약으로 보고, 거기에 맞는 방식은 나중에 바꿔 볼 수 있게 한 것. 나는 이번에 그쪽이 더 마음에 든다."
+      "quote": "AI에게 일을 잘 시키는 것 못지않게, AI 스스로 결과를 확인하고 다음 실험을 할 수 있게 만드는 설계가 중요하다는 생각이 들었다.",
+      "benchmarkTables": [
+        {
+          "heading": "평가셋 V1 · 품질 점수와 완료 시간",
+          "columns": [
+            "기능",
+            "기존 Default",
+            "최적화"
+          ],
+          "rows": [
+            [
+              "캡처 입력",
+              "100점 · 12.71초",
+              "99점 · 14.31초"
+            ],
+            [
+              "참조 기반 다듬기",
+              "100점 · 21.30초",
+              "98점 · 25.58초"
+            ],
+            [
+              "참조 기반 조사",
+              "100점 · 13.06초",
+              "99점 · 8.34초"
+            ],
+            [
+              "다듬기 대화",
+              "99점 · 28.63초",
+              "96점 · 18.18초"
+            ],
+            [
+              "업무 충돌 검토",
+              "99점 · 7.44초",
+              "100점 · 7.64초"
+            ],
+            [
+              "업무 이력 정제",
+              "0점 · 0.14초 (입력 검사 실패, 모델 미호출)",
+              "94점 · 12.77초"
+            ],
+            [
+              "작업 로그 번역",
+              "99점 · 5.27초",
+              "100점 · 4.99초"
+            ],
+            [
+              "메모장 정리",
+              "99점 · 6.03초",
+              "99점 · 4.79초"
+            ],
+            [
+              "이미지 요약",
+              "100점 · 9.20초",
+              "100점 · 10.21초"
+            ],
+            [
+              "보고서 생성",
+              "0점 · 19.84초 (필수 조건 실패)",
+              "94점 · 10.26초"
+            ],
+            [
+              "보고서 정리",
+              "100점 · 2.72초",
+              "100점 · 2.94초"
+            ],
+            [
+              "지식 문서 초안",
+              "97점 · 89.56초",
+              "98점 · 53.62초"
+            ],
+            [
+              "지식 문서 수정",
+              "93점 · 56.15초",
+              "100점 · 14.81초"
+            ],
+            [
+              "평균",
+              "83.54점 · 20.93초",
+              "98.23점 · 14.49초"
+            ]
+          ],
+          "caption": "품질은 필수 조건을 반영한 100점 만점 점수다. 입력 검사에서 막힌 시간은 성공 응답 시간이 아니다."
+        },
+        {
+          "heading": "평가셋 V2 · 품질 점수와 완료 시간",
+          "columns": [
+            "기능",
+            "기존 Default",
+            "최적화"
+          ],
+          "rows": [
+            [
+              "캡처 입력",
+              "100점 · 11.43초",
+              "100점 · 14.42초"
+            ],
+            [
+              "참조 기반 다듬기",
+              "100점 · 25.76초",
+              "100점 · 27.70초"
+            ],
+            [
+              "참조 기반 조사",
+              "99점 · 16.05초",
+              "99점 · 7.52초"
+            ],
+            [
+              "다듬기 대화",
+              "98점 · 24.77초",
+              "98점 · 11.85초"
+            ],
+            [
+              "업무 충돌 검토",
+              "100점 · 8.04초",
+              "99점 · 7.66초"
+            ],
+            [
+              "업무 이력 정제",
+              "0점 · 0.14초 (입력 검사 실패, 모델 미호출)",
+              "93점 · 22.97초"
+            ],
+            [
+              "작업 로그 번역",
+              "99점 · 11.39초",
+              "99점 · 7.22초"
+            ],
+            [
+              "메모장 정리",
+              "100점 · 7.36초",
+              "100점 · 7.46초"
+            ],
+            [
+              "이미지 요약",
+              "100점 · 13.07초",
+              "100점 · 9.11초"
+            ],
+            [
+              "보고서 생성",
+              "58점 · 38.87초",
+              "94점 · 19.67초"
+            ],
+            [
+              "보고서 정리",
+              "100점 · 2.79초",
+              "100점 · 2.52초"
+            ],
+            [
+              "지식 문서 초안",
+              "95점 · 166.83초",
+              "96점 · 40.06초"
+            ],
+            [
+              "지식 문서 수정",
+              "90점 · 20.52초",
+              "94점 · 11.25초"
+            ],
+            [
+              "평균",
+              "87.62점 · 26.69초",
+              "97.85점 · 14.57초"
+            ]
+          ],
+          "caption": "품질은 필수 조건을 반영한 100점 만점 점수다. 입력 검사에서 막힌 시간은 성공 응답 시간이 아니다."
+        }
+      ],
+      "comicIntro": "아이디어 하나, 두 번째 아이디어 하나.",
+      "comicNarration": [
+        "새 아이디어",
+        "첫 번째 루프",
+        "또 다른 아이디어",
+        "두 번째 루프"
+      ],
+      "comicDialogue": [
+        "나: 프롬프트 아이디어가 떠올랐어!",
+        "ai: 성공할 때까지 개선중",
+        "나: 에이전트만 채점할 수 있지 않을까?",
+        "ai: 점수 맞출때까지 개선중"
+      ],
+      "comicCaptions": [
+        "프롬프트 생각이 떠올랐다.",
+        "AI는 성공할 때까지 반복한다.",
+        "채점만 하는 에이전트를 떠올린다.",
+        "AI는 점수에 맞춰 개선을 반복한다."
+      ]
     },
     "en": {
-      "title": "Moving agents out of the application code made experiments easier",
-      "summary": "I freed the agent workflows from native code and measured the quality and latency of 13 features.",
-      "alt": "Two selectable workflows run against the same feature contract and checks, with results feeding back into a profile adjustment",
-      "caption": "Keep the feature contract fixed and compare the execution paths.",
+      "title": "Testability was not just for humans",
+      "summary": "Separating LLM Wiki’s AI workflows from the application made it easier to design a loop where AI can test and improve its work.",
+      "alt": "The same input and contract feed agent workflows whose evaluations guide the next experiment",
+      "caption": "An experiment loop with the same input.",
       "sections": [
         {
-          "title": "A prompt tweak started with a build",
+          "title": "AI needs a testable system too",
           "paragraphs": [
-            "After a few months of building LLM Wiki, I had accumulated quite a few AI-powered features. I capture work from images, refine tasks, organize work logs, and turn completed work into reports. All of them use AI, but they take different inputs and need different results.",
-            "At first, even a small prompt adjustment sent me digging through native code. Reports had several calls strung together, which made things especially awkward. To decide which call I could get rid of, I had to read the implementation, change it, build and validate the code, and run the model again. I was trying to improve a piece of writing and had to start with a build. That got old quickly."
+            "After a few months of building LLM Wiki, I had quite a few AI-powered features. I capture work from images, refine tasks, organize work logs, and produce reports. They all need different inputs and results.",
+            "Previously, trying a prompt change meant digging into native code, modifying and validating it, and explaining how to run the model again. Could I really have AI repeat that work all night?",
+            "After changing the structure, I started reconsidering testability. It is not only about making code easier for people to test. I wanted AI to run the same input, see why an output failed, and try another change itself. That was the loop I wanted to design."
           ]
         },
         {
-          "title": "What the AI can do and what the app has to keep doing",
+          "title": "What I needed to build the loop",
           "paragraphs": [
-            "This time I started by defining what each feature takes in and what it returns. For a report, the contract specifies which records and constraints come in and what the output object looks like. There doesn't have to be just one way of producing it.",
-            "I moved the agents' roles and prompts into declarative files. When a job needs several agents, I can group them in a workflow with explicit dependencies and select the default or a different profile in configuration. The calling feature doesn't need to know every detail of the selected agent; it invokes a common controller and receives an answer shaped by the contract.",
-            "I didn't move the things the app has to enforce into a prompt. The app still checks structures, source references and identifiers, whether an action is allowed, and where a result is saved. I wanted to change how the AI does the work, not how the application protects its data.",
-            "That separation gave me a much more appealing way to test. Keep the same actual feature inputs and compare different profiles against the same output contract."
+            "I defined each feature’s input and output contract, and moved prompts and AI judgment into declarative agents. When several agents are needed, I can define their dependencies with depends_on in a workflow and select a profile in agents.conf.",
+            "The application still enforces schemas, source references, permissions and persistence. I can replace a workflow with a simpler agent or group agents only where needed, without rewriting the native feature call each time.",
+            "I froze real feature inputs in evaluation fixtures. The same contract checks results, a separate model scores their substance, and I measure time from start through actual completion. AI can read the matrix, find a slow feature or missed requirement, decide which workflow to change, and run it again.",
+            "I no longer have to prescribe every experiment. Find the failure, change the configuration, rerun the same evaluation, read the result, choose the next attempt. AI can own that loop. I used a separate worktree and kept the existing Default profile in place."
           ]
         },
         {
-          "title": "More checks didn't always make a better result",
+          "title": "What the overnight loop produced",
           "paragraphs": [
-            "A report, for example, can go through a draft, review, and rewrite. That can be useful. But every call costs time for the model to read the source again and generate an answer. Does every document really need several rounds of review?",
-            "Cutting calls indiscriminately didn't work either. A constraint against ordering or paying before approval disappeared from a generated report. Looking closer, I found part of the original record containing that constraint was missing from the assembled input. Fixing the input didn't guarantee that the writer would actually mention the restriction, either.",
-            "Passing the JSON schema was not the same thing as writing a good report. I didn't want the goal to become having more verifier agents. I wanted to understand the failure and see if the next run handled it better."
+            "I prepared two complex realistic inputs for each of 13 features. The earlier Default and final optimized profile were scored using the same Astra 6.3 evaluation rubric: 100 points, with a zero for a critical requirement violation or failed feature execution.",
+            "V1 moved from 83.54 and 20.93 seconds to 98.23 and 14.49 seconds; V2 from 87.62 and 26.69 seconds to 97.85 and 14.57 seconds. All 26 optimized cases passed expected app behavior, critical quality requirements and wire schemas. The combined average was 98.04 and 14.53 seconds, with 11 cases within ten seconds.",
+            "The earlier Default used the earlier source and serial request handling; the final run used revised code and permitted up to two concurrent requests. A rerun of Default on the final source encountered service errors and produced complete results for only 14 cases. The tables show the actual evaluation outcomes at each point in time.",
+            "The earlier task-history feature failed input validation and never called a model. Its 0.14-second rejection is not a successful quick response. The V1 report returned an answer but failed a critical requirement, giving it a score of zero.",
+            "I did not reach the ten-second mean. Long knowledge drafts and reference-aware previews in particular are slow. The three additional local Gemma4 attempts also failed. Candidates that remove repeated source text or run independent work concurrently passed app-side tests and still need model evaluation."
           ]
         },
         {
-          "title": "This time I decided to let the scores guide the changes",
+          "title": "The next experiment can use the same loop",
           "paragraphs": [
-            "I grouped the work into 13 features and prepared two fixed inputs for each. I exercised the app's actual input shapes, including text and images, and checked each feature's output contract. I also evaluated the substance of the answer separately. An answer that arrived quickly by dropping a required item wasn't a successful answer.",
-            "The optimized profile finished all 26 cases that night. Every case passed the app’s expected behavior, output schema, and essential content requirements. An independent model evaluation gave it an average quality score of 98.04 out of 100, and the average end-to-end task time was 14.53 seconds. Eleven of the 26 finished within ten seconds.",
-            "I also ran the default profile with the same code, inputs and execution policy. The model service started returning 502/503 errors partway through, so only 14 of the 26 had complete model-backed results. On those same 14 cases, the default averaged 16.11 seconds versus 11.93 for the optimized profile. I couldn't complete the full default run or its quality evaluation, so the comparison of the two profiles as a whole will have to wait.",
-            "The interesting part wasn't just an average. Different features in the same app had radically different response times.",
-            "Cleanup work on a short piece of data already finished within seconds. Long-form knowledge drafts were a different story. The reasons for decisions, open questions, and citations are intertwined in these documents. I'd like to cut redundant reading and calls, but I don't want to make the numbers look better by cutting out the document or the evidence. Independent pieces may be able to run together. Splitting work whose meaning is tied together just gives me a new problem of putting it back together."
-          ]
-        },
-        {
-          "title": "A better way to keep experimenting",
-          "paragraphs": [
-            "My goal for the evening was getting response times under ten seconds. With a 14.53-second average and just 11 cases within ten seconds, I still have work to do. I tried three more cases with a local Gemma4 model: the application rejected one output because it contained a contradiction, and the other two exceeded their deadlines.",
-            "I also prepared profiles that reduce repeated source text in long documents or run independent pieces of report generation concurrently. They passed the application-side tests, but I didn't put them into the existing profile before finishing their model evaluations. Next time I can select those profiles and start measuring the slower features again.",
-            "One thing has already changed. When an experiment doesn't work, I can change profiles in configuration and run it again. I have the same test inputs, contract checks, content scores, and time to the actual completion of the task. When an agent replies faster, I can see which requirement it happened to lose along the way.",
-            "I can change agent prompts, call counts, workflows and profiles, but keep the same feature contracts, real evaluation inputs, necessary document content and evidence, and application permission and persistence safeguards. Then I check application behavior, essential requirements and the output schema, content quality, and time to actual completion.",
-            "I don't need to put every feature into one smart agent or force every feature through the same lengthy workflow. Treat each feature as a contract and give myself room to change the workflow behind that contract. That's the part I like about this design."
+            "What I like most is not just the higher score. Instead of explaining how to run things again and prescribing every step, AI now has evaluation results it can read and configuration it can change. The next experiment can start from the same loop.",
+            "The feedback that good tests give a developer is now something AI can use too. Getting AI to do the work is one thing. Designing the system so it can check its work and run the next experiment is just as important."
           ]
         }
       ],
       "info": {
-        "heading": "Same optimized profile, different feature times",
+        "heading": "Three things AI needs to run the loop",
         "columns": [
-          "Feature",
-          "Input V1 · quality/time",
-          "Input V2 · quality/time"
+          "What AI does",
+          "What stays fixed",
+          "Next step"
         ],
         "rows": [
           [
-            "Cleanup",
-            "100 / 2.94 s",
-            "100 / 2.52 s"
+            "Find a slow feature or missing requirement",
+            "Same real inputs and contract",
+            "Choose workflow to change"
           ],
           [
-            "Investigation",
-            "99 / 8.34 s",
-            "99 / 7.52 s"
+            "Change prompts, calls or dependencies",
+            "Schemas, sources, permissions and persistence",
+            "Rerun the evaluation"
           ],
           [
-            "Report",
-            "94 / 10.26 s",
-            "94 / 19.67 s"
-          ],
-          [
-            "Knowledge draft",
-            "98 / 53.62 s",
-            "96 / 40.06 s"
+            "Read the new result",
+            "Content score and end-to-end time",
+            "Keep, revise or revert"
           ]
         ],
-        "caption": "I ran two inputs for each of 13 features. These four features show their actual quality score and time to completion."
+        "caption": "Comparable test feedback lets AI choose its next experiment."
       },
       "diagram": {
-        "heading": "The experiment loop with a fixed contract",
-        "code": "flowchart TD\n  A[Feature and frozen inputs] --> B[Input-output contract]\n  B --> C[Selected agent or workflow]\n  C --> D[Shared executor]\n  D --> E{Schema, source and permission checks}\n  E -- Pass --> F[Content quality and end-to-end time]\n  E -- Fail --> G[Find what was lost or failed]\n  F --> H[Decide whether to change the profile]\n  G --> H\n  H --> C",
-        "caption": "Use failed requirements, content quality and total elapsed time to choose the next profile."
+        "heading": "An experiment loop AI can run",
+        "code": "flowchart TD\n A[Fixed evaluation inputs] --> B[Selected Agent/Workflow]\n B --> C[Run real app feature]\n C --> D[Contract checks · quality score · elapsed time]\n D --> E[AI reads results and failures]\n E --> F{Next attempt}\n F -- Try change --> G[Edit declarative configuration]\n G --> B\n F -- Keep or defer --> H[Retain or revert candidate]",
+        "caption": "Keep the application contract fixed, let AI edit configuration and rerun the same inputs."
       },
-      "quote": "Treat each feature as a contract and give myself room to change the workflow behind that contract. That's the part I like about this design."
+      "quote": "Getting AI to do the work is one thing. Designing the system so it can check its work and run the next experiment is just as important.",
+      "benchmarkTables": [
+        {
+          "heading": "Evaluation V1 · quality score and elapsed time",
+          "columns": [
+            "Feature",
+            "Earlier Default",
+            "Optimized"
+          ],
+          "rows": [
+            [
+              "Capture",
+              "100 · 12.71 s",
+              "99 · 14.31 s"
+            ],
+            [
+              "Reference-aware preview",
+              "100 · 21.30 s",
+              "98 · 25.58 s"
+            ],
+            [
+              "Reference-aware investigation",
+              "100 · 13.06 s",
+              "99 · 8.34 s"
+            ],
+            [
+              "Refinement turn",
+              "99 · 28.63 s",
+              "96 · 18.18 s"
+            ],
+            [
+              "Task conflict review",
+              "99 · 7.44 s",
+              "100 · 7.64 s"
+            ],
+            [
+              "Task history distillation",
+              "0 · 0.14 s (input rejected; no model call)",
+              "94 · 12.77 s"
+            ],
+            [
+              "Work-log localization",
+              "99 · 5.27 s",
+              "100 · 4.99 s"
+            ],
+            [
+              "Notepad organization",
+              "99 · 6.03 s",
+              "99 · 4.79 s"
+            ],
+            [
+              "Image summary",
+              "100 · 9.20 s",
+              "100 · 10.21 s"
+            ],
+            [
+              "Report generation",
+              "0 · 19.84 s (critical check failed)",
+              "94 · 10.26 s"
+            ],
+            [
+              "Report cleanup",
+              "100 · 2.72 s",
+              "100 · 2.94 s"
+            ],
+            [
+              "Knowledge draft",
+              "97 · 89.56 s",
+              "98 · 53.62 s"
+            ],
+            [
+              "Knowledge revision",
+              "93 · 56.15 s",
+              "100 · 14.81 s"
+            ],
+            [
+              "Mean",
+              "83.54 · 20.93 s",
+              "98.23 · 14.49 s"
+            ]
+          ],
+          "caption": "Quality is the product-adjusted score out of 100. A quick input rejection is not a successful response."
+        },
+        {
+          "heading": "Evaluation V2 · quality score and elapsed time",
+          "columns": [
+            "Feature",
+            "Earlier Default",
+            "Optimized"
+          ],
+          "rows": [
+            [
+              "Capture",
+              "100 · 11.43 s",
+              "100 · 14.42 s"
+            ],
+            [
+              "Reference-aware preview",
+              "100 · 25.76 s",
+              "100 · 27.70 s"
+            ],
+            [
+              "Reference-aware investigation",
+              "99 · 16.05 s",
+              "99 · 7.52 s"
+            ],
+            [
+              "Refinement turn",
+              "98 · 24.77 s",
+              "98 · 11.85 s"
+            ],
+            [
+              "Task conflict review",
+              "100 · 8.04 s",
+              "99 · 7.66 s"
+            ],
+            [
+              "Task history distillation",
+              "0 · 0.14 s (input rejected; no model call)",
+              "93 · 22.97 s"
+            ],
+            [
+              "Work-log localization",
+              "99 · 11.39 s",
+              "99 · 7.22 s"
+            ],
+            [
+              "Notepad organization",
+              "100 · 7.36 s",
+              "100 · 7.46 s"
+            ],
+            [
+              "Image summary",
+              "100 · 13.07 s",
+              "100 · 9.11 s"
+            ],
+            [
+              "Report generation",
+              "58 · 38.87 s",
+              "94 · 19.67 s"
+            ],
+            [
+              "Report cleanup",
+              "100 · 2.79 s",
+              "100 · 2.52 s"
+            ],
+            [
+              "Knowledge draft",
+              "95 · 166.83 s",
+              "96 · 40.06 s"
+            ],
+            [
+              "Knowledge revision",
+              "90 · 20.52 s",
+              "94 · 11.25 s"
+            ],
+            [
+              "Mean",
+              "87.62 · 26.69 s",
+              "97.85 · 14.57 s"
+            ]
+          ],
+          "caption": "Quality is the product-adjusted score out of 100. A quick input rejection is not a successful response."
+        }
+      ],
+      "comicIntro": "One idea. Then another.",
+      "comicNarration": [
+        "An idea",
+        "The first loop",
+        "Another idea",
+        "The next loop"
+      ],
+      "comicDialogue": [
+        "Me: I have a prompt idea!",
+        "AI: Improving until it works.",
+        "Me: What if we just score the agents?",
+        "AI: Improving until I hit the score."
+      ],
+      "comicCaptions": [
+        "A prompt idea.",
+        "AI iterates until it works.",
+        "An idea for scoring agents.",
+        "AI iterates toward the target score."
+      ]
     },
-    "dateKind": "note"
+    "dateKind": "note",
+    "comic": "agent-loop"
   }
 ]

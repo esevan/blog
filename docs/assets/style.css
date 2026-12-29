@@ -149,3 +149,14 @@ details pre{white-space:pre-wrap;font:12px/1.6 var(--mono);overflow-wrap:anywher
 .record-date{white-space:nowrap}
 .meta{flex-wrap:wrap}
 @media(max-width:560px){.post-filters{gap:10px}.post-filters .search-wrap{flex-basis:100%}.post-filters label:not(.search-wrap){flex:1;min-width:130px}.post-filters input,.post-filters select{width:100%}}
+
+/* Measured results: keep both runs side by side at phone width. */
+.benchmark table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;line-height:1.45}
+.benchmark th,.benchmark td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;vertical-align:top}
+.benchmark thead th{background:var(--mint);color:var(--ink);font-weight:700}
+.benchmark thead th:first-child{width:37%}
+.benchmark tbody th{font-weight:650;color:var(--ink)}
+.benchmark tbody tr:nth-child(even){background:var(--paper)}
+.benchmark tbody tr:last-child{background:#f5e7c9;font-weight:700}
+.benchmark figcaption{border-top:0}
+@media(max-width:560px){.benchmark table{font-size:12px}.benchmark th,.benchmark td{padding:7px 5px}.benchmark thead th:first-child{width:35%}.benchmark .visual-head{padding:12px}.benchmark .visual-head h3{font-size:14px}}
