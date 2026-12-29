@@ -82,8 +82,9 @@ for a in articles:
     for ks,es in zip(ko["sections"],en["sections"]):
         if len(ks["paragraphs"])!=len(es["paragraphs"]) or len(ks.get("bullets",[]))!=len(es.get("bullets",[])):
             errors.append(f"{a['slug']}: paragraph or bullet parity")
-        if ks.get("codeExample") or es.get("codeExample"):
-            kex,eex=ks.get("codeExample",{}),es.get("codeExample",{})
+        for example_key in ("codeExample","contractExample"):
+            if not (ks.get(example_key) or es.get(example_key)):continue
+            kex,eex=ks.get(example_key,{}),es.get(example_key,{})
             if not all(kex.get(field) and eex.get(field) for field in ("heading","language","code","caption")) or kex.get("code")!=eex.get("code") or kex.get("language")!=eex.get("language"):
                 errors.append(f"{a['slug']}: localized code example mismatch")
     if a["kind"]=="explainer":
@@ -96,7 +97,7 @@ for a in articles:
             info=d.get("info",{})
             arch=d.get("architecture")
             if arch:
-                if not all(len(arch.get(k,[]))==3 and all(len(row)==2 and all(row) for row in arch[k]) for k in ("before","after","config")) or len(arch.get("choices",[]))!=2 or any(len(row)!=3 or not all(row) for row in arch.get("choices",[])) or not all(arch.get(k) for k in ("heading","before_label","after_label","config_label","example_heading","operation","guard","caption")):
+                if not all(arch.get(k) for k in ("heading","before_label","after_label","before_asset","after_asset","caption")) or any(not (docs/"assets/art"/arch[k]).is_file() for k in ("before_asset","after_asset")):
                     errors.append(f"{a['slug']}: declaration architecture visual incomplete")
             elif len(info.get("columns",[]))!=3 or not (2<=len(info.get("rows",[]))<=5) or any(len(row)!=3 or not all(str(v).strip() for v in row) for row in info.get("rows",[])) or not info.get("caption","").strip():
                 errors.append(f"{a['slug']}: explainer comparison incomplete")

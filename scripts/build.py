@@ -77,16 +77,7 @@ def info(current,lang,d):
     rows="".join("<tr>"+"".join(f'<td data-label="{e(h)}">{e(cell)}</td>' for h,cell in zip(d["columns"],row))+"</tr>" for row in d["rows"])
     return f'<figure class="visual"><div class="visual-head"><h3>{e(d["heading"])}</h3><span class="badge">{e(t["infographic"])}</span></div><div class="info-compare"><table aria-label="{e(d["heading"])}"><thead><tr>{heads}</tr></thead><tbody>{rows}</tbody></table></div><figcaption>{e(d["caption"])}</figcaption></figure>'
 def declaration_architecture(current,lang,d):
-    def stack(items):
-        return '<ol class="arch-stack">'+''.join(f'<li><strong>{e(title)}</strong><span>{e(body)}</span></li>' for title,body in items)+'</ol>'
-    config=''.join(f'<div class="arch-config-item"><code>{e(name)}</code><span>{e(detail)}</span></div>' for name,detail in d["config"])
-    choices=''.join(f'<div class="arch-choice"><strong>{e(profile)}</strong><code>{e(agent)}</code><span>{e(flow)}</span></div>' for profile,agent,flow in d["choices"])
-    return f'''<figure class="visual declaration-architecture"><div class="visual-head"><h3>{e(d["heading"])}</h3></div>
-<div class="arch-compare"><section class="arch-before"><h4>{e(d["before_label"])}</h4>{stack(d["before"])}</section>
-<section class="arch-after"><h4>{e(d["after_label"])}</h4>{stack(d["after"])}</section></div>
-<div class="arch-input"><span>{e(d["config_label"])}</span>{config}</div>
-<div class="arch-example"><h4>{e(d["example_heading"])}</h4><div class="arch-operation"><code>{e(d["operation"])}</code></div><div class="arch-choices">{choices}</div><div class="arch-guard">{e(d["guard"])}</div></div>
-<figcaption>{e(d["caption"])}</figcaption></figure>'''
+    return f'<figure class="visual declaration-architecture"><div class="visual-head"><h3>{e(d["heading"])}</h3></div><div class="module-diagrams"><div><a href="{asset(current,"art/"+d["before_asset"])}">{image(current,d["before_asset"],d["before_label"])}</a></div><div><a href="{asset(current,"art/"+d["after_asset"])}">{image(current,d["after_asset"],d["after_label"])}</a></div></div><figcaption>{e(d["caption"])}</figcaption></figure>'
 def benchmark_table(current,lang,d):
     heads="".join(f'<th scope="col">{e(h)}</th>' for h in d["columns"])
     rows="".join("<tr>"+f'<th scope="row">{e(row[0])}</th>'+"".join(f'<td>{e(cell)}</td>' for cell in row[1:])+"</tr>" for row in d["rows"])
@@ -150,14 +141,15 @@ def render_article(article,lang):
     for i,section in enumerate(d["sections"]):
         s=f'<section id="s{i+1}"><h2>{e(section["title"])}</h2>'+''.join(f'<p>{e(p)}</p>' for p in section["paragraphs"])
         if section.get("bullets"):s+='<ul>'+''.join('<li>'+e(b)+'</li>' for b in section["bullets"])+'</ul>'
-        if section.get("codeExample"):
-            example=section["codeExample"]
+        if section.get("contractExample") and d.get("architecture"):s+=declaration_architecture(current,lang,d["architecture"])
+        for example in (section.get("contractExample"),section.get("codeExample")):
+            if not example:continue
             s+=f'<figure class="visual code-example"><div class="visual-head"><h3>{e(example["heading"])}</h3><span class="badge">{e(example["language"].upper())}</span></div><pre><code class="language-{e(example["language"])}">{e(example["code"])}</code></pre><figcaption>{e(example["caption"])}</figcaption></figure>'
         s+='</section>'
         sections.append(s)
         if article["kind"]=="explainer":
             if d.get("benchmarkTables"):
-                if (d.get("architecture") and section.get("codeExample")) or (not d.get("architecture") and i==len(d["sections"])-3):sections.extend([declaration_architecture(current,lang,d["architecture"]) if d.get("architecture") else info(current,lang,d["info"]),diagram(current,lang,d["diagram"])])
+                if (d.get("architecture") and section.get("codeExample")) or (not d.get("architecture") and i==len(d["sections"])-3):sections.extend(([declaration_architecture(current,lang,d["architecture"])] if d.get("architecture") and not section.get("contractExample") else [] if d.get("architecture") else [info(current,lang,d["info"])])+[diagram(current,lang,d["diagram"])])
                 if i==len(d["sections"])-2:
                     for version,table in enumerate(d["benchmarkTables"],1):sections.extend([benchmark_matrix(lang,table,version),benchmark_table(current,lang,table)])
             elif i==len(d["sections"])-2:sections.extend([info(current,lang,d["info"]),diagram(current,lang,d["diagram"])])
