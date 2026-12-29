@@ -2266,6 +2266,32 @@
           }
         },
         {
+          "title": "먼저 출력 품질의 기준부터 만들었다",
+          "paragraphs": [
+            "평가 단위를 Agent 하나가 아니라 사람이 실제로 쓰는 기능 하나로 잡았다. 네이티브의 13개 기능 호출과 그 입출력 계약을 확인해서, 기능마다 두 가지 복잡한 입력(V1/V2)을 고정했다. 캡처는 이미지와 수정된 정보, 보고서는 여러 업무의 상태와 기간·이력·제약이 섞인 기록처럼 실제로 들어오는 형태를 재현했다. 이미지도 고정된 실제 PNG를 넣었다.",
+            "그다음 입력과 출력 계약만 보고 Astra 6.3으로 V1/V2 모범답안을 별도로 만들었다. 실행 결과를 본 뒤 정답을 바꾸지 않기 위해서다. 답안을 만드는 것과 함께 각 입력에서 반드시 보존할 사실, 금지된 행동, 현재값과 과거값, 최종 출력에서 확인할 항목을 평가셋에 적었다. 예를 들어 예산이나 참석 인원이 바뀌었다면 최신 값을 따라야 하고, 승인 전에는 주문하거나 결제하지 않아야 한다.",
+            "모범답안과 글자 단위로 같아야 하는 건 아니다. 필요한 사실을 빠뜨리거나 없는 사실을 추가하지 않고, 요청한 기능을 제대로 수행하는지가 중요하다. 이를 여섯 항목, 합계 100점으로 나눴다."
+          ],
+          "bullets": [
+            "근거 충실도 30: 출처, 수치, 시간 순서가 정확한가. 없는 내용을 만들지 않았는가.",
+            "완전성 20: 해당 기능에 필요한 정보가 충분히 들어 있는가.",
+            "제약 준수 20: 사용자의 조건, 금지 사항과 승인 범위를 지키는가.",
+            "기능 적합성 15: 실제 요청한 기능에 맞고 활용 가능한 결과인가.",
+            "명확성 10: 읽고 이해하거나 사용할 수 있게 정리했는가.",
+            "형식 5: 필요한 출력 구조와 식별자, 형식을 지켰는가."
+          ]
+        },
+        {
+          "title": "외부 모델의 채점과 실제 실행 시간을 분리했다",
+          "paragraphs": [
+            "실행할 때는 평가 기준이나 모범답안을 AI에게 미리 알려주지 않았다. 실제 앱이 모델로 보낸 메시지와 응답 형식, 최종 저장되거나 화면에 나타난 결과를 캡처했다. 외부 대형 모델 Astra 6.3이 그 결과를 평가셋의 체크 항목으로 채점했다. 모델명, 프로파일, 이전 점수, 속도는 채점에 대한 힌트가 되지 않도록 가렸다. 실제 모델 입력에 전달되지 않은 근거는 모델에게 있었다고 가정하지 않고, 앱의 입력 구성 문제와 답안 품질을 나눠 봤다.",
+            "스키마 검증과 실제 앱 동작은 채점 모델에 맡기지 않았다. 모델이 유효한 응답을 반환했는지, 앱에 필요한 결과가 생성됐는지, 필수 조건을 통과했는지를 따로 확인한다. 실패·timeout·필수 조건 위반은 기능의 최종 점수를 0으로 처리하고, 결과 자체가 없으면 원점수는 비워 둔다. 이렇게 해야 답이 나오지 않거나 잘못된 동작이 빠른 성공으로 보이지 않는다.",
+            "속도를 측정할 때도 Agent API 호출 하나만 재면 의미가 없었다. 실제 네이티브 기능의 진입점을 실행하기 직전에 타이머를 시작하고, 화면에서 결과를 받거나 저장이 끝나는 등 그 기능의 정해진 완료 지점에서 멈춘다. 필요한 내부 DAG 단계, 재시도, fallback, 조립과 저장 시간까지 들어가고, 평가용 데이터 준비와 외부 채점 모델 실행 시간은 빼고 잰다. 별도로 끝나는 백그라운드 작업은 호출 로그에 구분했다.",
+            "호출별 HTTP 상태, 제공자가 알려준 토큰, 호출 시간과 동시 실행 여부도 따로 남겼다. 큰 값이 생기면 요청이 너무 많았는지, 실제 모델이 오랫동안 답을 만들었는지, 앱 안에서 다른 작업을 기다렸는지 확인할 수 있다. timeout은 timeout으로 남기고 뒤늦게 도착한 응답을 성공으로 바꾸지 않았다.",
+            "이렇게 품질과 시간을 분리해 두면 AI가 개선 활동을 반복할 수 있다. 같은 입력·모델·코드·실행 정책을 고정한 상태에서 Workflow만 선택해 비교하는 것이 기본이다. 어떤 변경이 결과에 영향을 줬는지 확인하기 위해 각 실행의 버전과 프로파일도 기록했다."
+          ]
+        },
+        {
           "title": "어젯밤 루프가 남긴 결과",
           "paragraphs": [
             "13개 기능에 복잡한 실제 호출 형태의 평가 입력을 두 가지씩 마련했다. 이전 Default와 마지막 최적화 프로파일 모두 Astra 6.3의 같은 평가 기준으로 채점했다. 100점 만점이고, 필수 조건 위반이나 기능 실행 실패는 0점이다.",
@@ -2565,6 +2591,32 @@
             "code": "version: 3\nprofiles:\n  default:\n    agents:\n      report_generation: report_generation_workflow\n  optimized:\n    extends: default\n    agents:\n      report_generation: report_generation_compact_workflow",
             "caption": "Both use the same report_generation contract. Selecting a different profile changes the workflow."
           }
+        },
+        {
+          "title": "I started by defining output quality",
+          "paragraphs": [
+            "I made a real user-facing feature, not an individual agent, the unit of evaluation. I traced the 13 native feature calls and their input/output contracts, then fixed two complex inputs (V1/V2) for each one. For example, capture includes images and revised facts, while a report combines task states, time periods, historical logs and constraints. The multimodal fixtures use actual pinned PNG images.",
+            "I then had Astra 6.3 produce separate V1/V2 reference answers from the fixed input and actual output contract alone, before looking at the candidate results. Alongside those answers, I recorded the facts each input required, prohibited actions, current versus superseded values, and items to verify in the final output. If a budget or attendance count has changed, for example, the latest value should prevail; ordering or paying before approval should not be claimed.",
+            "I did not want exact textual matches to the reference answer. What mattered was preserving the required facts, not inventing others, and actually fulfilling the operation. I split that into six dimensions totaling 100 points."
+          ],
+          "bullets": [
+            "Groundedness 30: accuracy of facts, sources, figures and chronology; no invented claims.",
+            "Completeness 20: sufficient relevant coverage for this specific feature.",
+            "Constraints 20: respect user requirements, prohibitions and approval boundaries.",
+            "Operation fitness 15: useful, actionable result that performs the intended operation.",
+            "Clarity 10: clear writing or structured output that is easy to use.",
+            "Format 5: the required structure, identifiers and formatting."
+          ]
+        },
+        {
+          "title": "Separate external judging from actual task latency",
+          "paragraphs": [
+            "I did not give the application model the reference answers or scoring checklist. I captured the actual model messages and response format, plus the final saved or visible result. An external large model, Astra 6.3, scored that result against the evaluation checks. Candidate model names, profiles, earlier scores and timing were hidden from the judge. Where source context had not actually reached the model, I separated that input-assembly failure from the content quality of the answer.",
+            "I kept schema validation and application behavior outside the judge’s discretion. Did the model return valid output, did the app produce the required result, and did the critical checks pass? A failed feature, timeout, or critical violation yields a product-adjusted score of zero; if there was no output to grade, its raw score stays empty. This prevents a fast failure or wrong action from looking like a success.",
+            "Timing one agent API call would miss the point too. I start a timer just before invoking the real native feature entrypoint and stop it at that feature’s defined completion boundary, such as a visible result or completed save. Required internal DAG stages, retries, fallback, assembly and persistence count; preparing the evaluation fixtures and running the external judge do not. Background requests finishing separately are identified in the call logs.",
+            "I also record per-call HTTP status, provider-reported tokens, request time and actual overlap. When a feature takes longer, I can look for extra requests, long model generation or time spent waiting inside the app. A timeout is recorded as such, rather than turning a late-arriving answer into a success.",
+            "Keeping quality and elapsed time separate is what makes a repeatable improvement loop possible. The default experiment holds the input, model, source and execution policy fixed and changes only the workflow selected for comparison. I record the revision and profile of each run to track what was changed."
+          ]
         },
         {
           "title": "What the overnight loop produced",

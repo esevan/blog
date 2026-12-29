@@ -129,7 +129,7 @@ def render_article(article,lang):
         sections.append(s)
         if article["kind"]=="explainer":
             if d.get("benchmarkTables"):
-                if i==len(d["sections"])-3:sections.extend([declaration_architecture(current,lang,d["architecture"]) if d.get("architecture") else info(current,lang,d["info"]),diagram(current,lang,d["diagram"])])
+                if (d.get("architecture") and section.get("codeExample")) or (not d.get("architecture") and i==len(d["sections"])-3):sections.extend([declaration_architecture(current,lang,d["architecture"]) if d.get("architecture") else info(current,lang,d["info"]),diagram(current,lang,d["diagram"])])
                 if i==len(d["sections"])-2:sections.extend(benchmark_table(current,lang,table) for table in d["benchmarkTables"])
             elif i==len(d["sections"])-2:sections.extend([info(current,lang,d["info"]),diagram(current,lang,d["diagram"])])
         if i==0 and "comic" in article: sections.append(comic(current,article,lang))
