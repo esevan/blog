@@ -437,9 +437,9 @@ panel("case-law",2,turtle(138,106,.73,"worried")+scribble_table(225,189,90)+sket
 panel("case-law",3,turtle(132,105,.73,"neutral",pose="think")+sketch_bowl(236,148,.8)+scribble_arrow(252,151,278,151)+sketch_bowl(295,148,.8)+sketch_clock(295,181,.59)+ground(129,197,84),"The request can be met with agreed staged delivery",thought=True)
 panel("case-law",4,turtle(133,105,.73,"happy",pose="sit")+scribble_doc(230,140,1.0)+scribble_check(272,155,.75)+scribble_table(210,189,102)+ground(130,197,86),"They keep a record of the reason for the decision")
 
-# Agent feedback loop: the author makes an idea, the AI iterates, then the author makes scoring testable.
+# Agent feedback loop: narrow edits and repeated builds become a broad, separate evaluation loop.
 panel("agent-loop",1,turtle(129,106,.75,"happy",pose="think")+scribble_laptop(238,146,.95)+scribble_table(220,188,104)+ink("M187 101l9 -7 M191 114l13 0 M178 91l1 -10",1.4)+ground(126,200,86),"Turtle has a prompt idea")
-def progress_monitor(fraction):
+def progress_monitor(fraction, build=False):
     # All AI dialogue sits on the screen of a visibly separate desktop computer.
     # The bar is a comic metaphor for continuing iterations, not a measured percentage.
     return (ink("M169 35 L403 37 L402 170 L168 168 Z",1.8,WHITE)
@@ -447,8 +447,8 @@ def progress_monitor(fraction):
             +ink("M268 169 L268 186 M303 170 L304 186 M248 187 L324 187",1.6)
             +r(195,125,181,14,WHITE,BLACK,4,1.35)
             +r(198,128,175*fraction,8,BLACK,None,2)
-            +ink("M192 146 Q199 151 206 145",.85))
-panel("agent-loop",2,turtle(55,111,.76,"happy",pose="sit")+progress_monitor(.43)+ground(52,204,85),"AI keeps improving through a progress bar on its computer screen",(181,71))
+            +(txt(197,151,"BUILD",8,BLACK,"start",600)+ink("M231 148 h10 m-3 -3 l3 3 -3 3",1.05) if build else ink("M198 145l3 3 6 -6 M219 145l3 3 6 -6 M240 145l3 3 6 -6 M260 143 h14 m-4 -4 l4 4 -4 4",1.05)))
+panel("agent-loop",2,turtle(55,111,.76,"happy",pose="sit")+progress_monitor(.43,build=True)+ground(52,204,85),"AI makes a narrow change and repeats the build and check loop",(181,71))
 def graded_exam_paper(x,y):
     # A fictional marked exam as a visual prop, not a benchmark score.
     paper=ink("M1 1 L69 0 L70 83 L0 81 Z",1.55,WHITE)
@@ -457,4 +457,4 @@ def graded_exam_paper(x,y):
     paper+=ink("M45 47l4 4 8 -8 M47 55l9 9 M56 55l-9 9 M45 69l4 4 8 -8",1.6)
     return group(paper,x,y,1)
 panel("agent-loop",3,turtle(129,107,.75,"happy",pose="point")+graded_exam_paper(246,125)+ground(126,200,87),"Turtle points to a graded exam sheet as a metaphor for scoring each agent",(166,65))
-panel("agent-loop",4,turtle(55,111,.76,"happy",pose="sit")+progress_monitor(.73)+ground(52,204,85),"AI iterates toward the target score shown on the computer screen",(181,71))
+panel("agent-loop",4,turtle(55,111,.76,"happy",pose="sit")+progress_monitor(.73)+ground(52,204,85),"AI independently evaluates the whole set of features and iterates toward the target score",(181,71))

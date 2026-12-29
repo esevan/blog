@@ -3,7 +3,7 @@
 """Build a portable, offline-capable bilingual static site under docs/."""
 from pathlib import Path
 from html import escape
-import json, shutil, posixpath
+import json, shutil, posixpath, re
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"docs"
@@ -91,6 +91,34 @@ def benchmark_table(current,lang,d):
     heads="".join(f'<th scope="col">{e(h)}</th>' for h in d["columns"])
     rows="".join("<tr>"+f'<th scope="row">{e(row[0])}</th>'+"".join(f'<td>{e(cell)}</td>' for cell in row[1:])+"</tr>" for row in d["rows"])
     return f'<figure class="visual benchmark"><div class="visual-head"><h3>{e(d["heading"])}</h3></div><table aria-label="{e(d["heading"])}"><thead><tr>{heads}</tr></thead><tbody>{rows}</tbody></table><figcaption>{e(d["caption"])}</figcaption></figure>'
+def benchmark_matrix(lang,table,version):
+    # Derived from the same canonical product-score / native elapsed data as the detailed table.
+    ko=lang=="ko"
+    labels={"title":f"V{version} · 한눈에 비교" if ko else f"V{version} · comparison at a glance",
+            "quality":"품질 / 100점" if ko else "Quality / 100",
+            "time":"응답 시간 / 초" if ko else "Response time / s",
+            "failed":"실패" if ko else "Failed",
+            "caption":"시간 막대는 40초에서 끊고 실제 시간을 표시했다. 점선은 10초 목표. 입력 거부·필수 조건 실패는 응답 성공으로 계산하지 않는다." if ko else "Time bars stop at 40 s; labels show actual time. Dashed line: 10 s target. Input rejection and critical failure are not successful responses.",
+            "mean":"평균" if ko else "Mean"}
+    def parse(cell):
+        match=re.match(r"([0-9.]+)(?:점)? · ([0-9.]+)",cell)
+        if not match:raise ValueError(f"Invalid benchmark cell: {cell}")
+        return float(match.group(1)),float(match.group(2)),"(" in cell
+    def series(cell,kind,profile):
+        score,seconds,failed=parse(cell)
+        value=score if kind=="quality" else seconds
+        width=min(100,value if kind=="quality" else value/40*100)
+        over=kind=="time" and value>40
+        success=kind=="time" and seconds<=10 and not failed
+        style=profile+(" failed" if failed else "")+(" target-met" if success else "")+(" over" if over else "")
+        display=(str(int(score)) if score.is_integer() else f"{score:.2f}") if kind=="quality" else f"{seconds:.2f}"
+        if failed and kind=="time":display=labels["failed"]
+        return f'<div class="matrix-series {style}" title="{e(cell)}"><span class="matrix-track"><i style="width:{width if not(failed and kind=="time") else 0:.2f}%"></i></span><span class="matrix-value">{e(display)}{" ↑" if over else ""}</span></div>'
+    rows=[]
+    for name,default,optimized in table["rows"]:
+        is_mean=name==labels["mean"]
+        rows.append(f'<div class="matrix-row{" matrix-mean" if is_mean else ""}"><span class="matrix-feature">{e(name)}</span><div class="matrix-metric quality">{series(default,"quality","default")}{series(optimized,"quality","optimized")}</div><div class="matrix-metric elapsed">{series(default,"time","default")}{series(optimized,"time","optimized")}</div></div>')
+    return f'<figure class="visual benchmark-matrix"><div class="visual-head"><h3>{e(labels["title"])}</h3></div><div class="matrix-legend"><span><i class="default"></i>Default</span><span><i class="optimized"></i>Optimized</span><span>✓ ≤10s</span><span>↑ &gt;40s</span></div><div class="matrix-chart"><div class="matrix-head"><span></span><span>{e(labels["quality"])}</span><span>{e(labels["time"])}</span></div>{"".join(rows)}</div><figcaption>{e(labels["caption"])}</figcaption></figure>'
 def diagram(current,lang,d):
     t=TRANSLATIONS[lang]
     return f'<figure class="visual"><div class="visual-head"><h3>{e(d["heading"])}</h3><span class="badge">{e(t["diagram"])}</span></div><div class="mermaid-wrap"><pre class="mermaid">{e(d["code"])}</pre></div><details class="diagram-code"><summary>{e(t["diagramCode"])}</summary><pre>{e(d["code"])}</pre></details><figcaption>{e(d["caption"])}</figcaption></figure>'
@@ -130,7 +158,8 @@ def render_article(article,lang):
         if article["kind"]=="explainer":
             if d.get("benchmarkTables"):
                 if (d.get("architecture") and section.get("codeExample")) or (not d.get("architecture") and i==len(d["sections"])-3):sections.extend([declaration_architecture(current,lang,d["architecture"]) if d.get("architecture") else info(current,lang,d["info"]),diagram(current,lang,d["diagram"])])
-                if i==len(d["sections"])-2:sections.extend(benchmark_table(current,lang,table) for table in d["benchmarkTables"])
+                if i==len(d["sections"])-2:
+                    for version,table in enumerate(d["benchmarkTables"],1):sections.extend([benchmark_matrix(lang,table,version),benchmark_table(current,lang,table)])
             elif i==len(d["sections"])-2:sections.extend([info(current,lang,d["info"]),diagram(current,lang,d["diagram"])])
         if i==0 and "comic" in article: sections.append(comic(current,article,lang))
     related=[a for a in A if a["slug"]!=article["slug"]]
