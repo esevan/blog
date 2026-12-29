@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two things I learned tuning an MCP agent | Evan’s blog</title>
+<meta name="description" content="I reworked a data lookup that took twenty minutes and let code handle the arithmetic."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="../../../posts/mcp-agent-design/index.html">
+<link rel="alternate" hreflang="en" href="index.html">
+<script defer src="../../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">Writing</a></li><li><a href="../../design/index.html">Design system</a></li></ul>
+<div class="lang" aria-label="Language"><a href="../../../posts/mcp-agent-design/index.html" lang="ko" hreflang="ko">KO</a><a href="index.html" lang="en" hreflang="en" aria-current="true">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← All writing</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">Explainer</span><span>·</span><span>Architecture</span><span>·</span><span class="record-date">Original note <time datetime="2026-11-03">2026-11-03</time></span></div><h1>Two things I learned tuning an MCP agent</h1><p class="dek">I reworked a data lookup that took twenty minutes and let code handle the arithmetic.</p><p class="article-byline">Evan Park <span aria-hidden="true">·</span> <span class="draft-date">Draft adaptation <time datetime="2026-12-29">2026-12-29</time></span></p></header>
+
+<nav class="toc" aria-label="On this page"><span class="toc-title">On this page</span><a href="#s1">01 · Case 1: A response took about twenty minutes</a><a href="#s2">02 · Case 2: Don&#x27;t make the model do the arithmetic</a><a href="#s3">03 · How instructions changed the architecture</a></nav>
+<div class="prose"><section id="s1"><h2>Case 1: A response took about twenty minutes</h2><p>With a BigQuery-based data-access agent, I saw a repeated pattern: retrieve the catalog, query the data, and then return to the catalog. Gathering information through multiple round trips once took around twenty minutes for an answer.</p><p>I changed the instructions to gather relevant catalog information together when practical and to execute fewer final data queries when enough context was available. The intention was not to force every question into a single query. In one case I limited lineage exploration to a depth of three and roughly thirty results.</p><p>Rather than have the model explore endlessly, I asked it to explain ambiguity and return decisions to the user when necessary. After the changes, I observed responses around two to three minutes. I did not isolate each change&#x27;s contribution in a controlled experiment.</p></section><section id="s2"><h2>Case 2: Don&#x27;t make the model do the arithmetic</h2><p>When query results grew into the hundreds, I saw instances where the model combined values and summarized them incorrectly. I observed similar behavior with chart data. These record counts describe my own examples, not universal limits.</p><p>When moving to a stronger model was not an option, I tried having the model write executable code and ground its summary in an interpreter&#x27;s result. The numerical handling appeared more accurate, but I did not quantify the improvement.</p><p>Code execution is not a guarantee of correctness. The code logic, input data, execution result, and final explanation must still agree.</p></section><figure class="visual"><div class="visual-head"><h3>Two bottlenecks, two different changes</h3><span class="badge">At a glance</span></div><div class="info-compare"><table aria-label="Two bottlenecks, two different changes"><thead><tr><th scope="col">Where it got stuck</th><th scope="col">What I changed</th><th scope="col">What I observed</th></tr></thead><tbody><tr><td data-label="Where it got stuck">Repeated catalog and query round trips</td><td data-label="What I changed">Gather relevant context and constrain exploration</td><td data-label="What I observed">About 20 min → 2–3 min</td></tr><tr><td data-label="Where it got stuck">Model combined and summarized numbers itself</td><td data-label="What I changed">Execute calculations and explain their results</td><td data-label="What I observed">Seemed more accurate; not quantified</td></tr></tbody></table></div><figcaption>Response times describe an individual observation. This was not a controlled experiment isolating each change, or a measured accuracy improvement.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>A conceptual data-agent flow</h3><span class="badge">Mermaid · flow</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+ A[Business question] --&gt; B[Gather relevant catalog context]
+ B --&gt; C{Meaning clear?}
+ C -- No --&gt; D[Ask user for judgment]
+ D --&gt; B
+ C -- Yes --&gt; E[Query required data]
+ E --&gt; F[Execute calculation]
+ F --&gt; G[Validate result and explanation]
+ G --&gt; H[Grounded answer]</pre></div><details class="diagram-code"><summary>View Mermaid source</summary><pre>flowchart TD
+ A[Business question] --&gt; B[Gather relevant catalog context]
+ B --&gt; C{Meaning clear?}
+ C -- No --&gt; D[Ask user for judgment]
+ D --&gt; B
+ C -- Yes --&gt; E[Query required data]
+ E --&gt; F[Execute calculation]
+ F --&gt; G[Validate result and explanation]
+ G --&gt; H[Grounded answer]</pre></details><figcaption>Illustrative workflow based on my experience; it is not a mandatory call sequence for every task.</figcaption></figure><section id="s3"><h2>How instructions changed the architecture</h2><p>The wording changed, but so did the number of tool calls, the search boundary, the responsibility for computation, and the moment at which user judgment entered the process. That is why the changes felt like architecture decisions to me.</p><ul><li>Consider both retrieval latency and the risk that a narrower search misses relevant information.</li><li>Check whether numerical calculations actually executed and whether the explanation matches their result.</li><li>Check whether ambiguous business choices are returned to the user in the right situations.</li></ul></section><blockquote>An LLM is good at producing answers. That doesn&#x27;t mean it should be asked to do every calculation in its head.</blockquote>
+<div class="evidence-note"><strong>Scope of the record</strong><p>Generalized for public reading from my November 3, 2026 experience notes. Twenty minutes versus two to three minutes are individual observed response times, not a controlled benchmark or a claim of commercial deployment.</p></div></div>
+</article>
+<aside class="related"><h3>Related reading</h3><ul><li><a href="../architecture-decisions-memory/index.html">The code survives. The reason we wrote it that way doesn’t.</a></li><li><a href="../data-infrastructure-principles/index.html">Six principles I keep returning to when designing data infrastructure</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>Evan Park</div><div>Things I’ve learned from writing code and doing the work.</div></div></footer>
+</body></html>

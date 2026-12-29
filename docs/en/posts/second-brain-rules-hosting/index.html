@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Note organization rules and hosting can be separate products | Evan’s blog</title>
+<meta name="description" content="A second-brain idea inspired by Obsidian: keep the local Markdown source and start with reusable ways to organize it."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="../../../posts/second-brain-rules-hosting/index.html">
+<link rel="alternate" hreflang="en" href="index.html">
+<script defer src="../../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">Writing</a></li><li><a href="../../design/index.html">Design system</a></li></ul>
+<div class="lang" aria-label="Language"><a href="../../../posts/second-brain-rules-hosting/index.html" lang="ko" hreflang="ko">KO</a><a href="index.html" lang="en" hreflang="en" aria-current="true">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← All writing</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">Explainer</span><span>·</span><span>Experiments</span><span>·</span><span class="record-date">Original note <time datetime="2026-10-23">2026-10-23</time></span></div><h1>Note organization rules and hosting can be separate products</h1><p class="dek">A second-brain idea inspired by Obsidian: keep the local Markdown source and start with reusable ways to organize it.</p><p class="article-byline">Evan Park <span aria-hidden="true">·</span> <span class="draft-date">Draft adaptation <time datetime="2026-12-29">2026-12-29</time></span></p></header>
+
+<nav class="toc" aria-label="On this page"><span class="toc-title">On this page</span><a href="#s1">01 · I don&#x27;t want to explain my filing rules every time</a><a href="#s2">02 · Related functions can create a circular dependency</a><a href="#s3">03 · Separate organizing, synchronization, and external access</a></nav>
+<div class="prose"><section id="s1"><h2>I don&#x27;t want to explain my filing rules every time</h2><p>I wanted to retain my Obsidian Markdown files while letting AI help organize notes. The friction was explaining where to save an idea, which template to use, and how to link it each time. Without consistent conventions, retrieving the notes later also becomes harder.</p><p>I imagined distributing the organizing direction, folder layout, templates, link conventions, and AI instructions as reusable rule packages. I also thought about reading and selectively publishing notes on the web. But I questioned whether those had to be the same product feature.</p></section><section id="s2"><h2>Related functions can create a circular dependency</h2><p>If notes must be organized before hosting and AI organization requires hosted notes, a user needs both systems complete before trying either. Separating them gives each a smaller entry point to test.</p><p>First make rules and let people use them. Then try a local-file workflow in which AI reads those rules. Finally add synchronization and a web explorer. Organizing files locally does not mean selecting a local LLM; the model choice remains open.</p></section><figure class="visual"><div class="visual-head"><h3>Validate functions that can stand without hosting first</h3><span class="badge">At a glance</span></div><div class="info-compare"><table aria-label="Validate functions that can stand without hosting first"><thead><tr><th scope="col">Capability</th><th scope="col">Required input</th><th scope="col">Useful result without the others</th></tr></thead><tbody><tr><td data-label="Capability">Portable organization rules</td><td data-label="Required input">Rules, templates, versions</td><td data-label="Useful result without the others">Reuse without hosting</td></tr><tr><td data-label="Capability">Local organizing workflow</td><td data-label="Required input">Rules + local Markdown + AI runtime</td><td data-label="Useful result without the others">Organize without a web host</td></tr><tr><td data-label="Capability">Sync and hosting</td><td data-label="Required input">Local source + synchronization contract</td><td data-label="Useful result without the others">Web browsing independently of AI organization</td></tr></tbody></table></div><figcaption>These are suggested boundaries. An external AI connector is not a prerequisite.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>Separate rules, original files, and web copies</h3><span class="badge">Mermaid · flow</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+ A[Rule package] --&gt; B[Chosen AI runtime]
+ C[Local Markdown source] --&gt; B
+ B --&gt; C
+ C --&gt; D[Optional synchronization]
+ D --&gt; E[Web explorer and selective sharing]
+ A -. common rules .-&gt; F[Optional external AI connector]
+ F -. permissioned access .-&gt; C</pre></div><details class="diagram-code"><summary>View Mermaid source</summary><pre>flowchart TD
+ A[Rule package] --&gt; B[Chosen AI runtime]
+ C[Local Markdown source] --&gt; B
+ B --&gt; C
+ C --&gt; D[Optional synchronization]
+ D --&gt; E[Web explorer and selective sharing]
+ A -. common rules .-&gt; F[Optional external AI connector]
+ F -. permissioned access .-&gt; C</pre></details><figcaption>Conceptual separation of execution and hosting. Permissions and conflicts need additional design.</figcaption></figure><section id="s3"><h2>Separate organizing, synchronization, and external access</h2><p>The rule package should be readable without hosting. Local organization depends on rules and the target files. Synchronization and hosting depend on the original files and a synchronization contract, not on AI having already organized them. An external AI connector could later use common rules and permissioned interfaces as an optional integration.</p><p>Conflicts between local and hosted copies, private links or attachments exposed through a shared note, and AI read/write permissions are still design questions. I was not deciding to abandon security or committing to a specific encryption method. I would rather test each capability and its risks separately.</p></section><blockquote>Keep my notes locally. Make the way I organize them portable.</blockquote>
+<div class="evidence-note"><strong>Scope of the record</strong><p>Adapted from my October 23, 2026 second-brain product proposal. The sequence and dependency separation are design ideas, not implementation or release results.</p></div></div>
+</article>
+<aside class="related"><h3>Related reading</h3><ul><li><a href="../llm-wiki-experiments/index.html">Things I changed while building LLM Wiki</a></li><li><a href="../personal-state-workspace/index.html">An AI workspace that stores my state, not my conversations</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>Evan Park</div><div>Things I’ve learned from writing code and doing the work.</div></div></footer>
+</body></html>

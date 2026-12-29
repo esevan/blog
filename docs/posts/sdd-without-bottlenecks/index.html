@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SDD가 병목이 되지 않으려면 | Evan’s blog</title>
+<meta name="description" content="코드는 금방 나오는데 스펙 검토는 밀린다. 이게 정말 빨라진 걸까?"><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="index.html">
+<link rel="alternate" hreflang="en" href="../../en/posts/sdd-without-bottlenecks/index.html">
+
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 이동</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">글 목록</a></li><li><a href="../../design/index.html">디자인 시스템</a></li></ul>
+<div class="lang" aria-label="Language"><a href="index.html" lang="ko" hreflang="ko" aria-current="true">KO</a><a href="../../en/posts/sdd-without-bottlenecks/index.html" lang="en" hreflang="en">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← 글 목록으로</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind essay">에세이</span><span>·</span><span>리더십</span><span>·</span><span class="record-date">원기록 <time datetime="2026-11-30">2026-11-30</time></span></div><h1>SDD가 병목이 되지 않으려면</h1><p class="dek">코드는 금방 나오는데 스펙 검토는 밀린다. 이게 정말 빨라진 걸까?</p><p class="article-byline">박은수 (Evan Park) <span aria-hidden="true">·</span> <span class="draft-date">초안 정리 <time datetime="2026-12-29">2026-12-29</time></span></p></header>
+<figure class="cover"><img src="../../assets/art/sdd.svg" alt="코드 생성 이후 커다란 스펙 검토 문서가 흐름을 막고 있는 모습" loading="eager"><figcaption>더 빨리 만들어도, 그 결과를 읽고 판단하는 지점이 좁으면 전체 흐름은 빨라지지 않는다.</figcaption></figure>
+<nav class="toc" aria-label="목차"><span class="toc-title">목차</span><a href="#s1">01 · 우리가 옮겨놓은 병목</a><a href="#s2">02 · 그런데도 시도하는 이유</a><a href="#s3">03 · 중요한 것은 검토의 깊이와 비용</a></nav>
+<div class="prose"><section id="s1"><h2>우리가 옮겨놓은 병목</h2><p>스펙 중심 개발(Spec-Driven Development, SDD)에 관한 다른 엔지니어의 글을 읽으며 생각하게 됐다. AI가 스펙 초안을 빠르게 써도, 그게 맞는지 읽고 검토하고 변경할 때마다 최신 상태로 유지하는 건 여전히 중요한 일이다.</p><p>코드를 쓰는 시간이 줄어든 만큼 스펙을 검토하는 시간이 늘어난다면, 병목을 없앤 게 아니라 옮긴 셈이다. 팀에 SDD를 이야기할 때 자주 했던 말이 있다. 우리 스스로가 병목이 되지는 말자.</p><p>스파게티 마크다운, 스펙 스멜, 클린 마크다운, 스펙 디자인 패턴. 코드를 다루던 말을 스펙에 붙여 본 이유는 형식이 바뀌어도 우리가 다루던 복잡성이 사라지는 것은 아니라고 느꼈기 때문이다.</p></section><aside class="comic" aria-label="거북이 · 네 컷"><p class="eyebrow">COMIC STRIP</p><h3>거북이 · 네 컷</h3><p class="comic-intro">거북이의 실험: 더 빠른 코드 작성이 전체 흐름도 빠르게 만들까?</p><div class="comic-grid"><figure class="panel"><img src="../../assets/art/sdd-1-ko.svg" alt="AI 덕에 기능 하나를 금방 만들었다. “와, 벌써 됐네!”" loading="lazy"><figcaption><span class="panel-number">01</span><span>AI 도구가 코드를 순식간에 만든다. 거북이는 흐름이 빨라질 것이라 생각한다.</span></figcaption></figure><figure class="panel"><img src="../../assets/art/sdd-2-ko.svg" alt="그런데 검토할 스펙은 계속 쌓인다. “이걸 다 읽어야 해?”" loading="lazy"><figcaption><span class="panel-number">02</span><span>스펙 검토 문서가 쌓인다. 거북이는 속도를 따라가기 어렵다.</span></figcaption></figure><figure class="panel"><img src="../../assets/art/sdd-3-ko.svg" alt="코딩은 빨라졌지만 검토에서 막혔다. “병목만 옮겼네.”" loading="lazy"><figcaption><span class="panel-number">03</span><span>거북이가 좁은 검토 지점을 바라본다. 병목을 옮긴 건 아닐까?</span></figcaption></figure><figure class="panel"><img src="../../assets/art/sdd-4-ko.svg" alt="중요한 변경부터 깊게 검토하기로 한다. “작은 건 가볍게.”" loading="lazy"><figcaption><span class="panel-number">04</span><span>중요한 판단에 집중해 스펙을 검토하고, 가벼운 변경은 빠르게 통과시킨다.</span></figcaption></figure></div></aside><section id="s2"><h2>그런데도 시도하는 이유</h2><p>일을 잘하는 팀의 방식을 관찰해 정리한 프로세스가 다른 팀에서도 반드시 같은 효과를 낸다는 보장은 없다. 그렇다고 기록하거나 배울 가치가 없는 것은 아니다.</p><p>우리 팀에서 SDD를 시도하는 이유는 우리 나름의 시행착오를 겪으면서 어디에 스펙을 쓰면 도움이 되는지 직접 알아보기 위해서다. 많은 소프트웨어 엔지니어링의 기본기를 나는 좋은 동료들과 문제를 풀면서 배웠다. 이번에도 그 과정에서 우리 팀에 맞는 방법이 생길 수 있다고 생각한다.</p></section><section id="s3"><h2>중요한 것은 검토의 깊이와 비용</h2><p>스펙을 쓰는 일 자체를 줄이자는 뜻은 아니다. 중요한 판단을 앞에서 검토해 뒤의 재작업을 줄일 수 있다면 검토는 가치 있는 투자다. 반대로 중요하지 않은 변경까지 같은 절차를 기다리게 한다면 전체 속도가 느려질 수 있다.</p><p>가벼운 AI 보조 개발과 비교할 때는 배포까지 걸린 시간, 개발자의 투입 시간, 스펙 작성·갱신·검토 비용, 재작업, 결과물 품질까지 함께 보고 싶다. 변경의 복잡성과 위험에 맞춰 스펙의 깊이를 정하고, 중요한 결정 및 제약은 기능별 스펙과 별개로 찾을 수 있게 남기는 것이 좋겠다.</p></section><blockquote>우리 스스로가 병목이 되지는 말자.</blockquote>
+<div class="evidence-note"><strong>기록의 범위</strong><p>2026년 11월 30일 에세이를 원문 취지에 맞춰 다듬었다. 어느 SDD 방식이 더 우수한지에 대한 결론이나 실험 결과를 주장하는 글은 아니다.</p></div></div>
+</article>
+<aside class="related"><h3>함께 읽으면 좋은 글</h3><ul><li><a href="../risk-outside-authority/index.html">내가 본 위험을 내 권한 밖에서 다루는 법</a></li><li><a href="../team-fundamentals-with-ai/index.html">AI가 있어도 팀의 기본기는 필요하다</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>박은수 (Evan Park)</div><div>개발하고 일하면서 배운 것들.</div></div></footer>
+</body></html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>코드는 남는데, 왜 그렇게 짰는지는 잊어버린다 | Evan’s blog</title>
+<meta name="description" content="AI가 코드를 더 빠르게 바꿔 주는 요즘. 어떤 이유로 설계했는지 남기는 ADR이 더 중요해졌다."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="index.html">
+<link rel="alternate" hreflang="en" href="../../en/posts/architecture-decisions-memory/index.html">
+<script defer src="../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 이동</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">글 목록</a></li><li><a href="../../design/index.html">디자인 시스템</a></li></ul>
+<div class="lang" aria-label="Language"><a href="index.html" lang="ko" hreflang="ko" aria-current="true">KO</a><a href="../../en/posts/architecture-decisions-memory/index.html" lang="en" hreflang="en">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← 글 목록으로</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">설명문</span><span>·</span><span>아키텍처</span><span>·</span><span class="record-date">원기록 <time datetime="2026-03-07">2026-03-07</time></span></div><h1>코드는 남는데, 왜 그렇게 짰는지는 잊어버린다</h1><p class="dek">AI가 코드를 더 빠르게 바꿔 주는 요즘. 어떤 이유로 설계했는지 남기는 ADR이 더 중요해졌다.</p><p class="article-byline">박은수 (Evan Park) <span aria-hidden="true">·</span> <span class="draft-date">초안 정리 <time datetime="2026-12-29">2026-12-29</time></span></p></header>
+
+<nav class="toc" aria-label="목차"><span class="toc-title">목차</span><a href="#s1">01 · 코드에는 이유가 적혀 있지 않다</a><a href="#s2">02 · 예시: 같은 구조, 다른 목적</a><a href="#s3">03 · ADR에는 어떤 정보를 남길까</a></nav>
+<div class="prose"><section id="s1"><h2>코드에는 이유가 적혀 있지 않다</h2><p>AI 도구를 쓰기 시작했을 때 코드 생성 속도가 빨라지면 개발이 더 쉬워질 것으로 예상했다. 실제로는 방향과 범위를 전달하지 않으면 AI가 열심히 일하면서도 과도하게 복잡한 결과를 만드는 일이 있었다. 무엇을 어디까지 만들 것인지 설명하는 문서를 정리하기 시작한 이유다.</p><p>아키텍처의 선택은 구현에 남아 있다. 하지만 어떤 이유와 맥락에서 그 결정을 내렸는지, 무엇을 포기했고 어떤 제약을 감수했는지에 관한 기억은 조직에서 사라지기 쉽다. 나는 이것을 아키텍처 기억상실증이라는 관점에서 생각하게 됐다.</p></section><section id="s2"><h2>예시: 같은 구조, 다른 목적</h2><p>가상의 이커머스 프로젝트를 생각해보자. 팀이 주문 알림뿐 아니라 이후 여러 소비자가 이벤트를 활용할 수 있도록 Kafka를 선택했다고 하자. 몇 년 뒤 신규 팀이 알림 기능만 보고 더 단순한 메시지 큐로 교체를 제안할 수 있다.</p><p>그 제안은 그 자체로 잘못된 것이 아니다. 원래의 장기 목적이 여전히 중요한지 확인할 기회가 있어야 한다. 예전의 배경을 잃었다면 선택을 다시 이해하는 데 비용을 쓰거나, 아직 필요한 요구사항을 놓칠 수도 있다.</p><p>이 사례는 특정 회사의 실제 사례가 아니라 예시다. ADR의 역할은 과거 결정을 언제나 지키게 만드는 것이 아니라, 배경을 이해한 상태에서 다시 결정할 수 있게 하는 것이다.</p></section><figure class="visual"><div class="visual-head"><h3>가상 Kafka 사례: ADR의 유무에 따른 판단</h3><span class="badge">한눈에 보기</span></div><div class="info-compare"><table aria-label="가상 Kafka 사례: ADR의 유무에 따른 판단"><thead><tr><th scope="col">남은 기록</th><th scope="col">다시 검토하는 방식</th><th scope="col">다음 판단의 차이</th></tr></thead><tbody><tr><td data-label="남은 기록">선택한 기술만 남음</td><td data-label="다시 검토하는 방식">현재 알림 기능만 보고 교체를 제안</td><td data-label="다음 판단의 차이">장기 이벤트 활용 요구를 놓칠 수 있음</td></tr><tr><td data-label="남은 기록">맥락과 대안까지 ADR로 남음</td><td data-label="다시 검토하는 방식">원래 목적이 아직 유효한지 검토</td><td data-label="다음 판단의 차이">목적이 유효하면 유지, 바뀌었으면 대체</td></tr></tbody></table></div><figcaption>가상 사례의 비교다. ADR이 과거 선택을 강제한다는 뜻이 아니라, 판단의 근거를 보존한다는 의미다.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>결정 이력을 다음 판단으로 연결하기</h3><span class="badge">Mermaid · 흐름</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+ A[요구사항과 제약] --&gt; B[대안 비교]
+ B --&gt; C[ADR 현재 결정]
+ C --&gt; D[구현]
+ D --&gt; E[변경 요구]
+ E --&gt; F{기존 제약이 유효한가?}
+ F -- 예 --&gt; G[현재 결정 유지]
+ F -- 아니오 --&gt; H[새 ADR로 대체]
+ H --&gt; C</pre></div><details class="diagram-code"><summary>Mermaid 원본 보기</summary><pre>flowchart TD
+ A[요구사항과 제약] --&gt; B[대안 비교]
+ B --&gt; C[ADR 현재 결정]
+ C --&gt; D[구현]
+ D --&gt; E[변경 요구]
+ E --&gt; F{기존 제약이 유효한가?}
+ F -- 예 --&gt; G[현재 결정 유지]
+ F -- 아니오 --&gt; H[새 ADR로 대체]
+ H --&gt; C</pre></details><figcaption>변경 때 기존 결정을 확인하고, 이유가 바뀌면 새로운 기록으로 대체한다. 이 흐름은 판단을 대신하지 않는다.</figcaption></figure><section id="s3"><h2>ADR에는 어떤 정보를 남길까</h2><p>나는 중요한 결정에 대한 ADR을 작성할 때 기술 선택 그 자체보다 판단의 근거를 읽고 싶다. 보안, 운영, 성능과 규모 등 요구사항, 고려했던 대안과 절충, 선택 이유를 적는다. 결정이 바뀌면 어떤 이유로 대체되었는지 연결한다.</p><p>AI가 코드 생성에 많은 도움을 줄수록 엔지니어의 역할은 어떤 방향으로 가야 하는지, 어떤 트레이드오프를 받아들일지 판단하는 일에 더 집중될 수 있다.</p><ul><li>Context: 당시의 요구사항·제약·목표를 기록한다.</li><li>Alternatives: 검토한 대안과 비용, 위험, 장단점을 남긴다.</li><li>Decision &amp; consequence: 현재 선택과 그 결과, 재검토 조건을 연결한다.</li></ul></section><blockquote>AI는 코드를 빠르게 만들어준다. 어떤 코드를 만들어야 하는지 결정하는 일은 여전히 중요하다.</blockquote>
+<div class="evidence-note"><strong>기록의 범위</strong><p>2026년 3월 7일 ADR 에세이와 2025년 7월 15일 아키텍처 기억상실증 노트를 바탕으로 정리했다. 이커머스 사례는 가상이다. 아키텍처 기억상실증 개념 참고: CNCF Korea ADR Guide. <a href="https://www.cncf.co.kr/blog/adr-guide/" rel="noopener noreferrer">CNCF Korea ADR Guide ↗</a></p></div></div>
+</article>
+<aside class="related"><h3>함께 읽으면 좋은 글</h3><ul><li><a href="../mcp-agent-design/index.html">MCP 에이전트를 손보며 배운 두 가지</a></li><li><a href="../data-infrastructure-principles/index.html">데이터 인프라를 설계할 때 자주 돌아가는 여섯 가지 원칙</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>박은수 (Evan Park)</div><div>개발하고 일하면서 배운 것들.</div></div></footer>
+</body></html>

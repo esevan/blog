@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Six principles I keep returning to when designing data infrastructure | Evan’s blog</title>
+<meta name="description" content="Before choosing tools, establish what the data needs: recovery, contracts, access, visibility, flow and ownership."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="../../../posts/data-infrastructure-principles/index.html">
+<link rel="alternate" hreflang="en" href="index.html">
+<script defer src="../../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">Writing</a></li><li><a href="../../design/index.html">Design system</a></li></ul>
+<div class="lang" aria-label="Language"><a href="../../../posts/data-infrastructure-principles/index.html" lang="ko" hreflang="ko">KO</a><a href="index.html" lang="en" hreflang="en" aria-current="true">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← All writing</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">Explainer</span><span>·</span><span>Architecture</span><span>·</span><span class="record-date">Original note <time datetime="2026-02-23">2026-02-23</time></span></div><h1>Six principles I keep returning to when designing data infrastructure</h1><p class="dek">Before choosing tools, establish what the data needs: recovery, contracts, access, visibility, flow and ownership.</p><p class="article-byline">Evan Park <span aria-hidden="true">·</span> <span class="draft-date">Draft adaptation <time datetime="2026-12-29">2026-12-29</time></span></p></header>
+
+<nav class="toc" aria-label="On this page"><span class="toc-title">On this page</span><a href="#s1">01 · Make infrastructure replaceable and data recoverable</a><a href="#s2">02 · Schema is a contract; access starts small</a><a href="#s3">03 · Without observation, don&#x27;t call it healthy</a><a href="#s4">04 · Draw the flow and responsibility before naming the tool</a></nav>
+<div class="prose"><section id="s1"><h2>Make infrastructure replaceable and data recoverable</h2><p>Servers, containers, clusters and indexes should be replaceable where practical. The assets to preserve and verify over time are source data and metadata. If intermediate outputs can be recalculated and treated like caches, recovery design becomes clearer.</p><p>That doesn&#x27;t mean ignoring infrastructure availability. We need to identify the data to recover, acceptable recovery time and service interruption. Verify that replicas, snapshots, and backups can actually be restored.</p></section><section id="s2"><h2>Schema is a contract; access starts small</h2><p>Think of a logical schema like a stable API contract. Even if a storage format or engine can be changed, breaking the consumer&#x27;s contract is costly. Consider existing consumers for additive changes; specify versioning and migration for deletion or type changes.</p><p>Start with access denied and grant the roles and scope necessary. Record who accessed what and consider time-limited grants when appropriate. Another pattern is approved replicas, marts and views rather than exposing source systems directly.</p></section><section id="s3"><h2>Without observation, don&#x27;t call it healthy</h2><p>The time a pipeline last refreshed, row count anomalies, null or value-range checks, and lineage that shows where data came from all matter. If the information is unavailable, treat the condition as unknown rather than declaring it healthy.</p><p>Make those details available so a consumer can decide what to trust. If we cannot determine whether freshness or quality meets the need, reconsider using the dataset for operational purposes.</p></section><figure class="visual"><div class="visual-head"><h3>Changing the question changes the tool choice</h3><span class="badge">At a glance</span></div><div class="info-compare"><table aria-label="Changing the question changes the tool choice"><thead><tr><th scope="col">Design question</th><th scope="col">Principle to preserve</th><th scope="col">Evidence for the decision</th></tr></thead><tbody><tr><td data-label="Design question">What must we recover?</td><td data-label="Principle to preserve">Data is the lasting asset</td><td data-label="Evidence for the decision">Restore tests and recovery requirements</td></tr><tr><td data-label="Design question">Will a consumer survive the change?</td><td data-label="Principle to preserve">Schema is a contract</td><td data-label="Evidence for the decision">Compatibility, version and migration</td></tr><tr><td data-label="Design question">Who can use it, and can they trust it?</td><td data-label="Principle to preserve">Least privilege, audit, observability</td><td data-label="Evidence for the decision">Authorization, freshness, lineage, quality</td></tr><tr><td data-label="Design question">Which processing or storage should we use?</td><td data-label="Principle to preserve">Flow first; platform ownership boundary</td><td data-label="Evidence for the decision">Consumer pattern, latency and owner</td></tr></tbody></table></div><figcaption>Principles simplify defaults. Evaluate real service quality requirements and exceptions separately.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>From data production to consumption</h3><span class="badge">Mermaid · flow</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+ A[Source data and ownership] --&gt; B[Ingest and transform]
+ B --&gt; C[Versioned logical schema]
+ C --&gt; D[Serving layer]
+ D --&gt; E[Authorized consumer]
+ F[Lineage, quality, freshness] -. observe .-&gt; B
+ F -. observe .-&gt; D
+ G[Permissions and audit] -. govern .-&gt; D
+ H[Backup and recovery] -. protect .-&gt; A</pre></div><details class="diagram-code"><summary>View Mermaid source</summary><pre>flowchart TD
+ A[Source data and ownership] --&gt; B[Ingest and transform]
+ B --&gt; C[Versioned logical schema]
+ C --&gt; D[Serving layer]
+ D --&gt; E[Authorized consumer]
+ F[Lineage, quality, freshness] -. observe .-&gt; B
+ F -. observe .-&gt; D
+ G[Permissions and audit] -. govern .-&gt; D
+ H[Backup and recovery] -. protect .-&gt; A</pre></details><figcaption>Conceptual data flow. Apply contracts and operating requirements before choosing an infrastructure product.</figcaption></figure><section id="s4"><h2>Draw the flow and responsibility before naming the tool</h2><p>Instead of choosing storage first, establish who produces the data and when, how it is transformed, who consumes it, and how quickly. When conditions such as batch or streaming, an alert or an aggregate are clear, the tool options narrow.</p><p>I prefer placing common orchestration, permission models, storage, and monitoring in the platform, while domain teams focus on modeling, metrics, and business logic. Review why an exception to a shared standard is necessary and who will operate it.</p></section><blockquote>Choosing the tool follows the decision about whose data, for which people, under whose responsibility.</blockquote>
+<div class="evidence-note"><strong>Scope of the record</strong><p>Generalized from my February 23, 2026 Data Infrastructure Principles note. This is not an internal company architecture or policy; validate the principles against the specific service requirements.</p></div></div>
+</article>
+<aside class="related"><h3>Related reading</h3><ul><li><a href="../mcp-agent-design/index.html">Two things I learned tuning an MCP agent</a></li><li><a href="../architecture-decisions-memory/index.html">The code survives. The reason we wrote it that way doesn’t.</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>Evan Park</div><div>Things I’ve learned from writing code and doing the work.</div></div></footer>
+</body></html>

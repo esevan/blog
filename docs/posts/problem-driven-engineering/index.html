@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>일을 쪼개기 전에, 풀 문제부터 정한다 | Evan’s blog</title>
+<meta name="description" content="Question, Problem, Feature, Task를 나눠 본 이유. AI로 문서를 많이 만들자는 방법론은 아니다."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="index.html">
+<link rel="alternate" hreflang="en" href="../../en/posts/problem-driven-engineering/index.html">
+<script defer src="../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 이동</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">글 목록</a></li><li><a href="../../design/index.html">디자인 시스템</a></li></ul>
+<div class="lang" aria-label="Language"><a href="index.html" lang="ko" hreflang="ko" aria-current="true">KO</a><a href="../../en/posts/problem-driven-engineering/index.html" lang="en" hreflang="en">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← 글 목록으로</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">설명문</span><span>·</span><span>아키텍처</span><span>·</span><span class="record-date">원기록 <time datetime="2026-01-10">2026-01-10</time></span></div><h1>일을 쪼개기 전에, 풀 문제부터 정한다</h1><p class="dek">Question, Problem, Feature, Task를 나눠 본 이유. AI로 문서를 많이 만들자는 방법론은 아니다.</p><p class="article-byline">박은수 (Evan Park) <span aria-hidden="true">·</span> <span class="draft-date">초안 정리 <time datetime="2026-12-29">2026-12-29</time></span></p></header>
+
+<nav class="toc" aria-label="목차"><span class="toc-title">목차</span><a href="#s1">01 · 할 일 목록에는 아직 할 일이 아닌 것도 있었다</a><a href="#s2">02 · Question → Problem → Feature → Task</a><a href="#s3">03 · 역할도 판단의 단계에 따라 다르게 본다</a><a href="#s4">04 · AI에게 맡기는 일과 사람이 할 일</a></nav>
+<div class="prose"><section id="s1"><h2>할 일 목록에는 아직 할 일이 아닌 것도 있었다</h2><p>아이디어, 불만, 개선 요청이 떠오르면 바로 할 일 목록에 넣기 쉽다. 막상 손을 대면 누구의 어떤 문제를 풀기로 했는지 애매해지는 경우도 있다. 생각이 곧 실행할 일은 아니다.</p><p>그래서 개인 업무를 정리할 때 생각의 해상도를 네 단계로 나눠 보았다. 새로운 방법론이라기보다는 숙련된 엔지니어가 하던 사고를 잊지 않고 남기는 방식을 정리한 것이다. 모든 생각을 정형화하자는 것도 아니다.</p></section><section id="s2"><h2>Question → Problem → Feature → Task</h2><p>Question은 관찰이나 아이디어다. 불완전해도 되고 중복돼도 된다. Inbox는 원석 통이니 여기서 너무 부지런히 분류할 필요가 없다. Problem은 해결할 상태다. 누구에게 언제 발생하고, 어떤 손해가 있으며, 무슨 근거가 있는지 적는다. 해결책을 섞지 않고 이번에 해결하지 않을 것도 분명히 한다.</p><p>Feature는 그 문제를 풀기로 한 선택이다. 얻는 것과 포기하는 것, 범위와 성공 기준을 남긴다. 다른 기능의 영향이나 의존성, 대체 관계도 연결한다. Task는 실행할 수 있는 작은 단위이며, 어떤 선택에서 왔는지와 끝났다고 판단할 기준이 필요하다.</p><p>네 단계 모두를 매번 만들 필요는 없다. 다만 내가 지금 문제를 정의하는 중인지, 해결하기로 한 일을 실행하는 중인지 구분하고 싶다.</p></section><section id="s3"><h2>역할도 판단의 단계에 따라 다르게 본다</h2><p>주니어가 Task를 수행하면서 더 큰 맥락을 배우고, 시니어가 Feature를 설계하고 Task로 분해하며 영향 관계를 보도록 했다. PM과 시니어는 문제에서 선택으로 넘어가는 지점에서 같이 판단한다. 이는 고정된 직급 규칙이 아니라 내가 생각한 책임 경계의 모델이다.</p><p>개인 운영에서는 실제 실행 Task만 Kanban에 올린다. 문제의 수가 많다고 Doing에 올리는 일이 많아져서는 안 된다. 변경의 근거를 찾아갈 수 있게 하는 것이 완벽한 자동화보다 중요하다.</p></section><figure class="visual"><div class="visual-head"><h3>같은 메모라도 지금 필요한 판단은 다르다</h3><span class="badge">한눈에 보기</span></div><div class="info-compare"><table aria-label="같은 메모라도 지금 필요한 판단은 다르다"><thead><tr><th scope="col">사고 단계</th><th scope="col">남길 근거 또는 선택</th><th scope="col">다음으로 넘어갈 조건</th></tr></thead><tbody><tr><td data-label="사고 단계">Question</td><td data-label="남길 근거 또는 선택">관찰·의심·아이디어</td><td data-label="다음으로 넘어갈 조건">의미 있는 질문인가</td></tr><tr><td data-label="사고 단계">Problem</td><td data-label="남길 근거 또는 선택">Who / When / Pain / Evidence / Non-goals</td><td data-label="다음으로 넘어갈 조건">해결해야 할 상태인가</td></tr><tr><td data-label="사고 단계">Feature</td><td data-label="남길 근거 또는 선택">해결 방향·Trade-off·성공 기준</td><td data-label="다음으로 넘어갈 조건">이 해결을 선택할 것인가</td></tr><tr><td data-label="사고 단계">Task</td><td data-label="남길 근거 또는 선택">실행 단위와 Feature 링크·Done</td><td data-label="다음으로 넘어갈 조건">지금 손댈 것인가</td></tr></tbody></table></div><figcaption>각 단계의 역할이 다르므로, 모든 메모를 즉시 실행 카드로 만들지 않는다.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>관찰에서 실행까지 판단을 분리하기</h3><span class="badge">Mermaid · 흐름</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+ A[Inbox: 날것의 생각] --&gt; Q[Question]
+ Q --&gt; P{풀어야 할 Problem인가?}
+ P -- 아니오 --&gt; H[보류 또는 기록 유지]
+ P -- 예 --&gt; F{Feature를 선택할까?}
+ F -- 아니오 --&gt; H
+ F -- 예 --&gt; T[Task와 Done 기준]
+ T --&gt; K[Kanban 실행 및 검증]
+ K -. 이유 추적 .-&gt; F</pre></div><details class="diagram-code"><summary>Mermaid 원본 보기</summary><pre>flowchart TD
+ A[Inbox: 날것의 생각] --&gt; Q[Question]
+ Q --&gt; P{풀어야 할 Problem인가?}
+ P -- 아니오 --&gt; H[보류 또는 기록 유지]
+ P -- 예 --&gt; F{Feature를 선택할까?}
+ F -- 아니오 --&gt; H
+ F -- 예 --&gt; T[Task와 Done 기준]
+ T --&gt; K[Kanban 실행 및 검증]
+ K -. 이유 추적 .-&gt; F</pre></details><figcaption>AI는 초안과 연결 후보를 제안할 수 있다. 단계 승격과 중단은 사람이 결정한다.</figcaption></figure><section id="s4"><h2>AI에게 맡기는 일과 사람이 할 일</h2><p>AI는 날것의 메모를 정리하고, 문제 후보와 Feature 초안을 만들고, Task 분해나 영향 후보를 제안한다. 승인과 우선순위, 지금 풀지 않기로 하는 결정은 여전히 사람의 몫이다. 코드는 현재의 사실이고 스펙은 의도라면, 서로 다른 부분을 알려주도록 하되 스펙을 자동 수정하지 않는다.</p><p>이후 코드 어시스턴트로 프로젝트를 관리하는 메모에서도 비슷한 방향을 잡았다. 초안 Feature에 의존성, 마감, 우선순위와 이유, 한 사람 기준 예상 시간을 남기는 구상이다. 이 단계별 계획은 완성된 운영 실험이 아니라 초안이다. 결국 목표는 할 일을 많이 만드는 것이 아니라 잘못된 일을 줄이는 것이다.</p></section><blockquote>생각은 흘려보내지 말고, 문제는 함부로 풀지 말고, 선택한 것만 실행하자.</blockquote>
+<div class="evidence-note"><strong>기록의 범위</strong><p>2026년 1월 10일 개인 방법론 메모와 2026년 2월 6일 코드 어시스턴트 프로젝트 관리 초안을 합쳐 정리했다. 운영 방식의 제안이며 검증된 생산성 수치를 주장하지 않는다.</p></div></div>
+</article>
+<aside class="related"><h3>함께 읽으면 좋은 글</h3><ul><li><a href="../mcp-agent-design/index.html">MCP 에이전트를 손보며 배운 두 가지</a></li><li><a href="../architecture-decisions-memory/index.html">코드는 남는데, 왜 그렇게 짰는지는 잊어버린다</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>박은수 (Evan Park)</div><div>개발하고 일하면서 배운 것들.</div></div></footer>
+</body></html>

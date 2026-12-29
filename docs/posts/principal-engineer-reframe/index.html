@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>성능 개선에서 조직이 알아야 할 문제로 | Evan’s blog</title>
+<meta name="description" content="같은 기술 작업도 어떤 위험을 해결하려는지 설명하면 다른 이야기가 된다."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="index.html">
+<link rel="alternate" hreflang="en" href="../../en/posts/principal-engineer-reframe/index.html">
+
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 이동</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">글 목록</a></li><li><a href="../../design/index.html">디자인 시스템</a></li></ul>
+<div class="lang" aria-label="Language"><a href="index.html" lang="ko" hreflang="ko" aria-current="true">KO</a><a href="../../en/posts/principal-engineer-reframe/index.html" lang="en" hreflang="en">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← 글 목록으로</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind essay">에세이</span><span>·</span><span>리더십</span><span>·</span><span class="record-date">원기록 <time datetime="2026-03-07">2026-03-07</time></span></div><h1>성능 개선에서 조직이 알아야 할 문제로</h1><p class="dek">같은 기술 작업도 어떤 위험을 해결하려는지 설명하면 다른 이야기가 된다.</p><p class="article-byline">박은수 (Evan Park) <span aria-hidden="true">·</span> <span class="draft-date">초안 정리 <time datetime="2026-12-29">2026-12-29</time></span></p></header>
+<figure class="cover"><img src="../../assets/art/principal-engineer-reframe.svg" alt="수집기의 기술 병목이 데이터의 신뢰 범위로 연결되는 모습" loading="eager"><figcaption>문제의 중요성을 다시 정의하는 것도 엔지니어의 역할이다.</figcaption></figure>
+<nav class="toc" aria-label="목차"><span class="toc-title">목차</span><a href="#s1">01 · 처음에는 단순한 성능 개선으로 보았다</a><a href="#s2">02 · 수집기의 문제가 아니라 점검 범위의 문제였다</a><a href="#s3">03 · 어떤 문제가 중요한 문제인지 정의하는 일</a></nav>
+<div class="prose"><section id="s1"><h2>처음에는 단순한 성능 개선으로 보았다</h2><p>데이터 모니터링 시스템을 운영하면서 일부 환경의 정보가 늦게 수집되는 문제를 발견했다. 원인을 살피고 수집기의 병목을 줄이는 작업이 진행되고 있었다. 처음에는 처리 능력을 높이고 수집 가능한 메타데이터 범위를 늘린 기술 개선으로 정리했다.</p><p>리뷰를 하면서 이걸 모니터링 자체의 관점에서도 볼 수 있지 않느냐는 질문을 받았다. 그 말이 생각보다 오래 남았다.</p></section><aside class="comic" aria-label="거북이 · 네 컷"><p class="eyebrow">COMIC STRIP</p><h3>거북이 · 네 컷</h3><p class="comic-intro">구체적인 회사나 시스템을 재현하지 않은 개념적 장면이다.</p><div class="comic-grid"><figure class="panel"><img src="../../assets/art/principal-1-ko.svg" alt="수집 속도가 느린 부분을 발견한다. “더 빨리 가져오자.”" loading="lazy"><figcaption><span class="panel-number">01</span><span>거북이가 느린 수집기를 본다.</span></figcaption></figure><figure class="panel"><img src="../../assets/art/principal-2-ko.svg" alt="처음에는 성능 개선 작업으로 정리했다. “병목을 줄이면 되겠지.”" loading="lazy"><figcaption><span class="panel-number">02</span><span>속도 개선만 기록한다.</span></figcaption></figure><figure class="panel"><img src="../../assets/art/principal-3-ko.svg" alt="늦게 보이는 동안 무엇을 놓칠 수 있을까? “안 보이는 게 있겠네.”" loading="lazy"><figcaption><span class="panel-number">03</span><span>누락되는 정보의 범위를 생각한다.</span></figcaption></figure><figure class="panel"><img src="../../assets/art/principal-4-ko.svg" alt="기술 문제를 점검 범위의 위험으로 다시 설명한다. “이게 왜 중요한지 말하자.”" loading="lazy"><figcaption><span class="panel-number">04</span><span>판단에 필요한 위험을 설명하는 기록을 만든다.</span></figcaption></figure></div></aside><section id="s2"><h2>수집기의 문제가 아니라 점검 범위의 문제였다</h2><p>수집이 늦어질 때 무엇을 알아차리지 못할 수 있는가? 특정 환경에서 반복되는 병목 때문에 점검 대상에 공백이 생기는 것은 아닌가? 같은 기술 내용을 모니터링의 신뢰성과 반복되는 구조적 위험의 관점으로 다시 정리해 보았다.</p><p>그 결과 기술 작업의 진행 상황을 넘어서 어떤 환경의 위험을 어디까지 다뤄야 할지에 대한 논의로 이어졌다. 기술적인 수집 방식의 중요성이 사라진 것은 아니다. 그 개선이 필요한 이유를 더 넓은 관점에서 설명할 수 있게 됐다.</p></section><section id="s3"><h2>어떤 문제가 중요한 문제인지 정의하는 일</h2><p>예전에 어떤 직급이 되고 싶다면 그 수준의 역할처럼 일하기 시작하라는 말을 들었다. Principal Engineer의 역할을 고민하면서 그 이야기가 더 구체적으로 다가왔다.</p><p>기술적인 문제 해결 능력은 당연히 필요하다. 하지만 그 문제를 조직이 알아야 하는 문제로 다시 정의하고, 다른 판단이 필요한 지점을 가리킬 수 있는 것도 높은 수준의 역할일 수 있다고 생각한다. 모든 이슈를 거창하게 보고하자는 뜻은 아니다. 왜 중요한지 알 수 있는 근거가 있어야 한다.</p></section><blockquote>어떤 문제를 푸는가 못지않게, 어떤 문제가 중요한지 설명할 수 있는 것도 역할이다.</blockquote>
+<div class="evidence-note"><strong>기록의 범위</strong><p>2026년 3월 7일 Principal Engineer에 관한 경험 기록을 공개용으로 일반화했다. 실제 모니터링 대상, 데이터베이스, 시스템 및 조직을 식별할 수 있는 세부 내용은 생략했다.</p></div></div>
+</article>
+<aside class="related"><h3>함께 읽으면 좋은 글</h3><ul><li><a href="../sdd-without-bottlenecks/index.html">SDD가 병목이 되지 않으려면</a></li><li><a href="../risk-outside-authority/index.html">내가 본 위험을 내 권한 밖에서 다루는 법</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>박은수 (Evan Park)</div><div>개발하고 일하면서 배운 것들.</div></div></footer>
+</body></html>

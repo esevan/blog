@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design system | Evan’s blog</title>
+<meta name="description" content="Some posts need diagrams. Others read better with a little comic. Keep it simple and easy to read."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="../../design/index.html">
+<link rel="alternate" hreflang="en" href="index.html">
+<script defer src="../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../index.html">Writing</a></li><li><a href="index.html">Design system</a></li></ul>
+<div class="lang" aria-label="Language"><a href="../../design/index.html" lang="ko" hreflang="ko">KO</a><a href="index.html" lang="en" hreflang="en" aria-current="true">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap design">
+<p class="eyebrow">LOCAL DESIGN REVIEW</p><h1>Design system</h1><p class="lead">Some posts need diagrams. Others read better with a little comic. Keep it simple and easy to read.</p>
+<section><h2>01 / Color palette</h2><div class="swatches"><div class="swatch"><i style="background:#f9f7f1"></i><span>Paper<br>#F9F7F1</span></div><div class="swatch"><i style="background:#18362f"></i><span>Ink<br>#18362F</span></div><div class="swatch"><i style="background:#176f60"></i><span>Jade<br>#176F60</span></div><div class="swatch"><i style="background:#dcebe0"></i><span>Mint<br>#DCEBE0</span></div><div class="swatch"><i style="background:#e6b75a"></i><span>Gold<br>#E6B75A</span></div></div></section>
+<section><h2>02 / Typography</h2><p>Headlines should be easy to spot, and body text easy to read. Use the same hierarchy in Korean and English.</p>
+<div class="section-note"><div><p class="eyebrow">H1 · Editorial headline</p><p class="type-sample">Writing code, building teams, learning the hard way.</p><p>Notes from work and side projects. Some things worked; some took a few tries.</p></div></div></section>
+<section><h2>03 / One recurring character</h2><img class="char-sheet" src="../../assets/art/characters.svg" alt="Turtle — original upright storybook silhouette, big round head, visible shell and monochrome ink">
+<p><strong>Turtle — original upright storybook silhouette, big round head, visible shell and monochrome ink</strong></p><p>A small black-and-white turtle, irregular pen lines and room to breathe. Narration and speech bubbles tell an understandable standalone story.</p></section>
+<section><h2>04 / Visual language for explainers</h2><p>Use Mermaid for the flow, and connect or compare actual observations and changes. If a visual doesn&#x27;t improve understanding after reading, leave it out.</p><figure class="visual"><div class="visual-head"><h3>Two bottlenecks, two different changes</h3><span class="badge">At a glance</span></div><div class="info-compare"><table aria-label="Two bottlenecks, two different changes"><thead><tr><th scope="col">Where it got stuck</th><th scope="col">What I changed</th><th scope="col">What I observed</th></tr></thead><tbody><tr><td data-label="Where it got stuck">Repeated catalog and query round trips</td><td data-label="What I changed">Gather relevant context and constrain exploration</td><td data-label="What I observed">About 20 min → 2–3 min</td></tr><tr><td data-label="Where it got stuck">Model combined and summarized numbers itself</td><td data-label="What I changed">Execute calculations and explain their results</td><td data-label="What I observed">Seemed more accurate; not quantified</td></tr></tbody></table></div><figcaption>Response times describe an individual observation. This was not a controlled experiment isolating each change, or a measured accuracy improvement.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>A conceptual data-agent flow</h3><span class="badge">Mermaid · flow</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+ A[Business question] --&gt; B[Gather relevant catalog context]
+ B --&gt; C{Meaning clear?}
+ C -- No --&gt; D[Ask user for judgment]
+ D --&gt; B
+ C -- Yes --&gt; E[Query required data]
+ E --&gt; F[Execute calculation]
+ F --&gt; G[Validate result and explanation]
+ G --&gt; H[Grounded answer]</pre></div><details class="diagram-code"><summary>View Mermaid source</summary><pre>flowchart TD
+ A[Business question] --&gt; B[Gather relevant catalog context]
+ B --&gt; C{Meaning clear?}
+ C -- No --&gt; D[Ask user for judgment]
+ D --&gt; B
+ C -- Yes --&gt; E[Query required data]
+ E --&gt; F[Execute calculation]
+ F --&gt; G[Validate result and explanation]
+ G --&gt; H[Grounded answer]</pre></details><figcaption>Illustrative workflow based on my experience; it is not a mandatory call sequence for every task.</figcaption></figure></section>
+<section><h2>05 / Visual language for essays</h2><p>Editorial covers keep the blog palette. The four-panel comics use black pen, little everyday scenes, handwritten captions, and the occasional thought bubble.</p><figure class="cover"><img src="../../assets/art/sdd.svg" alt="A large specification-review stack obstructs the flow after faster code generation" loading="lazy"><figcaption>Generating work faster does not accelerate the system if the next judgment point cannot keep up.</figcaption></figure><aside class="comic" aria-label="Turtle · four panels"><p class="eyebrow">COMIC STRIP</p><h3>Turtle · four panels</h3><p class="comic-intro">Turtle runs an experiment: does faster code generation make the entire flow faster?</p><div class="comic-grid"><figure class="panel"><img src="../../assets/art/sdd-1-en.svg" alt="AI helps Turtle finish a feature quickly. “Already done!”" loading="lazy"><figcaption><span class="panel-number">01</span><span>The AI tool writes code in moments. Turtle expects the flow to speed up.</span></figcaption></figure><figure class="panel"><img src="../../assets/art/sdd-2-en.svg" alt="The specs keep piling up for review. “All of these?”" loading="lazy"><figcaption><span class="panel-number">02</span><span>The stack of specifications grows. Turtle struggles to keep pace.</span></figcaption></figure><figure class="panel"><img src="../../assets/art/sdd-3-en.svg" alt="Code moved faster. Review didn&#x27;t. “We moved the bottleneck.”" loading="lazy"><figcaption><span class="panel-number">03</span><span>Turtle notices the narrow review point. Did the bottleneck simply move?</span></figcaption></figure><figure class="panel"><img src="../../assets/art/sdd-4-en.svg" alt="They focus review on the riskiest changes. “Keep small changes light.”" loading="lazy"><figcaption><span class="panel-number">04</span><span>Review high-risk decisions deeply and let low-risk changes move through quickly.</span></figcaption></figure></div></aside></section>
+<section><h2>06 / Article cards</h2><div class="grid"><article class="post-card" data-category="experiments" data-kind="explainer" data-search="Things I changed while building LLM Wiki I set out to build a small app. Along the way I reworked the calls, tests, and model choices. Experiments Explainer 2026-11-03"><a class="cover-link" href="../posts/llm-wiki-experiments/index.html" aria-hidden="true" tabindex="-1"><img src="../../assets/art/wiki.svg" alt="" loading="lazy"></a><div class="card-body"><div class="meta"><span class="kind explainer">Explainer</span><span>·</span><span>Experiments</span><span>·</span><span class="record-date">Original note <time datetime="2026-11-03">2026-11-03</time></span></div><h3><a href="../posts/llm-wiki-experiments/index.html">Things I changed while building LLM Wiki</a></h3><p>I set out to build a small app. Along the way I reworked the calls, tests, and model choices.</p><a class="card-more" href="../posts/llm-wiki-experiments/index.html" aria-label="Read article: Things I changed while building LLM Wiki">Read article ↗</a></div></article><article class="post-card" data-category="leadership" data-kind="essay" data-search="How spec-driven development can avoid becoming the bottleneck The code is ready, but the specs pile up. Are we actually moving any faster? Leadership Essay 2026-11-30"><a class="cover-link" href="../posts/sdd-without-bottlenecks/index.html" aria-hidden="true" tabindex="-1"><img src="../../assets/art/sdd.svg" alt="" loading="lazy"></a><div class="card-body"><div class="meta"><span class="kind essay">Essay</span><span>·</span><span>Leadership</span><span>·</span><span class="record-date">Original note <time datetime="2026-11-30">2026-11-30</time></span></div><h3><a href="../posts/sdd-without-bottlenecks/index.html">How spec-driven development can avoid becoming the bottleneck</a></h3><p>The code is ready, but the specs pile up. Are we actually moving any faster?</p><a class="card-more" href="../posts/sdd-without-bottlenecks/index.html" aria-label="Read article: How spec-driven development can avoid becoming the bottleneck">Read article ↗</a></div></article></div></section>
+</main>
+<footer><div class="wrap footer-row"><div>Evan Park</div><div>Things I’ve learned from writing code and doing the work.</div></div></footer>
+</body></html>

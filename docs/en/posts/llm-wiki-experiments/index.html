@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Things I changed while building LLM Wiki | Evan’s blog</title>
+<meta name="description" content="I set out to build a small app. Along the way I reworked the calls, tests, and model choices."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="../../../posts/llm-wiki-experiments/index.html">
+<link rel="alternate" hreflang="en" href="index.html">
+<script defer src="../../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">Writing</a></li><li><a href="../../design/index.html">Design system</a></li></ul>
+<div class="lang" aria-label="Language"><a href="../../../posts/llm-wiki-experiments/index.html" lang="ko" hreflang="ko">KO</a><a href="index.html" lang="en" hreflang="en" aria-current="true">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← All writing</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">Explainer</span><span>·</span><span>Experiments</span><span>·</span><span class="record-date">Original note <time datetime="2026-11-03">2026-11-03</time></span></div><h1>Things I changed while building LLM Wiki</h1><p class="dek">I set out to build a small app. Along the way I reworked the calls, tests, and model choices.</p><p class="article-byline">Evan Park <span aria-hidden="true">·</span> <span class="draft-date">Draft adaptation <time datetime="2026-12-29">2026-12-29</time></span></p></header>
+
+<nav class="toc" aria-label="On this page"><span class="toc-title">On this page</span><a href="#s1">01 · A small app still has different kinds of work</a><a href="#s2">02 · Recording a decision is different from reusing it</a><a href="#s3">03 · Changing the unit of verification</a><a href="#s4">04 · Choose the lighter model as the default path</a><a href="#s5">05 · What I want to measure next</a></nav>
+<div class="prose"><section id="s1"><h2>A small app still has different kinds of work</h2><p>I started a personal project called LLM Wiki because I wanted a better way to organize information. It takes evidence from screenshots and images, refines it, tracks tasks and work logs, and produces final documents. AI appears at each step, but the same design did not work equally well everywhere.</p><p>The number of reasoning calls, where information came from, and what performed the computation all affected latency and hallucinations. I could not explain these problems as a matter of choosing better prompt wording alone. I was changing the flow from input to output.</p></section><section id="s2"><h2>Recording a decision is different from reusing it</h2><p>Architecture decisions changed constantly. The specifications and history were available, yet it took effort to determine which decisions still applied and which had been replaced.</p><p>In one experience, after roughly twenty records, the AI began to read the history incorrectly. That is an observation from my own work, not a universal threshold. I also saw cases where it failed to retrieve useful context unless I explicitly asked it to consult earlier decisions.</p><p>I began thinking about how to link the current decision, the prior decision, and the reason for changing it. Preserving more records matters less than retrieving and using the right records.</p></section><section id="s3"><h2>Changing the unit of verification</h2><p>Running an expensive end-to-end test after every commit or pull request was costly. One run consumed around 1,700 credits in my environment. Those credits were a usage metric for that particular setup, not a portable pricing benchmark.</p><p>I moved toward gathering independent changes for comprehensive verification while checking smaller things at the individual task level. Grouping checks may reduce costs, but it can also make failures harder to attribute. I did not separately measure the savings.</p></section><section id="s4"><h2>Choose the lighter model as the default path</h2><p>At first, I delegated model selection to the most capable model and asked it to choose a lighter one when appropriate. The stronger model repeatedly decided that simple work was easy enough to do itself.</p><p>Changing the starting point worked better for my workflow. I began with a smaller model and escalated only when validation failed or the problem was genuinely stuck. Token usage felt more stable, although I did not establish an exact cost or success-rate comparison in a controlled evaluation.</p></section><figure class="visual"><div class="visual-head"><h3>Connect the symptom to the next check</h3><span class="badge">At a glance</span></div><div class="info-compare"><table aria-label="Connect the symptom to the next check"><thead><tr><th scope="col">Observed symptom</th><th scope="col">Change or design considered</th><th scope="col">What to verify next</th></tr></thead><tbody><tr><td data-label="Observed symptom">Latency and hallucination varied by task</td><td data-label="Change or design considered">Separate calls and computation responsibilities</td><td data-label="What to verify next">Final answer accuracy and response time</td></tr><tr><td data-label="Observed symptom">Decision histories were read incorrectly</td><td data-label="Change or design considered">Link current and superseded decisions with their rationale</td><td data-label="What to verify next">Whether the right decision is retrieved</td></tr><tr><td data-label="Observed symptom">E2E costs per PR or commit were high</td><td data-label="Change or design considered">Separate small checks from grouped integration checks</td><td data-label="What to verify next">Cost and failure attribution</td></tr><tr><td data-label="Observed symptom">Strong model kept doing simple work itself</td><td data-label="Change or design considered">Start smaller, escalate when stuck</td><td data-label="What to verify next">Token use and actual success rate</td></tr></tbody></table></div><figcaption>This connects changes and design ideas to their reasons and verification criteria. The final column describes next checks, not measurements already completed.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>An experimentable workflow</h3><span class="badge">Mermaid · flow</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+  A[Input evidence] --&gt; B[Task agent]
+  B --&gt; C[Structural validation]
+  C --&gt; D{Usable result?}
+  D -- Yes --&gt; E[Record result and decision]
+  D -- No --&gt; F[Identify the failure]
+  F --&gt; G[Adjust flow or model]
+  G --&gt; B
+  E --&gt; H[Context for the next task]</pre></div><details class="diagram-code"><summary>View Mermaid source</summary><pre>flowchart TD
+  A[Input evidence] --&gt; B[Task agent]
+  B --&gt; C[Structural validation]
+  C --&gt; D{Usable result?}
+  D -- Yes --&gt; E[Record result and decision]
+  D -- No --&gt; F[Identify the failure]
+  F --&gt; G[Adjust flow or model]
+  G --&gt; B
+  E --&gt; H[Context for the next task]</pre></details><figcaption>Conceptual summary of the earlier experience, not a claim about today&#x27;s implementation or measured performance.</figcaption></figure><section id="s5"><h2>What I want to measure next</h2><p>Software engineers already connect symptoms such as code smells and dependency cycles to design patterns. I suspect AI agents have structural symptoms worth studying in the same spirit.</p><ul><li>Measure user-visible accuracy and completeness alongside response time.</li><li>Check whether the agent retrieves the applicable decision history.</li><li>Measure verification cost, failure attribution, and escalation timing separately.</li></ul></section><blockquote>What I wanted to change was not one prompt, but the cycle of doing work, verifying it, and returning with better judgment.</blockquote>
+<div class="evidence-note"><strong>Scope of the record</strong><p>Adapted for public reading from my November 3, 2026 experience notes. Numbers refer to individual observations. The newer declarative-agent and evaluation-loop experiment will be covered separately after its results have been verified.</p></div></div>
+</article>
+<aside class="related"><h3>Related reading</h3><ul><li><a href="../second-brain-rules-hosting/index.html">Note organization rules and hosting can be separate products</a></li><li><a href="../personal-state-workspace/index.html">An AI workspace that stores my state, not my conversations</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>Evan Park</div><div>Things I’ve learned from writing code and doing the work.</div></div></footer>
+</body></html>

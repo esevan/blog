@@ -1,0 +1,3 @@
+# Preserve the byte-identical, licensed vendor bundle; do not diff its minified source.
+assets/vendor/mermaid.min.js -text -diff
+docs/assets/vendor/mermaid.min.js -text -diff

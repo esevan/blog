@@ -1,0 +1,7 @@
+.DS_Store
+__pycache__/
+*.pyc
+.preview/
+
+# Local editorial candidate notes (never push raw private planning)
+EDITORIAL_BACKLOG.md

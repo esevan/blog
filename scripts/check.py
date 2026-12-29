@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Validate route parity, local resources, SVG assets, and visual conventions."""
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urlparse, unquote
+import json, re
+import xml.etree.ElementTree as ET
+
+root=Path(__file__).resolve().parents[1]
+docs=root/"docs"
+articles=json.loads((root/"content/articles.json").read_text(encoding="utf-8"))
+errors=[]
+class Page(HTMLParser):
+    def __init__(self):
+        super().__init__();self.refs=[];self.ids=set();self.lang=None;self.h1=0;self.alts={};self.images=[]
+    def handle_starttag(self,tag,attributes):
+        a=dict(attributes)
+        if tag=="html":self.lang=a.get("lang")
+        if tag=="h1":self.h1+=1
+        if "id" in a:
+            if a["id"] in self.ids:errors.append(f"duplicate id: {a['id']}")
+            self.ids.add(a["id"])
+        if tag=="img":
+            self.images.append(a.get("src"))
+            if "alt" not in a:errors.append("image missing alt")
+        for key in ("href","src"):
+            if key in a:
+                self.refs.append(a[key])
+        if tag=="link" and a.get("rel")=="alternate":
+            self.alts[a.get("hreflang")]=a.get("href")
+
+pages={}
+for p in docs.rglob("index.html"):
+    parsed=Page()
+    html=p.read_text(encoding="utf-8")
+    parsed.feed(html)
+    pages[p.resolve()]=parsed
+    if parsed.lang not in ("ko","en"):errors.append(f"{p}: missing lang")
+    if parsed.h1!=1 and "/design/" not in str(p):errors.append(f"{p}: h1 count {parsed.h1}")
+    if set(parsed.alts)!={"ko","en"}:errors.append(f"{p}: alternate locales incomplete")
+    if re.search(r"/Users/[^/\s]+/|[\w.+-]+@[\w.-]+\.[a-z]{2,}|BEGIN [A-Z ]*PRIVATE KEY|sk-[A-Za-z0-9]{16,}", html, re.I):
+        errors.append(f"{p}: possible private metadata")
+for p, parsed in pages.items():
+    for ref in parsed.refs:
+        u=urlparse(ref)
+        if u.scheme or u.netloc:
+            if ref!="https://www.cncf.co.kr/blog/adr-guide/":errors.append(f"{p}: unexpected external resource {ref}")
+            continue
+        target=(p.parent / unquote(u.path)).resolve() if u.path else p
+        if not target.is_file():
+            errors.append(f"{p}: broken {ref}")
+        elif u.fragment:
+            if target not in pages or u.fragment not in pages[target].ids:errors.append(f"{p}: broken fragment {ref}")
+    for lang,href in parsed.alts.items():
+        target=(p.parent/href).resolve()
+        if target not in pages or pages[target].lang!=lang:
+            errors.append(f"{p}: alternate {lang} mismatch")
+for a in articles:
+    ko,en=a["ko"],a["en"]
+    if set(ko)!=set(en):errors.append(f"{a['slug']}: locale fields differ")
+    if len(ko["sections"])!=len(en["sections"]):errors.append(f"{a['slug']}: section count differs")
+    for ks,es in zip(ko["sections"],en["sections"]):
+        if len(ks["paragraphs"])!=len(es["paragraphs"]) or len(ks.get("bullets",[]))!=len(es.get("bullets",[])):
+            errors.append(f"{a['slug']}: paragraph or bullet parity")
+    if a["kind"]=="explainer":
+        for d in (ko,en):
+            info=d.get("info",{})
+            if len(info.get("columns",[]))!=3 or not (2<=len(info.get("rows",[]))<=5) or any(len(row)!=3 or not all(str(v).strip() for v in row) for row in info.get("rows",[])) or not info.get("caption","").strip() or not d.get("diagram",{}).get("code","").startswith("flowchart TD"):
+                errors.append(f"{a['slug']}: explainer visual incomplete")
+    elif a["kind"]=="essay":
+        if any(len(d.get("comicCaptions",[]))!=4 for d in (ko,en)):
+            errors.append(f"{a['slug']}: comic incomplete")
+        if any(len(d.get(key,[]))!=4 or not all(str(v).strip() for v in d.get(key,[])) for d in (ko,en) for key in ("comicNarration","comicDialogue")):
+            errors.append(f"{a['slug']}: four localized narration and dialogue lines required")
+        for lang in ("ko","en"):
+            for i in range(1,5):
+                panel_svg=docs/"assets"/"art"/f"{a['comic']}-{i}-{lang}.svg"
+                if not panel_svg.is_file():
+                    errors.append(f"{a['slug']}: missing {lang} panel {i}")
+                else:
+                    colors=set(re.findall(r"#[a-fA-F0-9]{6}",panel_svg.read_text(encoding="utf-8")))
+                    if not colors <= {"#111111","#ffffff"}:
+                        errors.append(f"{a['slug']}: panel {i} uses non-monochrome colors")
+for svg in (docs/"assets").rglob("*.svg"):
+    try:ET.parse(svg)
+    except ET.ParseError as ex:errors.append(f"{svg}: {ex}")
+if len(pages)!=len(articles)*2+4:errors.append(f"Unexpected page count {len(pages)}")
+if not (docs/".nojekyll").exists():errors.append("Missing .nojekyll")
+if errors:
+    for error in errors:print(error)
+    raise SystemExit(1)
+print(f"PASS: {len(pages)} pages, all local links and anchors, reciprocal language links, bilingual section parity, {len(articles)} editorial visual sets, SVG assets.")
