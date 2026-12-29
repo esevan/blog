@@ -449,5 +449,12 @@ def progress_monitor(fraction):
             +r(198,128,175*fraction,8,BLACK,None,2)
             +ink("M192 146 Q199 151 206 145",.85))
 panel("agent-loop",2,turtle(55,111,.76,"happy",pose="sit")+progress_monitor(.43)+ground(52,204,85),"AI keeps improving through a progress bar on its computer screen",(181,71))
-panel("agent-loop",3,turtle(129,107,.75,"happy",pose="point")+scribble_doc(248,136,.9)+scribble_check(290,157,.85)+ground(126,200,87),"Turtle thinks of an agent that can be scored independently",(166,65))
+def graded_exam_paper(x,y):
+    # A fictional marked exam as a visual prop, not a benchmark score.
+    paper=ink("M1 1 L69 0 L70 83 L0 81 Z",1.55,WHITE)
+    paper+=txt(7,13,"TEST",9,BLACK,"start",600)+txt(61,33,"82/100",16,BLACK,"end",750)+ink("M25 37 Q47 38 65 36",1.15)
+    for yy,length in [(48,25),(59,29),(70,21)]:paper+=ink(f"M8 {yy} L{8+length} {yy+.5}",1.1)
+    paper+=ink("M45 47l4 4 8 -8 M47 55l9 9 M56 55l-9 9 M45 69l4 4 8 -8",1.6)
+    return group(paper,x,y,1)
+panel("agent-loop",3,turtle(129,107,.75,"happy",pose="point")+graded_exam_paper(246,125)+ground(126,200,87),"Turtle points to a graded exam sheet as a metaphor for scoring each agent",(166,65))
 panel("agent-loop",4,turtle(55,111,.76,"happy",pose="sit")+progress_monitor(.73)+ground(52,204,85),"AI iterates toward the target score shown on the computer screen",(181,71))

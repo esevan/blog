@@ -2479,12 +2479,12 @@
           "caption": "품질은 필수 조건을 반영한 100점 만점 점수다. 입력 검사에서 막힌 시간은 성공 응답 시간이 아니다."
         }
       ],
-      "comicIntro": "아이디어 하나, 두 번째 아이디어 하나.",
+      "comicIntro": "위는 예전 루프, 아래는 개선 루프.",
       "comicNarration": [
-        "새 아이디어",
-        "첫 번째 루프",
-        "또 다른 아이디어",
-        "두 번째 루프"
+        "예전 루프",
+        "성공 기준",
+        "개선 루프",
+        "점수 기준"
       ],
       "comicDialogue": [
         "나: 프롬프트 아이디어가 떠올랐어!",
@@ -2493,10 +2493,10 @@
         "ai: 점수 맞출때까지 개선중"
       ],
       "comicCaptions": [
-        "프롬프트 생각이 떠올랐다.",
-        "AI는 성공할 때까지 반복한다.",
-        "채점만 하는 에이전트를 떠올린다.",
-        "AI는 점수에 맞춰 개선을 반복한다."
+        "예전에는 프롬프트 아이디어를 바로 실행했다.",
+        "성공할 때까지 계속 개선한다.",
+        "각 에이전트의 결과를 채점한다는 아이디어.",
+        "품질 점수에 맞춰 개선을 반복한다."
       ],
       "architecture": {
         "heading": "네이티브 호출에서 선언형 Workflow로",
@@ -2806,12 +2806,12 @@
           "caption": "Quality is the product-adjusted score out of 100. A quick input rejection is not a successful response."
         }
       ],
-      "comicIntro": "One idea. Then another.",
+      "comicIntro": "The old loop above; the improved loop below.",
       "comicNarration": [
-        "An idea",
-        "The first loop",
-        "Another idea",
-        "The next loop"
+        "The old loop",
+        "Success criterion",
+        "The improved loop",
+        "Score criterion"
       ],
       "comicDialogue": [
         "Me: I have a prompt idea!",
@@ -2820,10 +2820,10 @@
         "AI: Improving until I hit the score."
       ],
       "comicCaptions": [
-        "A prompt idea.",
-        "AI iterates until it works.",
-        "An idea for scoring agents.",
-        "AI iterates toward the target score."
+        "Previously, a prompt idea went straight into execution.",
+        "Iterate until it works.",
+        "An idea for grading each agent output.",
+        "Iterate toward the target quality score."
       ],
       "architecture": {
         "heading": "From native call sequences to declared workflows",
