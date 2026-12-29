@@ -142,7 +142,7 @@ def render_article(article,lang):
         s=f'<section id="s{i+1}"><h2>{e(section["title"])}</h2>'+''.join(f'<p>{e(p)}</p>' for p in section["paragraphs"])
         if section.get("bullets"):s+='<ul>'+''.join('<li>'+e(b)+'</li>' for b in section["bullets"])+'</ul>'
         if section.get("contractExample") and d.get("architecture"):s+=declaration_architecture(current,lang,d["architecture"])
-        for example in (section.get("contractExample"),section.get("codeExample")):
+        for example in (section.get("contractExample"),section.get("codeExample"),section.get("profileExample")):
             if not example:continue
             s+=f'<figure class="visual code-example"><div class="visual-head"><h3>{e(example["heading"])}</h3><span class="badge">{e(example["language"].upper())}</span></div><pre><code class="language-{e(example["language"])}">{e(example["code"])}</code></pre><figcaption>{e(example["caption"])}</figcaption></figure>'
         s+='</section>'

@@ -82,7 +82,7 @@ for a in articles:
     for ks,es in zip(ko["sections"],en["sections"]):
         if len(ks["paragraphs"])!=len(es["paragraphs"]) or len(ks.get("bullets",[]))!=len(es.get("bullets",[])):
             errors.append(f"{a['slug']}: paragraph or bullet parity")
-        for example_key in ("codeExample","contractExample"):
+        for example_key in ("codeExample","contractExample","profileExample"):
             if not (ks.get(example_key) or es.get(example_key)):continue
             kex,eex=ks.get(example_key,{}),es.get(example_key,{})
             if not all(kex.get(field) and eex.get(field) for field in ("heading","language","code","caption")) or kex.get("code")!=eex.get("code") or kex.get("language")!=eex.get("language"):

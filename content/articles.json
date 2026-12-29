@@ -2254,21 +2254,27 @@
           "title": "루프를 만드는 데 필요한 것들",
           "paragraphs": [
             "기능을 모듈로 분리하면서 가장 먼저 입출력을 고정했다. operation-contracts.yaml에는 JSON Schema로 각 기능의 입력, 결과, 필수 필드가 정의된다. 예를 들어 report_generation은 request와 sources를 받아 sections를 반환한다. 실제 네이티브에서 조립한 요청을 고정된 평가 입력으로 재사용하고, 어떤 Workflow가 실행됐든 같은 결과 구조를 검사할 수 있게 했다.",
-            "공통 AgentController와 프로파일 선택으로 실행 방식을 분리했다. AGENT.md에는 프롬프트와 판단 기준을, agent.yaml에는 Agent 정의와 Workflow의 depends_on 관계를 넣었다. 실행 방식을 교체해도 네이티브의 기능 계약과 검증·조립·저장 책임은 그대로다.",
+            "공통 AgentController와 프로파일 선택으로 실행 방식을 분리했다. agents.conf에서 프로파일의 파일을 불러오고, 그 파일은 어떤 기능에 어떤 Agent를 연결할지 정한다. AGENT.md에는 프롬프트와 판단 기준을, agent.yaml에는 Agent 정의와 Workflow의 depends_on 관계를 넣었다. 실행 방식을 교체해도 네이티브의 기능 계약과 검증·조립·저장 책임은 그대로다.",
             "실제 기능에 들어가는 입력은 평가셋으로 고정했다. AI가 결과표를 읽고 느린 기능이나 놓친 요구사항을 찾으면 어떤 Workflow를 바꿔 볼지 정하고 다시 실행한다.",
             "이제 실험마다 어떻게 할지 사람에게 물어보지 않아도 된다. 실패 원인 확인 → 설정 변경 → 같은 평가 실행 → 결과 읽기 → 다음 선택. 이 루프를 AI에게 맡길 수 있게 된 것이다. 실험할 때는 워크트리도 분리하고 기존 Default는 그대로 뒀다."
           ],
           "codeExample": {
-            "heading": "agents.conf · 두 프로파일의 매핑만 발췌",
+            "heading": "agents.conf · 프로파일 파일 두 개를 불러온다",
             "language": "yaml",
-            "code": "default:\n  agents:\n    report_generation: report_generation_workflow\noptimized:\n  agents:\n    report_generation: report_generation_compact_workflow",
-            "caption": "같은 기능에 서로 다른 Workflow를 연결한다. 상위 profiles와 optimized의 extends는 생략했다."
+            "code": "version: 4\nprofiles:\n  default:\n    import: profiles/default.conf\n  fast:\n    import: profiles/fast.conf",
+            "caption": "프로파일을 선택하면 해당 설정 파일을 읽는다."
           },
           "contractExample": {
             "heading": "operation-contracts.yaml · 보고서 생성 입출력",
             "language": "yaml",
             "code": "report_generation:\n  input:\n    schema:\n      type: object\n      properties:\n        request: {type: object}\n        sources: {type: array, items: {type: object}}\n      required: [request, sources]\n  output:\n    schema:\n      type: object\n      properties:\n        sections: {type: array, items: {}}\n      required: [sections]",
             "caption": "실제 계약의 YAML 별칭을 펼치고 I/O 스키마만 발췌했다."
+          },
+          "profileExample": {
+            "heading": "profiles/fast.conf · 변경할 기능만 지정",
+            "language": "yaml",
+            "code": "extends: default\nagents:\n  task_refinement_preview: reference_aware_preview_fast_workflow",
+            "caption": "Default의 매핑을 상속하고 다듬기 기능만 다른 Workflow에 연결한다."
           }
         },
         {
@@ -2529,21 +2535,27 @@
           "title": "What I needed to build the loop",
           "paragraphs": [
             "The first thing I fixed while modularizing the features was their I/O. The operation-contracts.yaml file defines each feature’s input, output, and required fields using JSON Schema. For example, report_generation accepts request and sources and returns sections. I can reuse a native-assembled request as a frozen evaluation fixture and validate the same output structure, whichever workflow runs.",
-            "I separated execution behind the shared AgentController and profile selection. AGENT.md holds the instructions and judgment criteria; agent.yaml defines the agent and workflow dependencies via depends_on. Swapping the implementation preserves the native feature contract and its validation, assembly, and persistence responsibilities.",
+            "I separated execution behind the shared AgentController and profile selection. The agents.conf file imports each profile’s own configuration, which binds features to agents. AGENT.md holds the instructions and judgment criteria; agent.yaml defines the agent and workflow dependencies via depends_on. Swapping the implementation preserves the native feature contract and its validation, assembly, and persistence responsibilities.",
             "I froze the actual feature inputs in evaluation fixtures. AI can read the matrix, find a slow feature or missed requirement, decide which workflow to change, and run it again.",
             "I no longer have to prescribe every experiment. Find the failure, change the configuration, rerun the same evaluation, read the result, choose the next attempt. AI can own that loop. I used a separate worktree and kept the existing Default profile in place."
           ],
           "codeExample": {
-            "heading": "agents.conf · only two profile mappings",
+            "heading": "agents.conf · import two profile files",
             "language": "yaml",
-            "code": "default:\n  agents:\n    report_generation: report_generation_workflow\noptimized:\n  agents:\n    report_generation: report_generation_compact_workflow",
-            "caption": "Bind the same feature to two different workflows. The enclosing profiles and optimized’s extends are omitted here."
+            "code": "version: 4\nprofiles:\n  default:\n    import: profiles/default.conf\n  fast:\n    import: profiles/fast.conf",
+            "caption": "Selecting a profile loads its configuration file."
           },
           "contractExample": {
             "heading": "operation-contracts.yaml · report generation I/O",
             "language": "yaml",
             "code": "report_generation:\n  input:\n    schema:\n      type: object\n      properties:\n        request: {type: object}\n        sources: {type: array, items: {type: object}}\n      required: [request, sources]\n  output:\n    schema:\n      type: object\n      properties:\n        sections: {type: array, items: {}}\n      required: [sections]",
             "caption": "The actual contract’s YAML aliases are expanded here; only the I/O schema is shown."
+          },
+          "profileExample": {
+            "heading": "profiles/fast.conf · override only the feature that changes",
+            "language": "yaml",
+            "code": "extends: default\nagents:\n  task_refinement_preview: reference_aware_preview_fast_workflow",
+            "caption": "Inherit the Default mappings and bind only task refinement preview to another workflow."
           }
         },
         {
