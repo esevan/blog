@@ -1,82 +1,59 @@
 # Writing Evan's blog
 
-**Evan’s blog**: 코드 짜고, 팀 꾸리고, 삽질한 기록.
-**English**: Writing code, building teams, learning the hard way.
+**Evan’s blog:** 코드 짜고, 팀 꾸리고, 삽질한 기록.
+**English:** Writing code, building teams, learning the hard way.
 
-This is the blog of a working developer who has built and operated things and helped
-teams make decisions. It should read as the author's own thinking, not a generative
-AI's generic view of engineering.
+Think of a working engineer in his forties in a hoodie. He has built and operated real systems, led teams, and made decisions. This is his own journal, not a thought-leadership campaign, a paper, or a report written about him.
 
-## Voice
+## Voice and pace
 
-- **First person, specific, modest.** What did I see? What did I change? Why? What
-  happened next? What remains unresolved? Begin with the situation, not a grand claim.
-- **Conversational, not juvenile.** A developer in his forties can use familiar words
-  like 삽질, 막혔다, 일단, and 실제로. Use them when natural, not to imitate slang or
-  force humor. English should sound like an experienced working engineer.
-- Short sentences and paragraphs when the thought allows. Use technical terms when
-  precise, then explain the ones a reader needs. Don't substitute polished prose for
-  real trade-offs. Leave an unresolved conclusion unresolved.
-- Avoid default AI phrases and essay scaffolding: “빠르게 변화하는 시대”, “단순한 X를
-  넘어 Y”, “새로운 가능성을 열다”, “본질적으로 중요한”, “혁신적인 여정”, “결론적으로
-  우리는...”, generic balanced three-point executive summaries, and invented dramatic
-  anecdotes. Avoid grand titles disconnected from the actual story.
-- Keep the author's distinctive expressions and ideas from the original note. Do not
-  add autobiography, emotional interpretation or heroic self-praise. If a source is
-  brief, draft a brief post rather than making up a longer narrative.
+- First person throughout both languages. Write “내가”, “우리 팀에서”, and natural implied subjects where the source supports them; use “I” or “we” in English with the same ownership. Don't start every sentence with “나는 ...라고 생각한다”. Let the story vary between an action, a thought, a question, a concrete detail and a small realization.
+- Start in the scene: what I was doing, what I noticed, what was stuck, or what I decided. Don't open with the importance of technology, the AI era or abstract claims. Short paragraphs are good; do not force a dramatic setup or a three-point conclusion.
+- Korean should sound like an experienced 영포티 developer talking naturally: 삽질, 막혔다, 일단, 현타, and 실제로 if these fit the source. No forced slang, emoji, punchlines or corporate voice. English should sound like a working American-English engineer, not a literal Korean translation or a consulting deck.
+- Use technical words that matter, and make decisions and trade-offs visible. Don't explain a concept at length when the actual example already explains it. A short original note may make a short essay.
+- Avoid familiar AI scaffolding: “빠르게 변화하는 시대”, “단순한 X를 넘어 Y”, “새로운 가능성을 열다”, “본질적으로 중요한”, “혁신적인 여정”, “결론적으로 우리는…”, symmetrical executive summaries, over-polished metaphors, invented emotional arcs, heroic self-praise and grandiose titles. End where the thought ends, not with an obligatory moral.
 
-**Before:** “AI 시대, 기술과 사람 사이의 새로운 가치를 발견하는 여정.”
-**After:** “코드는 빨리 나오는데, 검토할 스펙은 계속 쌓인다. 이게 정말 빨라진 걸까?”
+## Right facts, natural prose
 
-**Before:** “This paradigm reshapes engineering excellence by unlocking productivity.”
-**After:** “The code was ready, but the specs piled up. We hadn't removed the bottleneck.”
+A private writer's check should trace consequential facts to the approved source. The reader does not need that checklist. Keep the original event, numbers, reason, outcome, and uncertainty when they matter to the decision; do not invent missing material. A measured result can state its actual setup in the story if relevant, and an observation can be written directly in first person. Deliberately omit private details without announcing they were omitted. A generic example must stay an example, not an invented personal anecdote. If it does not illuminate the story, cut it.
 
-The second pair is a voice example, not a template for every article. Reuse the
-author's actual experience; vary the structure naturally.
-
-## Get the facts right without writing a paper
-
-For each article, retain a local source note or clear attribution without publishing
-raw private source content. The writer should be able to point to the source for
-each consequential factual claim.
-
-| Claim type | Treatment |
+| What I actually have | How I write it |
 |---|---|
-| Direct observation | State the specific situation and what was observed. |
-| Experiment | Give the tested configuration, comparison, metric and limitation when known. |
-| Uncontrolled experience | Say it was an individual observation, not a measured causal effect. |
-| Proposed design | Label it as a proposal, not an implemented or proven system. |
-| Hypothetical case | Make it unmistakably illustrative. |
-| Unknown | Omit it or describe the open question in the author's own words; do not infer a result. |
+| Observed work | “그렇게 바꾸니 약 20분 걸리던 답이 2~3분으로 줄었다.” |
+| An estimate against what happened | “예전 같으면 2주 걸리겠다고 생각했던 작업을 3일 안에 해봤다.” |
+| A planned design | “이렇게 만들어 보고 싶다.” / “Here’s what I want to build.” |
+| An example | “예를 들어 …라고 해 보자.” / “Suppose…” |
+| An unsupported claim | Remove it, or privately ask Evan for the missing source. |
+| A technical trade-off | Explain the concrete trade-off where the decision occurs, not in a final caveat box. |
 
-Do not put nervous disclaimers, “scope of the record” boxes, methodology caveats, or source-editing commentary into a post. This is a developer’s journal, not a research paper. Write observations in the first person, a proposal as what I want to build, and an example as an ordinary hypothetical (“suppose…”). If a claim cannot be made accurately and naturally, cut it. Keep technical trade-offs in the story, not a legalistic apology. Read the entire article aloud: cut any paragraph that interrupts the flow to explain what was omitted, generalized, or not measured.
+### Don't make it read like a paper
 
-A good review asks whether the author actually said or observed the claim, whether
-the decision/context were preserved, whether the text sounds like the author, whether
-the examples expose private work or people, and whether both languages say the same thing.
-The user reviews the draft and visuals privately before public publication.
-Display only the original writing date (or explicitly labelled conversation date).
-Adaptation and revision dates belong in Git history; never invent a publication date.
+Cut these sentences and their English equivalents before publishing:
+
+- “실제 자료의 내용과 전달 대상은 이 글에서 생략한다.” Do not tell the reader how privacy was handled. Just leave those details out.
+- “추가 예시는 가상이며 비용의 정량 비교 결과가 아니다.” Introduce an example naturally, or remove the unnecessary comparison. No fictional-event disclaimer or warning about absent metrics.
+- “통제 실험으로 각각의 변경 효과를 분리하지는 않았다.” Tell the reader what happened in your own experience. Don't make a general causal claim; don't add a research-method caveat for its own sake.
+- “이 글은 원문을 일반화하여 공개용으로 정리했다.” The editing process is not the story. No source-scope sections, `evidence` boxes, or adaptation labels.
+- “이는 객관적 평가가 아니다.” Cut the defensive sentence. If the point was that a conversation clarified your thinking, say that.
+
+Examples of the desired cadence:
+
+- “코드는 빨리 나오는데, 검토할 스펙은 계속 쌓인다. 이게 정말 빨라진 걸까?”
+- “현타가 조금 가셨다. AI도 잘하고 나도 꽤 하는 모양이다. 우리 팀워크가 나쁘지는 않네.”
+- “The code was ready, but the specs piled up. We hadn't removed the bottleneck.”
+
+Do not reuse these examples as stock phrases or fabricate a similar experience. Read the entire draft aloud; if a sentence breaks the train of thought to defend, qualify or explain the writing, remove it. A natural mention of an important constraint, estimate, open question, or source is welcome when relevant. Keep true accuracy; do not make unsupported claims just to sound assertive.
+
+## Original date and bilingual records
+
+Use the original author-written date from the selected note's `Created` metadata or confirmed original publication/writing date. For conversation-derived writing use the actual conversation record date and label it as such. Do not show “today,” adaptation date, upload date, revision date or invented publication date. The Git history handles revisions. Do not substitute a different date when the source is unclear; hold for author review. The original date, chronology, slug, section structure, meaning and visible source links match in Korean/English. The index is ordered by original date, newest first. Translate idiom and preserve the same figures, judgment, and observations. Keep visual dialogue equivalent in both languages.
 
 ## Explain or reflect
 
-**Explainers:** The article reads like a practical explanation. Make the important
-flow visible with Mermaid, then show the useful relationship or comparison with a
-smaller infographic. A figure should answer a specific question after the reader
-reads the relevant prose: what changed, how does it connect, or what does the result
-mean? Use evidence and its caveats, not generic boxes. If it only fills space, remove it.
-Label diagrams clearly as actual implementation, conceptual flow, or hypothetical example.
+**Explainer:** Make the difficult relationship visible. Use Mermaid for a useful flow, and a simplified infographic that clarifies specifically what changed, how it connects or why a choice matters. Ask whether a reader can understand the figure after reading the prose. If the figure only fills space or repeats the heading, remove it. No generic explanatory cards or decorative full-size cover that repeats the information. Keep true context in the figure itself without a string of methodological disclaimers.
 
-**Essays:** Let the story breathe. A clean editorial cover fits the topic. Use exactly
-four small black-and-white diary panels, original Turtle mascot geometry, readable handwritten narration and natural speech/thought bubbles, ample blank space,
-and a quiet realization or joke that fits the article. Read the four panels in isolation:
-a new reader should understand what happened, what went wrong, the decision and the result.
-Don't leave the reader to decode one-word cues. Do not duplicate the whole essay in a comic. Refer to DESIGN.md and the tracked non-deployed concept board in design-reference/. The character, marks and situations must remain original.
+**Essay:** Give the story a relevant clean cover and exactly four panels with our original Turtle. Plenty of white space, clear narration (situation) and speech/thought bubbles (decision or reaction), simple props and a quiet conclusion or question. The reader should understand the four panels without reading the essay. Captions are not tiny labels, filler or one-word puzzles. Use [DESIGN.md](DESIGN.md) and [the concept board](design-reference/evans-blog-concept-board.png). Korean lettering comes from accurate licensed font outlines, not hand-composed letters. No imitation of someone else's mascot or panel artwork.
 
-## Bilingual parity
+## Private author review
 
-The approved source language leads. Translate intent, not the syntax of each sentence.
-Both versions preserve the same section structure, evidence boundaries, dates, links,
-uncertainty, visual facts, and the author's perspective. For a comic, localize the
-short text and thought bubbles without changing the scene or character. The approved
-Korean/English counterpart links must resolve to the same slug. Review them together.
+Verify the facts, actual date, first-person voice, repeated AI phrases, continuous narrative flow, privacy, both language versions, useful visuals and readable comics before author review. Keep feedback, source handling and private audit notes out of the article. Do not publish new writing without Evan's authorization.

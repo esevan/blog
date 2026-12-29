@@ -18,7 +18,7 @@ a phone; never depend on hover, tiny labels, or a wide diagram.
 | Rust | `#A34A32` | Exception, trade-off, friction |
 
 - Serif English headlines, Korean Sans headlines, system sans body and small monospace labels.
-- 810px article max width, 1.88 line height, "Field Notes" editorial labeling.
+- 810px article max width, 1.88 line height, plain developer-journal labeling.
 - 1px borders, restrained 6–12px radius, mostly flat surfaces rather than heavy shadows.
 
 ## Explanation article
@@ -27,8 +27,7 @@ Use a visual only when it helps the reader understand the article better. After 
 the infographic should make a specific relationship, comparison, consequence, or decision
 easier to grasp. Do not invent three generic cards to fill space.
 
-- Use a meaningful Mermaid flow with clearly explained scope (conceptual, observed, or actual
-  implementation). Put low-level details in prose or a reference, not in the first diagram.
+- Use a meaningful Mermaid flow, clearly tied to the described design or experience. Keep it small: low-level details belong in prose or a reference. Use an ordinary caption, not a methodological disclaimer.
 - Abstract complex ideas by connecting concrete evidence: observed symptom → change → result
   or next check; alternative → constraint → consequence; before → after. Keep the important
   numbers in their actual context, without defensive report-style commentary.
@@ -44,7 +43,7 @@ easier to grasp. Do not invent three generic cards to fill space.
 
 ## Essay article
 
-Every essay must have:
+Every essay must have (maintain the approved concept board and the established original character):
 
 - One clean custom cover based on its core metaphor, with a concise caption.
 - Exactly four comic panels: establish situation; reveal friction; show the judgment;
@@ -68,24 +67,19 @@ Every essay must have:
   not a busy diagram or a forced punchline.
 - Reuse `turtle()`, simple sketch props, and localized narration/dialogue rendering in
   `scripts/art.py`. Each language gets the same scene with its own short captions; accessible
-  full descriptions remain in the article. Korean lettering uses accurate glyph outlines from OFL-licensed Nanum Pen Script.
+  full descriptions remain in the article. Use font outlines from the official SIL OFL 1.1 Nanum Pen Script for Korean captions; license and unchanged upstream font are tracked, and SVG outlines need no browser webfont.
   Never synthesize Hangul by drawing the individual jamo; compound vowels and finals
-  must retain their actual font composition. The original font and license are in `fonts/`.
+  must retain their actual font composition. The original font and license are in `fonts/`. Validate every glyph against the source strings and visually inspect examples with 과, 권, 읽, 뛰 and other compound vowels/final consonants. Read text at phone size; readability beats a stylistic imitation of handwriting.
 - Outside the comic, the architecture and editorial covers retain warm paper, jade and gold.
 
 ## Writing voice
 
-Write as an experienced developer, not a press release. Describe what was built, what went
-wrong, what changed, and what remains unknown. Use first person, direct sentences, plain
-language, and occasional understated humor. Avoid marketing abstractions or forced polish.
+Write as Evan, an experienced 영포티 developer in a hoodie, not an AI press release or research paper. Descriptions and captions remain direct and specific. No “we omitted details,” “hypothetical only,” “not quantitatively measured,” fabricated verification status, boilerplate disclaimers, or source-editing commentary. Follow WRITING.md. The article and image should complement each other.
 
 ## Bilingual publishing
 
 The Korean and English versions use one canonical slug and the same section structure,
-visuals, evidentiary limitations and source links. Translate meaning in the author's first
-person; do not invent experiences or evidence. Prefer idiomatic English rather than literal
-sentence-to-sentence translation. Keep dates explicit. The visible language switch always
-returns the counterpart document.
+visuals, factual meaning, original writing date and source links. Translate meaning in the author's first person; do not invent experiences or observations. Prefer idiomatic English rather than literal translation. Show only the original note/writing date or labelled original conversation date; no adaptation/publication/revision labels. The language switch always returns the counterpart document.
 
 ## Build / check
 
@@ -98,10 +92,6 @@ python3 scripts/build.py
 python3 scripts/check.py
 ```
 
-The check fails if an article's language sections diverge, meaningful relationship rows or
-localized narration/dialogue are missing, an internal link is broken, or an SVG is invalid.
-Static checks cannot establish narrative clarity; visually read both comic languages alone
-and compare the explainer visual to the prose during private review. Publication requires
-a separate review of the complete rendered content and confirmation of public-safe scope.
+The checks cover both locales, original dates and index sorting, banned editorial labels, local links, paired visual fields, four narrated/dialogue panels, Korean glyph outlines and SVG validity. Static validation cannot establish narrative or visual clarity. In a real browser test representative desktop/mobile routes, language toggles, menu/search/filters, Mermaid rendering, image loading, metadata fit and page width. Read both comics independently; then look at diagrams after reading the relevant prose. Verify readability at phone size. Report any skipped browser check honestly. Ask for author review and scan source/commit/image history for private material before an authorized public push.
 
-The tracked non-deployed design reference is [design-reference/evans-blog-concept-board.png](design-reference/evans-blog-concept-board.png). It is outside the deployed docs folder. Review it and the rest of the repository again before any public GitHub push.
+The tracked design reference (not in the deployed site, but visible in the public repository) is [design-reference/evans-blog-concept-board.png](design-reference/evans-blog-concept-board.png). It is outside the deployed docs folder. Review it and the rest of the repository again before any public GitHub push.

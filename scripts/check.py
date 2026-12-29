@@ -4,6 +4,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse, unquote
 import json, re
+from datetime import date
 import xml.etree.ElementTree as ET
 
 root=Path(__file__).resolve().parents[1]
@@ -35,7 +36,7 @@ for p in docs.rglob("index.html"):
     parsed=Page()
     html=p.read_text(encoding="utf-8")
     parsed.feed(html)
-    if re.search(r"기록의 범위|Scope of the record|실제 자료의 내용과 전달 대상은 이 글에서 생략|추가 예시는 가상이며|Draft adaptation|초안 정리",html):errors.append(f"{p}: editorial meta-commentary found")
+    if re.search(r"기록의 범위|Scope of the record|실제 자료의 내용과 전달 대상은 이 글에서 생략|추가 예시는 가상이며|Draft adaptation|초안 정리|통제 실험이나 정확도 측정 결과는 아님",html):errors.append(f"{p}: editorial meta-commentary found")
     pages[p.resolve()]=parsed
     if parsed.lang not in ("ko","en"):errors.append(f"{p}: missing lang")
     if parsed.h1!=1 and "/design/" not in str(p):errors.append(f"{p}: h1 count {parsed.h1}")
@@ -57,10 +58,21 @@ for p, parsed in pages.items():
         target=(p.parent/href).resolve()
         if target not in pages or pages[target].lang!=lang:
             errors.append(f"{p}: alternate {lang} mismatch")
+        else:
+            self_link=pages[target].alts.get(parsed.lang)
+            if not self_link or (target.parent/self_link).resolve()!=p:
+                errors.append(f"{p}: alternate {lang} is not reciprocal")
 expected_dates=[a["date"] for a in sorted(articles,key=lambda a:(a["date"],a["slug"]),reverse=True)]
 for loc in ("", "en/"):
     if pages[(docs/loc/"index.html").resolve()].dates!=expected_dates:errors.append(f"{loc}index: dates/order differ from original dates")
 for a in articles:
+    try:
+        if date.fromisoformat(a["date"]).isoformat()!=a["date"] or a.get("dateKind") not in ("note","conversation"):
+            errors.append(f"{a['slug']}: original date metadata incomplete")
+    except (ValueError, TypeError, KeyError):errors.append(f"{a.get('slug')}: malformed original date")
+    forbidden={"adapted","adaptationDate","publishedDate","publishedAt","updatedAt","revisionDate","evidence"}
+    if any(forbidden.intersection(d) for d in (a,a["ko"],a["en"])):
+        errors.append(f"{a['slug']}: unexpected edit-date or disclaimer field")
     for loc in ("", "en/"):
         page=pages[(docs/loc/"posts"/a["slug"]/"index.html").resolve()]
         if page.dates!=[a["date"]]:errors.append(f"{a['slug']} {loc}: expected exactly the original date")
@@ -107,4 +119,4 @@ if not (docs/".nojekyll").exists():errors.append("Missing .nojekyll")
 if errors:
     for error in errors:print(error)
     raise SystemExit(1)
-print(f"PASS: {len(pages)} pages, all local links and anchors, reciprocal language links, bilingual section parity, {len(articles)} editorial visual sets, SVG assets.")
+print(f"PASS: {len(pages)} pages, original dates/index order, editorial labels, local links and anchors, reciprocal language links, bilingual section parity, {len(articles)} editorial visual sets and Korean SVG glyph outlines.")

@@ -1,55 +1,26 @@
 # Working in Evan's blog
 
-Follow [WRITING.md](WRITING.md) for editorial voice and the approval workflow,
-and [DESIGN.md](DESIGN.md) for the reusable visual system. These rules apply to
-every new article, translation, cover, illustration, and design change.
+This is Evan Park's personal bilingual engineering blog: **코드 짜고, 팀 꾸리고, 삽질한 기록.** Follow [WRITING.md](WRITING.md) for voice and [DESIGN.md](DESIGN.md) for visuals. The [concept board](design-reference/evans-blog-concept-board.png) is the reusable design reference, not a screenshot. These rules apply to every writer, translator, illustrator, and coding agent.
 
-## Source and publication boundaries
+## Non-negotiable editorial decisions
 
-- The author is Evan Park. Preserve his ownership of observations and judgments.
-  Start from the specific source note or conversation the author identifies or approves.
-  Never auto-publish the personal vault, raw work notes, or unrelated private material.
-- An idea, anecdote or plan is not a measurement. Verify evidence, keep its context,
-  and call a hypothesis or an illustrative case what it is. Never invent numbers,
-  results, quotations, motives, emotions, or events to make a story feel complete.
-- Anonymize or generalize confidential employer/customer/colleague information.
-  Omit private identifiers and proprietary detail. If the change would alter the
-  underlying claim, ask the author to review that point rather than fabricate a substitute.
-- Write and preview privately first. The author reviews both language versions and
-  illustrations before public release. Do not create a remote, push, enable GitHub
-  Pages, or publish a new article without the author's explicit authorization.
-  Do not modify the old Tistory blog without an explicit request.
+- Write as Evan in the first person, in Korean and English: an experienced developer in a hoodie (영포티), technically precise, conversational, self-aware, and occasionally dry or funny. Start with the actual moment, not broad AI-era rhetoric. Never write like a case-study generator, researcher defending a paper, or a polished management consultant.
+- **No AI disclaimers or editing commentary.** Do not announce that sensitive details were omitted, an example was fictional, data was not measured, or the note was adapted. Leave the unwanted detail out silently. No “기록의 범위”, methodology caveat box, fabricated verification status, repeated qualifications, filler conclusion, or meta description of the editing process. If a statement needs such a disclaimer to be true, remove it or make it an ordinary, accurate first-person sentence.
+- Preserve real events, figures, chronology, decisions and the author's reasoning. A result is an observed result, a proposal is what I want to build, and an example can start with “예를 들어…” / “Suppose…”. Never invent personal experience, feelings, explanations, quotations, causal claims, numbers, or outcomes. Do not turn a thought experiment into a claimed event. Technical caveats that affect an actual decision belong in the narrative rather than a defensive aside.
+- Use the actual original author date only, from the source's `Created` or known original writing date; for conversation-derived essays, label the date as conversation record. No upload, adaptation, revision, AI processing, or fabricated publication date in the post, index, or metadata. Sort by original date. If the date cannot be established, hold the draft for the author's review rather than assigning today's date.
+- Protect privacy by omission, not by telling the reader that information was omitted. Do not copy raw notes or identifiers, employer secrets, customer data, internal metrics, colleague names, personal/family information, or private file/share links. If removing them changes the claim, ask Evan privately or leave the claim out.
 
 ## Workflow
 
-1. Read the selected original. Extract the situation, decision, reasoning or trade-off,
-   observed consequence, and open questions. Separate factual source from optional framing.
-2. Draft in plain first-person Korean (or preserve the author's original English). Keep the
-   voice experienced and conversational, not a polished corporate/AI essay. Read it aloud.
-3. Write the corresponding English/Korean version with the same substance and uncertainty.
-   Use idiomatic phrasing, not a literal translation. Maintain slug, sections, dates, evidence,
-   source links, and equivalent caption meaning. Display only the original note creation date
-   or known conversation date. Revision and adaptation history belong in Git. Never
-   invent a publication date; omit the original date when it cannot be established.
-4. Select the correct visual treatment. Use Mermaid for a meaningful flow and an infographic to connect
-   actual observations, decisions, trade-offs or results. After reading the prose, the
-   visual must improve understanding; do not add decorative filler. Every essay has
-   the established four-panel monochrome Turtle diary cartoon and a relevant cover.
-   Read the comic alone: narration and dialogue must tell an understandable story. No borrowed mascot, clothing,
-   visual marks, traced references, or copied panels. The original reusable Turtle geometry,
-   sketch props, and localized lettering are in `scripts/art.py`. Korean comic glyphs
-   come from the licensed Nanum Pen Script font outlines; do not hand-compose jamo.
-5. Build and check the whole site. Inspect rendered desktop/mobile pages and verify Mermaid
-   where a browser is available. Send a private preview of both languages and artwork,
-   including limitations and any sources or claims requiring review. Run two human
-   readability gates: the standalone comic should be understandable without the essay,
-   and the technical visual should clarify a specific link or contrast after reading
-   the prose. Reject cryptic one-word captions, decorative imagery or generic boxes. Do not report that
-   unrendered pages are verified.
-6. After author review, keep approved changes in local Git. Publish only upon explicit
-   authorization and verify the intended public audience, URL, and content.
+1. Read the specific authorized source note/conversation. Extract the situation, decision, trade-off, observed consequence, and the author's distinctive phrasing. Keep any verification notes in private working material, not the public repository.
+2. Draft one coherent first-person post. Use short natural paragraphs; jargon only where useful. Read the full article like a human reader and eliminate anything that interrupts the flow to explain the act of writing it. A brief source can be a brief post.
+3. Write the equivalent Korean/English counterpart. Translate intent, not sentence syntax. Keep one slug, identical original dates, factual meaning, logical sections, correct numbers, source links, and equivalent artwork/dialogue. Read both versions aloud.
+4. Choose useful visual treatment. Explainers use Mermaid for the relevant flow and a simplified infographic when it makes a difficult relationship or comparison clearer after reading. No decorative filler. Essays have a relevant editorial cover and exactly four sparse monochrome original Turtle diary panels. Narration and speech/thought dialogue must let a reader understand the comic on its own, without reading the article. No generic labels or cryptic one-word captions. Reuse original character geometry; never trace/copy a recognizable mascot, reference drawing, clothes, logo, or panel.
+5. Korean lettering must use real composed glyph outlines from the licensed Nanum Pen Script in `fonts/nanum-pen-script/`; never hand-compose jamo. The generator checks full modern Hangul coverage, and static checks verify all narration/dialogue labels and their outline counts. Inspect actual rasterized panels for readability (including compound vowels/final consonants such as 과, 권, 읽, 뛰). Check English dialogue too. Follow the tracked style and palette; preserve white space without sacrificing text.
+6. Generate `docs/` and run the static tests. Inspect representative desktop/mobile pages using a real browser, test search/category/format filters, language switching, navigation, images and actual Mermaid SVG rendering. At the mobile width check heading/metadata fit, no horizontal page overflow, readable comic speech/narration, stacked comparison rows and legible diagram. Test reciprocal locale routes and dates. Read a comic alone, then a technical visual with its prose. Static checks do not prove visual comprehension or browser rendering; report any unverified part privately.
+7. Review both languages and visuals with Evan before a new public article, along with any information that requires a private author decision. Public repo upload and GitHub Pages activation are separate. Only push or activate the site when explicitly authorized. The public repo is `esevan/blog`; do not push the local editorial-history branch, private backlog, raw vault, preview artifacts, hidden metadata, or unaudited Git history. Scan the exact staged changes and commit history for sensitive content and ensure the remote SHA matches after a normal non-force push. Never modify the old Tistory blog without explicit authorization.
 
-## Commands and files
+## Repository and commands
 
 ```sh
 python3 -m venv .venv
@@ -61,14 +32,12 @@ python3 scripts/check.py
 python3 -m http.server 8080 --bind 127.0.0.1 --directory docs
 ```
 
-- `content/articles.json`: bilingual article bodies, source boundaries, captions.
-- `assets/style.css`: paper/jade/gold outside comics; black pen and white inside comics.
-- `scripts/art.py`: all original reusable illustration geometry and caption rendering.
-- `docs/`: generated public-ready pages; never write private notes or preview material here.
-- `EDITORIAL_BACKLOG.md`: local-only authoring plan; ignored by Git.
-- `design-reference/evans-blog-concept-board.png`: tracked, local design reference outside the deployed docs folder.
-  Use it as a starting point rather than asking an image model to reinvent the brand.
-  Review the entire repository again before any public push; the reference is non-deployed, not private if the repository becomes public.
-
-Never mix local review artifacts, private source files, or unpublished experimental
-measurements into the publicly deployed directory.
+- `content/articles.json`: canonical bilingual text, original date/dateKind, visual data, captions and public reference links. Never insert evidence/disclaimer boxes, editing dates or private source notes here.
+- `assets/style.css`: consistent paper/jade/gold outside comics; monochrome comic artwork.
+- `scripts/art.py`: original Turtle geometry, comic props, licensed Korean glyph outlines and editorial covers.
+- `scripts/build.py`: both locales, accessible site, original date metadata, local links and prebuilt site.
+- `scripts/check.py`: structural, date, editorial, visual, glyph, and link validations.
+- `docs/`: generated public-ready GitHub Pages site with `.nojekyll` and relative links. No backend, CDN or build workflow required for deployment.
+- `fonts/nanum-pen-script/`: upstream unmodified font and OFL license; generated SVG outlines avoid web-font dependencies.
+- `EDITORIAL_BACKLOG.md`, `.preview/`, `.venv/`: local-only ignored files; never commit them.
+- `design-reference/`: tracked non-deployed reference. It is still publicly visible in GitHub, so audit the image and text as public content; use it rather than reinventing the brand.

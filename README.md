@@ -2,7 +2,15 @@
 
 A bilingual, static developer blog: code, teams, side projects, and learning the hard way.
 
-## Local development
+## Preview the existing site
+
+The prebuilt pages need no dependency installation. From the repository root run:
+
+```sh
+python3 -m http.server 8080 --bind 127.0.0.1 --directory docs
+```
+
+## Rebuild after editing
 
 ```sh
 python3 -m venv .venv
@@ -35,18 +43,17 @@ The initial archive contains 18 bilingual articles (36 language variants): seven
 explainers and eleven essays. Each article and index displays only the original writing date or explicitly
 labelled conversation date. Adaptation history belongs in Git, not the article.
 
-## Editorial safeguards
+## Agent instructions and release checks
 
-- One canonical slug per bilingual article; the language switch takes readers to its counterpart.
-- Distinguish anecdotal observations from controlled experiments, proposed designs from measured results.
-- Explain complex concepts with a small accessible infographic in addition to Mermaid.
-- Essays carry a bespoke editorial SVG and a four-panel comic from the recurring original black-and-white Turtle diary-comic design, with localized handwritten micro-captions.
-- Employer-sensitive examples and identifiers are generalized, not copied from internal records. Do not publish raw vault material.
-- Keep future drafts and previews private until Evan authorizes a public repository upload or publication. GitHub repository upload and Pages activation are separate decisions.
+- Follow [AGENTS.md](AGENTS.md) (required workflow), [WRITING.md](WRITING.md) (voice and factual accuracy) and [DESIGN.md](DESIGN.md) (reusable visuals). Write natural first-person Korean and English in Evan's experienced, hoodie-wearing developer tone, not corporate AI prose or an academic report.
+- No article text or caption that announces omitted private information, absent metrics, hypothetical labels, adaptation process or invented verification status. Keep actual observations and relevant technical trade-offs in fluent prose; do not invent experience, numbers or conclusions. Preserve privacy by leaving details out rather than explaining how they were removed.
+- Preserve the original author date, slug, meaning and counterpart links across both languages. No invented publication date or today's adaptation date. The index sorts by original writing date.
+- Explain difficult concepts with an approachable Mermaid flow and a meaningful simplified infographic when they help. Every essay has the established sparse, readable four-panel original Turtle diary comic: narration plus speech/thought bubbles, no traced or copied mascot, actual licensed Korean glyph outlines. See the tracked concept board.
+- Build and run `scripts/check.py`, then inspect real desktop/mobile pages, filters, locale switching, image readability and Mermaid runtime behavior. Static checks are not browser tests. Author reviews new public articles and artwork; audit the full staged changes, images, metadata and history before an authorized normal push. Verify the destination and remote SHA. Do not publish private notes, backlog, previews or local history branches. Repo upload and Pages activation are separate author decisions.
 
 A future measured LLM Wiki optimization case study is intentionally not included as an accomplished result; add it only after the real benchmark is complete and approved for public release.
 
 See [DESIGN.md](DESIGN.md) for the visual system. Local editorial backlog notes
 are intentionally excluded from Git and the generated public-site directory.
 
-For future AI-assisted posts, follow [AGENTS.md](AGENTS.md), [WRITING.md](WRITING.md), and [DESIGN.md](DESIGN.md). The non-deployed concept board is tracked in `design-reference/` (outside the deployed site). Recreate the SVG in `.preview/` with `scripts/concept_board.py`, rasterize it for review, and update the tracked PNG once the author approves a new reference.
+The non-deployed but publicly visible concept board is tracked in `design-reference/` (outside the deployed site). Recreate the SVG in `.preview/` with `scripts/concept_board.py`, rasterize it for review, and update the tracked PNG once the author approves a new reference.

@@ -1,11 +1,7 @@
-# Local design reference
+# Evan's blog: editorial design reference
 
-This is the working concept board for Evan’s blog, tracked for future agents to consult.
-It uses current copy and genuine source artwork, and is explicitly an illustrative
-design mockup, not a browser capture. The image is not included in the deployed `docs/`
-site. Review the entire repository and its image content before any public GitHub push.
+The [tracked concept board](evans-blog-concept-board.png) is the current design target, made from site copy and original SVG artwork. It is a design mockup, not a browser screenshot. It is outside `docs/` but is still visible in the public repository. Never include private notes, identifying work data, hidden metadata or copied reference art.
 
-To recreate for another private review, run `python3 scripts/concept_board.py` from the
-repository root, then rasterize the generated `.preview/evans-blog-concept-board.svg`.
-On macOS use `sips -s format png .preview/evans-blog-concept-board.svg --out .preview/board.png`.
-Update the tracked PNG only with the current reviewed design reference.
+Use this board with [AGENTS.md](../AGENTS.md), [WRITING.md](../WRITING.md) and [DESIGN.md](../DESIGN.md). Keep the calm paper/jade/gold palette, Korean/English typography and readable hierarchy. The black-and-white Turtle diary strips are intentionally sparse, original and readable on their own: narration plus actual dialogue, four panels, plenty of white space. Use the same original silhouette, no borrowed props/costume or copied existing comic. Korean lettering is the official licensed Nanum Pen Script glyph outlines, not a homemade Hangul composition. The diagram and infographic specimen is meaningful after reading the article, not decoration. All captions and sample copy should follow the direct first-person developer voice without defensive report-style caveats. Use original writing dates only if displaying dates.
+
+To update after reviewing site changes, run `python3 scripts/concept_board.py` at the repository root. Rasterize `.preview/evans-blog-concept-board.svg` (on macOS: `sips -s format png .preview/evans-blog-concept-board.svg --out .preview/board.png`). Inspect the actual raster before updating the tracked PNG. Keep the approved board in Git; keep transient previews in `.preview/` only. Review the board's content and artwork along with the whole repository before public release.
