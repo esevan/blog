@@ -37,7 +37,8 @@ every new article, translation, cover, illustration, and design change.
    the established four-panel monochrome Turtle diary cartoon and a relevant cover.
    Read the comic alone: narration and dialogue must tell an understandable story. No borrowed mascot, clothing,
    visual marks, traced references, or copied panels. The original reusable Turtle geometry,
-   sketch props, and Hangul lettering are in `scripts/art.py`.
+   sketch props, and localized lettering are in `scripts/art.py`. Korean comic glyphs
+   come from the licensed Nanum Pen Script font outlines; do not hand-compose jamo.
 5. Build and check the whole site. Inspect rendered desktop/mobile pages and verify Mermaid
    where a browser is available. Send a private preview of both languages and artwork,
    including limitations and any sources or claims requiring review. Run two human
@@ -51,6 +52,9 @@ every new article, translation, cover, illustration, and design change.
 ## Commands and files
 
 ```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements-art.txt
 python3 scripts/art.py
 python3 scripts/build.py
 python3 scripts/check.py

@@ -5,6 +5,9 @@ A bilingual, static developer blog: code, teams, side projects, and learning the
 ## Local development
 
 ```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements-art.txt
 python3 scripts/art.py
 python3 scripts/build.py
 python3 scripts/check.py
@@ -13,7 +16,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory docs
 
 Open `http://localhost:8080/` for the Korean edition, `/en/` for English, and `/design/` for the design system. The site has no backend, accounts, tracking, external font or CDN requirement. It is generated deterministically into `docs/`, ready for GitHub Pages publishing from the main branch's `/docs` folder.
 
-Source: `content/articles.json`; layout: `scripts/build.py`; design tokens: `assets/style.css`; illustrations and recurring comic characters: `scripts/art.py`. Mermaid 12.2.0 is vendored from an existing local installation, under its included license; no network needed to render the diagrams.
+Source: `content/articles.json`; layout: `scripts/build.py`; design tokens: `assets/style.css`; illustrations and recurring comic characters: `scripts/art.py`. Korean comic lettering uses real Nanum Pen Script glyph outlines. The unmodified font and its SIL OFL 1.1 license are in `fonts/nanum-pen-script/`; no font download is required to read the finished site. Mermaid 12.2.0 is vendored from an existing local installation, under its included license; no network needed to render the diagrams.
 
 ## GitHub Pages
 

@@ -88,75 +88,47 @@ def scribble_table(x,y,w=108):
 def ground(x,y,w=80):
     return ink(f"M{x} {y} Q{x+w/2} {y-1.2} {x+w} {y+1} M{x+8} {y+4} L{x+23} {y+2} M{x+w-21} {y+4} L{x+w-6} {y+2}",.85)
 
-# A tiny original stroke lettering system for the short Korean captions.
-# It avoids shipping a font and keeps the handwritten look stable offline.
-JAMO={
-"ㄱ":"M5 12 L87 13 L86 88","ㄴ":"M10 8 L12 89 L90 88","ㄷ":"M89 11 L10 12 L11 89 L90 88",
-"ㄹ":"M8 10 L89 12 L88 45 L12 45 L11 88 L90 87","ㅁ":"M11 12 L88 11 L89 88 L12 89 Z",
-"ㅂ":"M12 5 L12 87 L88 87 L88 5 M13 47 L89 46","ㅅ":"M50 12 L12 85 M50 13 L89 85",
-"ㅇ":"M49 11 Q88 12 91 50 Q89 89 50 90 Q11 90 10 50 Q11 14 49 11 Z",
-"ㅈ":"M11 15 L89 14 M50 16 L10 87 M51 16 L90 87","ㅊ":"M33 5 L66 5 M12 23 L89 23 M50 24 L12 87 M50 24 L88 86",
-"ㅋ":"M8 12 L87 12 L86 90 M8 47 L85 47","ㅌ":"M90 11 L10 12 L11 89 L90 88 M13 51 L86 51",
-"ㅍ":"M5 15 L95 14 M28 15 L28 86 M72 15 L72 87 M5 87 L94 86",
-"ㅎ":"M37 5 L64 5 M13 22 L87 22 M50 37 Q85 37 85 64 Q84 90 50 90 Q15 90 15 64 Q15 37 50 37 Z",
-"ㅏ":"M33 5 L34 95 M34 48 L87 48","ㅑ":"M32 5 L32 95 M33 31 L85 31 M33 67 L85 67",
-"ㅓ":"M68 5 L68 95 M14 49 L67 48","ㅕ":"M68 5 L68 95 M14 31 L67 31 M14 67 L67 67",
-"ㅣ":"M50 5 L51 95","ㅐ":"M27 5 L27 95 M27 49 L62 49 M64 5 L64 95","ㅔ":"M43 5 L44 95 M6 49 L43 48 M83 5 L83 95",
-"ㅒ":"M27 5 L27 95 M27 32 L62 32 M27 66 L62 66 M64 5 L64 95","ㅖ":"M43 5 L44 95 M6 30 L43 30 M6 68 L43 68 M83 5 L83 95",
-"ㅗ":"M8 69 L91 69 M50 10 L50 67","ㅛ":"M8 69 L91 69 M34 10 L34 67 M66 10 L66 67",
-"ㅜ":"M8 30 L91 30 M50 30 L50 89","ㅠ":"M8 30 L91 30 M34 30 L34 89 M66 30 L66 89",
-"ㅡ":"M8 50 L91 49",
-"ㅘ":"M4 69 L57 69 M29 10 L29 69 M68 5 L68 95 M68 48 L95 48",
-"ㅙ":"M3 65 L49 65 M26 10 L26 65 M61 5 L61 95 M61 49 L83 49 M86 5 L86 95",
-"ㅚ":"M3 68 L55 68 M28 10 L28 68 M79 5 L79 95",
-"ㅝ":"M4 32 L56 32 M28 32 L28 89 M78 5 L78 95 M56 49 L78 49",
-"ㅞ":"M4 32 L46 32 M25 32 L25 89 M57 5 L57 95 M43 49 L57 49 M88 5 L88 95",
-"ㅟ":"M4 32 L52 32 M27 32 L27 89 M79 5 L79 95",
-"ㅢ":"M4 50 L56 50 M78 5 L78 95",
-}
-INITIAL="ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
-MEDIAL="ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ"
-FINAL=["","ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"]
-DOUBLE={"ㄲ":"ㄱㄱ","ㄸ":"ㄷㄷ","ㅃ":"ㅂㅂ","ㅆ":"ㅅㅅ","ㅉ":"ㅈㅈ","ㄳ":"ㄱㅅ","ㄵ":"ㄴㅈ","ㄶ":"ㄴㅎ","ㄺ":"ㄹㄱ","ㄻ":"ㄹㅁ","ㄼ":"ㄹㅂ","ㄽ":"ㄹㅅ","ㄾ":"ㄹㅌ","ㄿ":"ㄹㅍ","ㅀ":"ㄹㅎ","ㅄ":"ㅂㅅ"}
-def jamo(ch,x,y,w,h):
-    if ch in DOUBLE:
-        return jamo(DOUBLE[ch][0],x,y,w*.46,h)+jamo(DOUBLE[ch][1],x+w*.53,y,w*.46,h)
-    if not ch:return ""
-    return f'<g transform="translate({x:.2f} {y:.2f}) scale({w/100:.4f} {h/100:.4f})"><path d="{JAMO[ch]}" stroke="{BLACK}" stroke-width="{130/(w*h)**.5:.3f}" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>'
-def hangul(ch,size):
-    n=ord(ch)-0xAC00;i=INITIAL[n//588];v=MEDIAL[(n%588)//28];f=FINAL[n%28]
-    h=size*(.70 if f else .95)
-    if v in "ㅗㅛㅜㅠㅡ":
-        b=jamo(i,size*.17,0,size*.66,h*.56)+jamo(v,size*.08,h*.54,size*.84,h*.43)
-    else:
-        b=jamo(i,size*.02,h*.08,size*.46,h*.82)+jamo(v,size*.50,0,size*.48,h)
-    if f:b+=jamo(f,size*.23,size*.72,size*.54,size*.27)
-    return b
+# Real Korean glyph outlines from the OFL-licensed Nanum Pen Script.
+# Outline paths eliminate browser font fallback and preserve syllable composition.
+# The original unmodified font and its license are in fonts/nanum-pen-script/.
+from functools import lru_cache
+from fontTools.ttLib import TTFont
+from fontTools.pens.svgPathPen import SVGPathPen
+from fontTools.pens.boundsPen import BoundsPen
+import unicodedata
+_KFONT=TTFont(ROOT / "fonts" / "nanum-pen-script" / "NanumPenScript-Regular.ttf")
+_KCMAP=_KFONT.getBestCmap()
+_KGLYPHS=_KFONT.getGlyphSet()
+_KUPM=_KFONT["head"].unitsPerEm
+assert all(n in _KCMAP for n in range(0xAC00,0xD7A4)), "Korean font lacks full Hangul syllable coverage"
+
+@lru_cache(maxsize=None)
+def korean_glyph(ch):
+    name=_KCMAP.get(ord(ch))
+    if not name:raise ValueError(f"Missing Nanum Pen glyph {ch!r} U+{ord(ch):04X}")
+    glyph=_KGLYPHS[name]; pen=SVGPathPen(_KGLYPHS); glyph.draw(pen)
+    outline=pen.getCommands()
+    if ch not in " \t" and not outline:raise ValueError(f"Empty glyph for {ch!r}")
+    return outline, _KFONT["hmtx"].metrics[name][0]
+
+def korean_text(label,x,y,size):
+    label=unicodedata.normalize("NFC",label)
+    scale=size*1.38/_KUPM; baseline=y+size*.98; xx=x
+    out=[]
+    for ch in label:
+        d,advance=korean_glyph(ch)
+        if d:out.append(f'<path d="{d}" fill="{BLACK}" transform="translate({xx:.3f} {baseline:.3f}) scale({scale:.7f} {-scale:.7f})"/>')
+        xx+=advance*scale
+    return f'<g role="text" aria-label="{escape(label,quote=True)}">{"".join(out)}</g>'
+
 def handwriting(label,x,y,lang,size=15):
     if lang=="en":
         return f'<text x="{x}" y="{y+size*.80}" font-family="Bradley Hand, Chalkboard SE, Comic Sans MS, cursive" font-size="{size+1}" fill="{BLACK}" transform="rotate(-1 {x} {y})">{escape(label)}</text>'
-    out=[];xx=x
-    for i,ch in enumerate(label):
-        dy=(0,-.7,.4,-.2)[i%4]; rot=(-2.5,1.7,-1.2,2.0)[i%4]
-        if ch==" ":xx+=size*.45;continue
-        if 0xAC00<=ord(ch)<=0xD7A3:
-            b=hangul(ch,size);advance=size*1.05
-        elif ch==".":
-            b=c(size*.18,size*.85,1.05,BLACK);advance=size*.34
-        elif ch=="?":
-            b=ink(f"M1 2 Q{size*.42} -1 {size*.43} {size*.31} Q{size*.40} {size*.46} {size*.23} {size*.48} L{size*.23} {size*.67}",1.25)+c(size*.23,size*.87,.9,BLACK);advance=size*.58
-        elif ch=="!":
-            b=ink(f"M{size*.22} 1 L{size*.18} {size*.64}",1.2)+c(size*.18,size*.86,.9,BLACK);advance=size*.45
-        elif ch==",":
-            b=ink(f"M{size*.2} {size*.79} L{size*.09} {size*.98}",1.1);advance=size*.38
-        else:
-            b=txt(0,size*.8,ch,size,BLACK,"start",400);advance=size*.65
-        out.append(f'<g transform="translate({xx:.2f} {y+dy:.2f}) rotate({rot:.2f} {size*.5:.2f} {size*.5:.2f})">{b}</g>')
-        xx+=advance
-    return "".join(out)
+    return korean_text(label,x,y,size)
 def caption_width(label,lang,size=15):
     if lang=="en":return len(label)*size*.58
-    return sum(size*(1.05 if 0xAC00<=ord(ch)<=0xD7A3 else .45) for ch in label)
+    scale=size*1.38/_KUPM
+    return sum(korean_glyph(ch)[1]*scale for ch in unicodedata.normalize("NFC",label))
 def wrap_caption(label,lang,max_width,size):
     # Width-aware word break, no shrinking to unreadability.
     words=label.split(); lines=[]; current=""

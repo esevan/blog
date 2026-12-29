@@ -31,7 +31,7 @@ easier to grasp. Do not invent three generic cards to fill space.
   implementation). Put low-level details in prose or a reference, not in the first diagram.
 - Abstract complex ideas by connecting concrete evidence: observed symptom → change → result
   or next check; alternative → constraint → consequence; before → after. Keep the important
-  numbers with their evidence caveats, not separate from the relationship.
+  numbers in their actual context, without defensive report-style commentary.
 - Explanatory visual content must remain understandable on a phone. The comparison columns
   stack in sequence on mobile. Captions explain how to interpret the figures, rather than
   repeating the heading. The reader should be able to say what the diagram clarifies.
@@ -68,8 +68,9 @@ Every essay must have:
   not a busy diagram or a forced punchline.
 - Reuse `turtle()`, simple sketch props, and localized narration/dialogue rendering in
   `scripts/art.py`. Each language gets the same scene with its own short captions; accessible
-  full descriptions remain in the article. Korean lettering uses original strokes rather than
-  redistributing a font.
+  full descriptions remain in the article. Korean lettering uses accurate glyph outlines from OFL-licensed Nanum Pen Script.
+  Never synthesize Hangul by drawing the individual jamo; compound vowels and finals
+  must retain their actual font composition. The original font and license are in `fonts/`.
 - Outside the comic, the architecture and editorial covers retain warm paper, jade and gold.
 
 ## Writing voice
@@ -89,6 +90,9 @@ returns the counterpart document.
 ## Build / check
 
 ```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements-art.txt
 python3 scripts/art.py
 python3 scripts/build.py
 python3 scripts/check.py

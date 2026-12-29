@@ -5,3 +5,4 @@ __pycache__/
 
 # Local editorial candidate notes (never push raw private planning)
 EDITORIAL_BACKLOG.md
+.venv/

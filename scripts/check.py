@@ -35,6 +35,7 @@ for p in docs.rglob("index.html"):
     parsed=Page()
     html=p.read_text(encoding="utf-8")
     parsed.feed(html)
+    if re.search(r"기록의 범위|Scope of the record|실제 자료의 내용과 전달 대상은 이 글에서 생략|추가 예시는 가상이며|Draft adaptation|초안 정리",html):errors.append(f"{p}: editorial meta-commentary found")
     pages[p.resolve()]=parsed
     if parsed.lang not in ("ko","en"):errors.append(f"{p}: missing lang")
     if parsed.h1!=1 and "/design/" not in str(p):errors.append(f"{p}: h1 count {parsed.h1}")
@@ -88,6 +89,16 @@ for a in articles:
                     colors=set(re.findall(r"#[a-fA-F0-9]{6}",panel_svg.read_text(encoding="utf-8")))
                     if not colors <= {"#111111","#ffffff"}:
                         errors.append(f"{a['slug']}: panel {i} uses non-monochrome colors")
+                    if lang=="ko":
+                        groups=ET.parse(panel_svg).getroot().findall(".//{http://www.w3.org/2000/svg}g[@role='text']")
+                        labels=[g.get("aria-label","") for g in groups]
+                        expected=a["ko"]["comicNarration"][i-1]+" "+a["ko"]["comicDialogue"][i-1]
+                        if " ".join(" ".join(labels).split())!=" ".join(expected.split()):
+                            errors.append(f"{a['slug']}: panel {i} Korean text differs from captions")
+                        for g,label in zip(groups,labels):
+                            glyphs=g.findall("{http://www.w3.org/2000/svg}path")
+                            if len(glyphs)!=sum(not c.isspace() for c in label) or not all(v.get("d") for v in glyphs):
+                                errors.append(f"{a['slug']}: panel {i} Korean glyph outline missing")
 for svg in (docs/"assets").rglob("*.svg"):
     try:ET.parse(svg)
     except ET.ParseError as ex:errors.append(f"{svg}: {ex}")

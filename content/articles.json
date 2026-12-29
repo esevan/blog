@@ -22,22 +22,22 @@
           "title": "결정을 저장하는 것과 다시 활용하는 것은 다르다",
           "paragraphs": [
             "개발하면서 중요한 설계 결정이 계속 바뀌었다. 스펙과 이력은 남아 있었지만, 그중 무엇이 지금도 유효하고 무엇이 대체됐는지 알아내는 데 시간이 걸렸다.",
-            "내 경험에서는 기록이 20개 정도를 넘기면서 AI가 과거 판단을 잘못 해석하는 일이 있었다. 보편적인 한계값이 아니라 당시 내가 관찰한 사례다. 이력을 읽으라는 명시적인 지시가 없으면 필요한 맥락을 찾아오지 않는 경우도 봤다.",
+            "기록이 20개 정도를 넘기면서 AI가 과거 판단을 잘못 읽기 시작했다. 이력을 읽으라고 명시하지 않으면 필요한 맥락을 못 가져오는 경우도 있었다.",
             "그래서 다음 작업에 필요한 현재 결정과 이전 결정, 바뀐 이유를 함께 연결하는 구조를 고민하게 됐다. 기록을 많이 보존하는 것보다 올바른 기록을 찾아 활용하는 능력이 중요했다."
           ]
         },
         {
           "title": "검증의 단위를 바꾸어 보다",
           "paragraphs": [
-            "매번 커밋이나 PR마다 무거운 E2E 검증을 수행하는 방식은 비용이 컸다. 한 번의 실행에서 약 1,700크레딧을 사용한 경험도 있다. 크레딧은 당시 환경의 사용량 지표로, 적용 가능한 보편적인 비용 단가는 아니다.",
-            "여러 독립 작업의 변경을 모아 종합 검증을 수행하되, 각 작업에서 작게 확인할 수 있는 것은 먼저 보려고 했다. 비용을 줄이는 대신 실패 원인을 찾기 어려워질 수 있다는 점도 함께 고려해야 한다. 비용 절감률을 별도로 측정한 것은 아니었다."
+            "매 커밋이나 PR마다 무거운 E2E 검증을 돌리니 비용이 커졌다. 한 번에 약 1,700크레딧을 쓴 적도 있었다.",
+            "독립 작업을 모아 종합 검증을 하고, 각 작업에서 작게 확인할 수 있는 건 먼저 보기로 했다. 한꺼번에 확인하면 실패 원인 추적이 어려워질 수 있으니 균형을 잡아야 했다."
           ]
         },
         {
           "title": "가벼운 모델을 기본 경로로 두다",
           "paragraphs": [
             "처음에는 강한 모델에 작업을 맡긴 뒤, 모델이 스스로 더 작은 모델을 선택하게 하려 했다. 하지만 간단한 작업이라면서 결국 상위 모델이 직접 처리하는 경우가 반복됐다.",
-            "출발점을 바꾸는 편이 내 사용 방식에는 더 잘 맞았다. 상대적으로 작은 모델에서 시작하고 검증에 실패하거나 문제 해결이 막힐 때만 상위 모델로 넘겼다. 토큰 사용이 안정되는 것처럼 느꼈지만, 정확한 비용이나 성공률은 통제된 평가로 확인하지 않았다."
+            "그래서 작은 모델을 기본으로 두고, 검증에 실패하거나 막힐 때만 상위 모델로 넘겼다. 내 사용 방식에는 이쪽이 더 잘 맞았고 토큰 사용도 안정되는 느낌이었다."
           ]
         },
         {
@@ -81,15 +81,14 @@
             "토큰 사용과 실제 성공률"
           ]
         ],
-        "caption": "변경을 했거나 고려한 이유를 검증 기준까지 연결한 표다. 마지막 열의 효과를 모두 이미 측정했다는 뜻은 아니다."
+        "caption": "문제마다 바꿔야 할 설계와 다음에 볼 지표를 나눴다."
       },
       "diagram": {
         "heading": "실험 가능한 작업 흐름",
         "code": "flowchart TD\n  A[입력 근거] --> B[작업별 Agent]\n  B --> C[구조 검증]\n  C --> D{결과 사용 가능?}\n  D -- 예 --> E[결과 및 결정 기록]\n  D -- 아니오 --> F[실패 원인 확인]\n  F --> G[작업 흐름 또는 모델 변경]\n  G --> B\n  E --> H[다음 작업의 맥락]",
-        "caption": "당시 경험을 정리한 개념도. 현재 앱의 구현 구조나 성능 측정을 뜻하지는 않는다."
+        "caption": "실패 원인을 다음 작업의 설계에 반영하는 흐름."
       },
-      "quote": "내가 바꾸고 싶었던 것은 프롬프트 하나가 아니라, 작업을 검증하고 더 나은 판단으로 돌아오는 사이클이었다.",
-      "evidence": "2026년 11월 3일 경험 기록을 바탕으로 공개용으로 정리했다. 수치는 당시 개별 관찰이다. 새로운 선언형 Agent와 평가 루프 실험의 결과는 검증 후 별도 글로 다룰 예정이다."
+      "quote": "내가 바꾸고 싶었던 것은 프롬프트 하나가 아니라, 작업을 검증하고 더 나은 판단으로 돌아오는 사이클이었다."
     },
     "en": {
       "title": "Things I changed while building LLM Wiki",
@@ -108,22 +107,22 @@
           "title": "Recording a decision is different from reusing it",
           "paragraphs": [
             "Architecture decisions changed constantly. The specifications and history were available, yet it took effort to determine which decisions still applied and which had been replaced.",
-            "In one experience, after roughly twenty records, the AI began to read the history incorrectly. That is an observation from my own work, not a universal threshold. I also saw cases where it failed to retrieve useful context unless I explicitly asked it to consult earlier decisions.",
+            "After roughly twenty records, I started seeing the AI misread earlier decisions. Sometimes it failed to retrieve useful context unless I explicitly told it to consult the history.",
             "I began thinking about how to link the current decision, the prior decision, and the reason for changing it. Preserving more records matters less than retrieving and using the right records."
           ]
         },
         {
           "title": "Changing the unit of verification",
           "paragraphs": [
-            "Running an expensive end-to-end test after every commit or pull request was costly. One run consumed around 1,700 credits in my environment. Those credits were a usage metric for that particular setup, not a portable pricing benchmark.",
-            "I moved toward gathering independent changes for comprehensive verification while checking smaller things at the individual task level. Grouping checks may reduce costs, but it can also make failures harder to attribute. I did not separately measure the savings."
+            "Running heavy end-to-end tests after every commit or pull request kept adding up. One run cost me around 1,700 credits.",
+            "I started grouping independent changes for comprehensive verification and running smaller checks at the task level. Grouped checks make it harder to track down a failure, so I wanted to strike a balance."
           ]
         },
         {
           "title": "Choose the lighter model as the default path",
           "paragraphs": [
             "At first, I delegated model selection to the most capable model and asked it to choose a lighter one when appropriate. The stronger model repeatedly decided that simple work was easy enough to do itself.",
-            "Changing the starting point worked better for my workflow. I began with a smaller model and escalated only when validation failed or the problem was genuinely stuck. Token usage felt more stable, although I did not establish an exact cost or success-rate comparison in a controlled evaluation."
+            "So I started with a smaller model and escalated only when validation failed or I got stuck. It fit my workflow better, and token use felt more stable."
           ]
         },
         {
@@ -167,15 +166,14 @@
             "Token use and actual success rate"
           ]
         ],
-        "caption": "This connects changes and design ideas to their reasons and verification criteria. The final column describes next checks, not measurements already completed."
+        "caption": "Different problems call for different design changes and metrics to watch."
       },
       "diagram": {
         "heading": "An experimentable workflow",
         "code": "flowchart TD\n  A[Input evidence] --> B[Task agent]\n  B --> C[Structural validation]\n  C --> D{Usable result?}\n  D -- Yes --> E[Record result and decision]\n  D -- No --> F[Identify the failure]\n  F --> G[Adjust flow or model]\n  G --> B\n  E --> H[Context for the next task]",
-        "caption": "Conceptual summary of the earlier experience, not a claim about today's implementation or measured performance."
+        "caption": "Feed the failure back into the design of the next task."
       },
-      "quote": "What I wanted to change was not one prompt, but the cycle of doing work, verifying it, and returning with better judgment.",
-      "evidence": "Adapted for public reading from my November 3, 2026 experience notes. Numbers refer to individual observations. The newer declarative-agent and evaluation-loop experiment will be covered separately after its results have been verified."
+      "quote": "What I wanted to change was not one prompt, but the cycle of doing work, verifying it, and returning with better judgment."
     },
     "dateKind": "note"
   },
@@ -223,7 +221,6 @@
       ],
       "comicIntro": "거북이의 실험: 더 빠른 코드 작성이 전체 흐름도 빠르게 만들까?",
       "quote": "우리 스스로가 병목이 되지는 말자.",
-      "evidence": "2026년 11월 30일 에세이를 원문 취지에 맞춰 다듬었다. 어느 SDD 방식이 더 우수한지에 대한 결론이나 실험 결과를 주장하는 글은 아니다.",
       "comicNarration": [
         "AI 덕에 기능 하나를 금방 만들었다.",
         "그런데 검토할 스펙은 계속 쌓인다.",
@@ -274,7 +271,6 @@
       ],
       "comicIntro": "Turtle runs an experiment: does faster code generation make the entire flow faster?",
       "quote": "Let's not become the bottleneck ourselves.",
-      "evidence": "Adapted from my November 30, 2026 essay; this is a set of hypotheses and judgment criteria, not a claim about which SDD process has already won.",
       "comicNarration": [
         "AI helps Turtle finish a feature quickly.",
         "The specs keep piling up for review.",
@@ -305,16 +301,16 @@
         {
           "title": "사례 1: 답변까지 약 20분이 걸렸다",
           "paragraphs": [
-            "BigQuery 기반 데이터 접근 에이전트에서 카탈로그를 찾고, 쿼리하고, 다시 카탈로그를 찾아오는 패턴이 반복됐다. 여러 번의 왕복을 통해 필요한 정보를 모으다 보니 답변 하나에 약 20분이 걸린 경험이 있었다.",
-            "카탈로그에 필요한 정보는 가능한 한 모아 조회하고, 충분한 맥락이 있다면 최종 데이터 쿼리도 적은 횟수로 실행하게 했다. 모든 문제를 반드시 하나의 쿼리로 처리하자는 뜻은 아니었다. 탐색 깊이를 3으로, 결과를 최대 30개 정도로 제한한 사례도 있다.",
-            "모델에게 끝없이 탐색하게 하는 대신 필요한 판단이 모호할 때는 이유를 설명하고 사용자에게 돌려주도록 했다. 변경 후 약 2~3분에 답이 나오는 모습을 관찰했다. 통제된 실험으로 각각의 변경 효과를 분리하지는 않았다."
+            "BigQuery 기반 데이터 접근 에이전트를 손보다가 한 가지 패턴을 발견했다. 카탈로그를 찾고, 쿼리하고, 다시 카탈로그를 찾는 작업이 계속 반복됐다. 답 하나를 받는 데 20분쯤 걸린 적도 있었다.",
+            "카탈로그에 필요한 정보는 가능한 한 모아 조회하고, 충분한 맥락이 있다면 최종 데이터 쿼리도 적은 횟수로 실행하게 했다. 탐색 깊이를 3으로, 결과를 최대 30개 정도로 제한한 사례도 있다.",
+            "필요한 판단이 모호하면 모델에게 끝없이 탐색시키지 않고 사용자에게 돌려주도록 했다. 이렇게 바꾸니 약 20분 걸리던 답이 2~3분으로 줄었다."
           ]
         },
         {
           "title": "사례 2: 모델에게 계산을 맡기지 않기",
           "paragraphs": [
-            "쿼리 결과가 수백 개 정도로 늘어날 때 모델이 수치를 조합하고 요약하면서 실제 데이터와 어긋나는 일이 있었다. 차트 데이터를 처리할 때도 비슷한 경험을 했다. 데이터 개수는 내가 본 사례의 규모이지 보편적인 한계값은 아니다.",
-            "모델 변경에 제약이 있었기 때문에, 모델이 실행 가능한 코드를 작성하고 인터프리터의 계산 결과를 근거로 설명하게 하는 접근을 써봤다. 수치 처리의 정확도가 좋아지는 것처럼 느꼈지만, 정확도 향상률을 측정한 결과는 없다.",
+            "쿼리 결과가 수백 개로 늘어나자 모델이 수치를 조합하고 요약하는 과정에서 실제 데이터와 어긋나는 일이 생겼다. 차트 데이터를 처리할 때도 비슷했다.",
+            "모델을 바꾸기 어려워 계산은 인터프리터에 맡겼다. 모델이 코드를 쓰고 계산 결과를 읽어 설명하게 하니 수치 처리에서 더 믿음이 갔다.",
             "코드를 실행했다고 모두 정확해지는 것은 아니다. 작성한 코드의 논리, 입력 데이터, 실행 결과, 그리고 마지막 자연어 설명 간의 일치 여부를 각각 검증해야 한다."
           ]
         },
@@ -346,18 +342,17 @@
           [
             "모델이 수치를 직접 조합·요약",
             "실행 도구에 계산을 위임하고 결과로 설명",
-            "정확해지는 느낌, 향상률 미측정"
+            "계산 결과를 직접 확인"
           ]
         ],
-        "caption": "응답 시간은 개별 경험의 관찰치다. 각 변경의 효과를 분리한 통제 실험이나 정확도 측정 결과는 아니다."
+        "caption": "조회 왕복을 줄이고 숫자는 계산 도구에 맡겼다."
       },
       "diagram": {
         "heading": "데이터 에이전트의 흐름",
         "code": "flowchart TD\n A[업무 질문] --> B[관련 카탈로그를 모아 조회]\n B --> C{의미가 명확한가?}\n C -- 아니오 --> D[사용자에게 판단 요청]\n D --> B\n C -- 예 --> E[필요한 데이터 조회]\n E --> F[계산을 코드로 실행]\n F --> G[실행 결과와 설명 검증]\n G --> H[근거 있는 답변]",
-        "caption": "경험을 설명하기 위한 개념도. 모든 업무에서 같은 호출 순서를 강제할 필요는 없다."
+        "caption": "관련 데이터를 찾아 계산하고 결과를 설명하는 흐름."
       },
-      "quote": "LLM은 답을 만드는 데 능하지만, 모든 계산을 LLM의 머릿속에 맡길 이유는 없다.",
-      "evidence": "2026년 11월 3일 경험 기록을 공개용으로 일반화했다. 20분과 2~3분은 개별 응답 시간 관찰치이며, 통제 실험이나 상용 환경 도입 성과가 아니다."
+      "quote": "LLM은 답을 만드는 데 능하지만, 모든 계산을 LLM의 머릿속에 맡길 이유는 없다."
     },
     "en": {
       "title": "Two things I learned tuning an MCP agent",
@@ -368,16 +363,16 @@
         {
           "title": "Case 1: A response took about twenty minutes",
           "paragraphs": [
-            "With a BigQuery-based data-access agent, I saw a repeated pattern: retrieve the catalog, query the data, and then return to the catalog. Gathering information through multiple round trips once took around twenty minutes for an answer.",
+            "While working on a BigQuery-based data-access agent, I spotted a loop: fetch the catalog, query the data, then fetch the catalog again. Once I waited around twenty minutes for a single answer.",
             "I changed the instructions to gather relevant catalog information together when practical and to execute fewer final data queries when enough context was available. The intention was not to force every question into a single query. In one case I limited lineage exploration to a depth of three and roughly thirty results.",
-            "Rather than have the model explore endlessly, I asked it to explain ambiguity and return decisions to the user when necessary. After the changes, I observed responses around two to three minutes. I did not isolate each change's contribution in a controlled experiment."
+            "Rather than letting the model explore endlessly, I returned ambiguous decisions to the user. Answers that had taken around twenty minutes came back in two or three."
           ]
         },
         {
           "title": "Case 2: Don't make the model do the arithmetic",
           "paragraphs": [
-            "When query results grew into the hundreds, I saw instances where the model combined values and summarized them incorrectly. I observed similar behavior with chart data. These record counts describe my own examples, not universal limits.",
-            "When moving to a stronger model was not an option, I tried having the model write executable code and ground its summary in an interpreter's result. The numerical handling appeared more accurate, but I did not quantify the improvement.",
+            "Once query results grew to hundreds of records, the model sometimes combined and summarized numbers incorrectly. I saw similar problems with chart data.",
+            "Since switching models was difficult, I handed the arithmetic to an interpreter. Having the model write executable code and explain the results gave me more confidence in the numbers.",
             "Code execution is not a guarantee of correctness. The code logic, input data, execution result, and final explanation must still agree."
           ]
         },
@@ -409,18 +404,17 @@
           [
             "Model combined and summarized numbers itself",
             "Execute calculations and explain their results",
-            "Seemed more accurate; not quantified"
+            "Inspect the result directly"
           ]
         ],
-        "caption": "Response times describe an individual observation. This was not a controlled experiment isolating each change, or a measured accuracy improvement."
+        "caption": "Fewer retrieval round trips; an execution tool for the arithmetic."
       },
       "diagram": {
         "heading": "A conceptual data-agent flow",
         "code": "flowchart TD\n A[Business question] --> B[Gather relevant catalog context]\n B --> C{Meaning clear?}\n C -- No --> D[Ask user for judgment]\n D --> B\n C -- Yes --> E[Query required data]\n E --> F[Execute calculation]\n F --> G[Validate result and explanation]\n G --> H[Grounded answer]",
-        "caption": "Illustrative workflow based on my experience; it is not a mandatory call sequence for every task."
+        "caption": "Find the relevant data, run the calculation, then explain the result."
       },
-      "quote": "An LLM is good at producing answers. That doesn't mean it should be asked to do every calculation in its head.",
-      "evidence": "Generalized for public reading from my November 3, 2026 experience notes. Twenty minutes versus two to three minutes are individual observed response times, not a controlled benchmark or a claim of commercial deployment."
+      "quote": "An LLM is good at producing answers. That doesn't mean it should be asked to do every calculation in its head."
     },
     "dateKind": "note"
   },
@@ -446,16 +440,16 @@
         {
           "title": "예시: 같은 구조, 다른 목적",
           "paragraphs": [
-            "가상의 이커머스 프로젝트를 생각해보자. 팀이 주문 알림뿐 아니라 이후 여러 소비자가 이벤트를 활용할 수 있도록 Kafka를 선택했다고 하자. 몇 년 뒤 신규 팀이 알림 기능만 보고 더 단순한 메시지 큐로 교체를 제안할 수 있다.",
+            "예를 들어 이커머스 프로젝트에서 팀이 주문 알림뿐 아니라 이후 여러 서비스가 이벤트를 활용할 수 있도록 Kafka를 선택했다고 하자. 몇 년 뒤 새 팀은 알림 기능만 보고 더 단순한 메시지 큐로 교체하려 할 수 있다.",
             "그 제안은 그 자체로 잘못된 것이 아니다. 원래의 장기 목적이 여전히 중요한지 확인할 기회가 있어야 한다. 예전의 배경을 잃었다면 선택을 다시 이해하는 데 비용을 쓰거나, 아직 필요한 요구사항을 놓칠 수도 있다.",
-            "이 사례는 특정 회사의 실제 사례가 아니라 예시다. ADR의 역할은 과거 결정을 언제나 지키게 만드는 것이 아니라, 배경을 이해한 상태에서 다시 결정할 수 있게 하는 것이다."
+            "ADR은 과거 결정을 고집하게 만드는 도구가 아니다. 원래 배경을 알고 다시 결정할 수 있게 해 준다."
           ]
         },
         {
           "title": "ADR에는 어떤 정보를 남길까",
           "paragraphs": [
             "나는 중요한 결정에 대한 ADR을 작성할 때 기술 선택 그 자체보다 판단의 근거를 읽고 싶다. 보안, 운영, 성능과 규모 등 요구사항, 고려했던 대안과 절충, 선택 이유를 적는다. 결정이 바뀌면 어떤 이유로 대체되었는지 연결한다.",
-            "AI가 코드 생성에 많은 도움을 줄수록 엔지니어의 역할은 어떤 방향으로 가야 하는지, 어떤 트레이드오프를 받아들일지 판단하는 일에 더 집중될 수 있다."
+            "AI가 코드 쓰는 일을 더 많이 맡아줄수록, 나는 어느 방향으로 갈지와 무엇을 포기할지를 결정하는 데 시간을 더 쓰게 될 것 같다. 그래서 결정을 남기는 일이 더 중요하게 느껴진다."
           ],
           "bullets": [
             "Context: 당시의 요구사항·제약·목표를 기록한다.",
@@ -483,15 +477,14 @@
             "목적이 유효하면 유지, 바뀌었으면 대체"
           ]
         ],
-        "caption": "가상 사례의 비교다. ADR이 과거 선택을 강제한다는 뜻이 아니라, 판단의 근거를 보존한다는 의미다."
+        "caption": "기술 이름만 남겼을 때와 선택 이유까지 남겼을 때, 다음 팀이 보고 판단할 수 있는 것이 달라진다."
       },
       "diagram": {
         "heading": "결정 이력을 다음 판단으로 연결하기",
         "code": "flowchart TD\n A[요구사항과 제약] --> B[대안 비교]\n B --> C[ADR 현재 결정]\n C --> D[구현]\n D --> E[변경 요구]\n E --> F{기존 제약이 유효한가?}\n F -- 예 --> G[현재 결정 유지]\n F -- 아니오 --> H[새 ADR로 대체]\n H --> C",
-        "caption": "변경 때 기존 결정을 확인하고, 이유가 바뀌면 새로운 기록으로 대체한다. 이 흐름은 판단을 대신하지 않는다."
+        "caption": "기존 제약이 유효한지 확인하고 달라졌으면 새 ADR로 남긴다."
       },
       "quote": "AI는 코드를 빠르게 만들어준다. 어떤 코드를 만들어야 하는지 결정하는 일은 여전히 중요하다.",
-      "evidence": "2026년 3월 7일 ADR 에세이와 2025년 7월 15일 아키텍처 기억상실증 노트를 바탕으로 정리했다. 이커머스 사례는 가상이다. 아키텍처 기억상실증 개념 참고: CNCF Korea ADR Guide.",
       "sourceLink": "https://www.cncf.co.kr/blog/adr-guide/"
     },
     "en": {
@@ -510,16 +503,16 @@
         {
           "title": "Example: The same architecture, a different purpose",
           "paragraphs": [
-            "Imagine a hypothetical e-commerce project. A team chooses Kafka for order notifications and for future consumers of its event stream. Several years later, a new team sees only the notification use case and proposes replacing it with a simpler message queue.",
+            "Suppose an e-commerce team chooses Kafka for order notifications and for future consumers of its event stream. Years later, a new team might see only the notification use case and propose a simpler message queue.",
             "There is nothing inherently wrong with that proposal. They should be able to check whether the original long-term purpose still matters. Without that context, they may spend time rediscovering an earlier decision or inadvertently lose a requirement that remains important.",
-            "This is an illustrative scenario, not a specific company's case. An ADR should not make past decisions immutable. It should make it possible to decide again with the original context in view."
+            "An ADR shouldn’t make past decisions immutable. It lets the next team decide again with the original context in view."
           ]
         },
         {
           "title": "What I want to find in an ADR",
           "paragraphs": [
             "When I review an architecture decision, I want to understand its reasoning, not just the chosen technology. Document requirements such as security, operations, performance and scale, the alternatives considered, the trade-offs and why the choice was made. When replacing a decision, link the new reason to the old record.",
-            "The more AI helps with code generation, the more engineering can focus on deciding where to go and which trade-offs are acceptable."
+            "As AI takes on more of the coding, I expect to spend more time deciding which direction to go and what to give up. That’s why recording the decisions feels more important to me."
           ],
           "bullets": [
             "Context: identify the requirements, constraints, and objectives at the time.",
@@ -547,15 +540,14 @@
             "Keep if it matters; supersede if context changed"
           ]
         ],
-        "caption": "This is a hypothetical comparison. An ADR preserves decision context rather than requiring everyone to keep the old choice."
+        "caption": "What the next team can decide changes when it knows the reason as well as the technology."
       },
       "diagram": {
         "heading": "Connect decision history to the next judgment",
         "code": "flowchart TD\n A[Requirements and constraints] --> B[Compare alternatives]\n B --> C[ADR current decision]\n C --> D[Implementation]\n D --> E[Change request]\n E --> F{Old constraints still valid?}\n F -- Yes --> G[Keep decision]\n F -- No --> H[Supersede with new ADR]\n H --> C",
-        "caption": "Consult the current decision during change and supersede it when the context changes. The process does not replace human judgment."
+        "caption": "Revisit the original constraints and record a new ADR when they change."
       },
       "quote": "AI produces code quickly. Deciding what code should be produced still matters.",
-      "evidence": "Adapted from my March 7, 2026 ADR essay and a July 15, 2025 architecture-amnesia note. The e-commerce scenario is hypothetical. Conceptual reference: CNCF Korea ADR Guide.",
       "sourceLink": "https://www.cncf.co.kr/blog/adr-guide/"
     },
     "dateKind": "note"
@@ -576,7 +568,7 @@
         {
           "title": "잘하는 사람이 문제를 가린다",
           "paragraphs": [
-            "어떤 숫자가 필요하면 누가 잘 아는지부터 찾는다. 여기저기서 데이터를 받아 엑셀을 만들고, 부족한 부분은 경험으로 메운다. 매주 하는 일이지만 매주 사람이 다시 한다.",
+            "사업 현장 가까이에서 일하다 보니 이런 일이 먼저 눈에 들어왔다. 숫자가 필요하면 누가 잘 아는지부터 찾고, 여기저기서 데이터를 받아 엑셀을 만든다. 매주 하던 일을 매주 다시 하는 셈이다.",
             "사람들이 일을 못해서가 아니다. 오히려 잘하는 사람들이 빈틈을 계속 메우고 있기 때문에 문제가 잘 보이지 않는다."
           ]
         },
@@ -603,7 +595,6 @@
         "연결을 시스템에 남긴다. 거북이는 새로운 문제와 판단에 집중할 수 있다."
       ],
       "quote": "나는 또 어떤 비효율을 발견할 수 있는가. 그리고 그 문제를 얼마나 가치 있게 해결할 수 있는가.",
-      "evidence": "2026년 8월 12일 에세이를 바탕으로 작성했다. 조직 내부 사례의 상세 대신 일반화된 반복 업무의 예시를 사용했다.",
       "comicNarration": [
         "매주 흩어진 숫자를 모아 엑셀을 만든다.",
         "다음 주도 같은 일을 부탁받는다.",
@@ -626,7 +617,7 @@
         {
           "title": "Good people can hide a problem",
           "paragraphs": [
-            "When a number is needed, people first look for someone who knows it. They collect data from different places, build a spreadsheet, and rely on experience to fill the gaps. It is a weekly task, yet a person has to do it all over again every week.",
+            "Working closer to the business, I started noticing a familiar pattern. When someone needs a number, they find the person who knows it, gather data from different places, and build a spreadsheet. A person has to do the same weekly work again and again.",
             "The problem is not that people are bad at their work. Often, it is precisely because capable people keep bridging those gaps that the underlying problem is difficult to see."
           ]
         },
@@ -653,7 +644,6 @@
         "The connection becomes part of the system. Turtle can focus on new problems and judgment."
       ],
       "quote": "What other inefficiency can I discover? And how much value can I create by solving it?",
-      "evidence": "Adapted from my August 12, 2026 essay. Internal organizational details have been replaced with a generalized example of repetitive work.",
       "comicNarration": [
         "Every week, Turtle gathers numbers for a spreadsheet.",
         "The next week, the same request comes back.",
@@ -685,8 +675,8 @@
         {
           "title": "할 일 목록에는 아직 할 일이 아닌 것도 있었다",
           "paragraphs": [
-            "아이디어, 불만, 개선 요청이 떠오르면 바로 할 일 목록에 넣기 쉽다. 막상 손을 대면 누구의 어떤 문제를 풀기로 했는지 애매해지는 경우도 있다. 생각이 곧 실행할 일은 아니다.",
-            "그래서 개인 업무를 정리할 때 생각의 해상도를 네 단계로 나눠 보았다. 새로운 방법론이라기보다는 숙련된 엔지니어가 하던 사고를 잊지 않고 남기는 방식을 정리한 것이다. 모든 생각을 정형화하자는 것도 아니다."
+            "개인 업무 목록에 아이디어와 불만, 개선 요청을 죄다 넣다 보면 할 일이 아닌 것들까지 섞인다. 막상 손을 대고 나서야 누구의 어떤 문제를 풀기로 했는지가 애매해질 때도 있다.",
+            "그래서 생각의 해상도를 네 단계로 나눠 봤다. 일을 잘하는 엔지니어들이 자연스럽게 하던 판단을 놓치지 않고 싶었다."
           ]
         },
         {
@@ -700,7 +690,7 @@
         {
           "title": "역할도 판단의 단계에 따라 다르게 본다",
           "paragraphs": [
-            "주니어가 Task를 수행하면서 더 큰 맥락을 배우고, 시니어가 Feature를 설계하고 Task로 분해하며 영향 관계를 보도록 했다. PM과 시니어는 문제에서 선택으로 넘어가는 지점에서 같이 판단한다. 이는 고정된 직급 규칙이 아니라 내가 생각한 책임 경계의 모델이다.",
+            "역할도 그렇게 나눠 볼 수 있겠더라. 주니어는 Task를 하면서 더 큰 맥락을 배우고, 시니어는 Feature를 설계하고 Task로 나누면서 영향을 살핀다. PM과 시니어는 문제를 풀 방법을 고를 때 같이 판단한다.",
             "개인 운영에서는 실제 실행 Task만 Kanban에 올린다. 문제의 수가 많다고 Doing에 올리는 일이 많아져서는 안 된다. 변경의 근거를 찾아갈 수 있게 하는 것이 완벽한 자동화보다 중요하다."
           ]
         },
@@ -708,12 +698,11 @@
           "title": "AI에게 맡기는 일과 사람이 할 일",
           "paragraphs": [
             "AI는 날것의 메모를 정리하고, 문제 후보와 Feature 초안을 만들고, Task 분해나 영향 후보를 제안한다. 승인과 우선순위, 지금 풀지 않기로 하는 결정은 여전히 사람의 몫이다. 코드는 현재의 사실이고 스펙은 의도라면, 서로 다른 부분을 알려주도록 하되 스펙을 자동 수정하지 않는다.",
-            "이후 코드 어시스턴트로 프로젝트를 관리하는 메모에서도 비슷한 방향을 잡았다. 초안 Feature에 의존성, 마감, 우선순위와 이유, 한 사람 기준 예상 시간을 남기는 구상이다. 이 단계별 계획은 완성된 운영 실험이 아니라 초안이다. 결국 목표는 할 일을 많이 만드는 것이 아니라 잘못된 일을 줄이는 것이다."
+            "이후 코드 어시스턴트로 프로젝트를 관리하는 구상에도 의존성, 마감, 우선순위와 이유, 예상 시간을 Feature에 남기도록 했다. 할 일을 많이 만들자는 것이 아니라 잘못된 일을 줄이자는 것이다."
           ]
         }
       ],
       "quote": "생각은 흘려보내지 말고, 문제는 함부로 풀지 말고, 선택한 것만 실행하자.",
-      "evidence": "2026년 1월 10일 개인 방법론 메모와 2026년 2월 6일 코드 어시스턴트 프로젝트 관리 초안을 합쳐 정리했다. 운영 방식의 제안이며 검증된 생산성 수치를 주장하지 않는다.",
       "info": {
         "heading": "같은 메모라도 지금 필요한 판단은 다르다",
         "columns": [
@@ -743,12 +732,12 @@
             "지금 손댈 것인가"
           ]
         ],
-        "caption": "각 단계의 역할이 다르므로, 모든 메모를 즉시 실행 카드로 만들지 않는다."
+        "caption": "모든 메모를 실행 카드로 만들지 않는다."
       },
       "diagram": {
         "heading": "관찰에서 실행까지 판단을 분리하기",
         "code": "flowchart TD\n A[Inbox: 날것의 생각] --> Q[Question]\n Q --> P{풀어야 할 Problem인가?}\n P -- 아니오 --> H[보류 또는 기록 유지]\n P -- 예 --> F{Feature를 선택할까?}\n F -- 아니오 --> H\n F -- 예 --> T[Task와 Done 기준]\n T --> K[Kanban 실행 및 검증]\n K -. 이유 추적 .-> F",
-        "caption": "AI는 초안과 연결 후보를 제안할 수 있다. 단계 승격과 중단은 사람이 결정한다."
+        "caption": "AI는 연결과 초안을 제안하고, 나는 다음 단계로 넘길지 결정한다."
       }
     },
     "en": {
@@ -760,8 +749,8 @@
         {
           "title": "Not everything on a to-do list is a task yet",
           "paragraphs": [
-            "An idea, complaint, or improvement request can go straight into a to-do list. Once we start, it may be unclear whose problem we chose to solve. A thought is not automatically work to execute.",
-            "I began separating my personal work into four levels of resolution. This is less a new methodology than an attempt to make the kind of thinking experienced engineers already do easier to preserve. Not every thought needs a structured record."
+            "When I put every idea, complaint, and improvement request into my task list, things that aren’t really tasks creep in. Sometimes I start working and only then realize I haven’t figured out whose problem I’m solving.",
+            "So I separated my thinking into four stages. I wanted to keep track of the judgments experienced engineers tend to make naturally."
           ]
         },
         {
@@ -775,7 +764,7 @@
         {
           "title": "Think about roles in terms of the judgment involved",
           "paragraphs": [
-            "A junior engineer can work on tasks and learn the larger context. A senior engineer designs a feature, breaks it down, and manages its impact. Product and engineering share the judgment of moving from problem to chosen feature. This is my proposed responsibility model, not a universal rule about job levels.",
+            "I started looking at roles the same way. A junior engineer can learn the broader context while doing tasks; a senior engineer designs a feature, breaks it down, and considers its impact. Product and engineering decide together how to solve the problem.",
             "In the personal workflow, only executable tasks go on the Kanban board. Having many problems doesn't mean they should all be in Doing. Keeping the chain of reasoning is more important than perfectly automating it."
           ]
         },
@@ -783,12 +772,11 @@
           "title": "What I delegate to AI and what I keep",
           "paragraphs": [
             "AI can organize rough notes, draft problem and feature candidates, decompose tasks, and suggest impact links. Approval, prioritization, and choosing not to solve something belong to people. If code is fact and a spec is intent, flag drift rather than automatically rewriting the spec.",
-            "A later project-management note for code assistants took a similar direction: capture dependencies, due date, priority and its reason, and a one-person time estimate in a feature request. That planning sequence was an early proposal, not a validated project process. The point is to reduce the wrong work, not generate a longer task list."
+            "In my next project-management idea for code assistants, I wanted each feature to carry dependencies, due date, priority and its reason, and a time estimate. The point is to reduce the wrong work, not generate a longer task list."
           ]
         }
       ],
       "quote": "Keep the thought. Don't solve a problem thoughtlessly. Execute what you have chosen.",
-      "evidence": "Adapted from my January 10, 2026 methodology note and February 6, 2026 code-assistant project-management draft. This is a proposed operating method, not a measured productivity result.",
       "info": {
         "heading": "The same note calls for different judgments",
         "columns": [
@@ -818,12 +806,12 @@
             "Work on it now?"
           ]
         ],
-        "caption": "These stages do different work. A note is not automatically an execution card."
+        "caption": "Not every note needs to become an execution card."
       },
       "diagram": {
         "heading": "Separate judgment from execution",
         "code": "flowchart TD\n A[Inbox raw thought] --> Q[Question]\n Q --> P{Problem worth solving?}\n P -- No --> H[Keep or defer]\n P -- Yes --> F{Choose a feature?}\n F -- No --> H\n F -- Yes --> T[Task and definition of done]\n T --> K[Kanban execution and verification]\n K -. trace rationale .-> F",
-        "caption": "AI may draft and propose links; a human decides whether to promote or stop work."
+        "caption": "AI suggests drafts and links; I decide what moves to the next stage."
       }
     }
   },
@@ -865,12 +853,11 @@
           "title": "우선 검증하고 싶은 작은 기능",
           "paragraphs": [
             "초기 구상은 세 가지 Skill과 공통 저장소를 연결하는 것이었다. 자연어로 기록하고 나중에 같은 기준으로 조회하는 흐름을 먼저 확인한다. 휴대전화 앱은 오프라인 입력과 로컬 미러를 선택적으로 맡는 구조로, 공개 연결부와 유일한 원본 저장소 역할을 분리하는 방안을 생각했다.",
-            "전체 대화 기록을 몰래 가져오거나 음성 평가가 자동으로 가능하다고 가정하지 않는다. 제공자의 실제 접근 범위와 동작은 별도로 검증해야 한다. 아직 제안서 단계라 구현 여부나 출시 일정은 확정하지 않았다."
+            "내가 원하는 건 필요한 기록을 가져올 수 있는 연결 방식이다. 전체 대화를 가져오기보다 서비스가 제공하는 접근 권한으로 필요한 데이터만 받는 게 출발점이다."
           ]
         }
       ],
       "quote": "Skill은 바뀔 수 있다. 내가 쌓은 기록이 같이 사라질 이유는 없다.",
-      "evidence": "2026년 9월 3일 Personal State Workspace 제품 구상에서 정리했다. 제안된 아키텍처와 정책이며, 특정 제품의 현재 기능이나 출시·운영 성과에 관한 주장이 아니다.",
       "info": {
         "heading": "세 종류의 기록에는 서로 다른 맥락이 필요하다",
         "columns": [
@@ -895,12 +882,12 @@
             "다른 Skill에서 필요한 기록을 찾을 수 있는가"
           ]
         ],
-        "caption": "원문 전체가 아니라 필요한 상태를 남기는 설계다. 비교·공유 범위는 사용자에게 명시한다."
+        "caption": "원문 전체보다 필요한 상태를 남기고, 비교와 공유 범위는 직접 정한다."
       },
       "diagram": {
         "heading": "워크플로우와 기록의 소유권 분리",
         "code": "flowchart TD\n A[대화 인터페이스] --> B[Skill: 판단과 절차]\n B --> C[MCP: 인증 및 도구]\n C --> D[사용자 Workspace]\n D --> E[학습 Stream]\n D --> F[운동 Stream]\n D --> G[아이디어 Stream]\n F --> H[선택적으로 공유]\n D -. 선택적 동기화 .-> I[로컬 미러]",
-        "caption": "제품 구상의 개념도. 실제 제공자 기능, 권한 검증 및 구현은 별도다."
+        "caption": "하나의 Workspace에 Skill별 기록을 연결하는 구조."
       }
     },
     "en": {
@@ -934,12 +921,11 @@
           "title": "Start by testing a few small functions",
           "paragraphs": [
             "The initial idea connected three skills to a common workspace. I would first verify that a person can record something through natural conversation and later retrieve it under the same rules. A phone companion could optionally handle offline capture or a local mirror, rather than being the sole source for every external request.",
-            "I would not assume the system can silently retrieve a user's entire conversation history or automatically assess audio. Provider capabilities and access boundaries need their own verification. This is still a proposal, not an implementation or launch commitment."
+            "What I want is a way to connect to the records I need. Start with the access a service actually provides and retrieve useful data, rather than importing entire conversations."
           ]
         }
       ],
       "quote": "A skill can change. That doesn't mean my accumulated records should disappear with it.",
-      "evidence": "Adapted from my September 3, 2026 Personal State Workspace product proposal. Architecture and policies are proposed, not claims of current provider functionality or deployment.",
       "info": {
         "heading": "Three record types need different context",
         "columns": [
@@ -964,12 +950,12 @@
             "Whether another skill can find the needed record"
           ]
         ],
-        "caption": "Preserve useful state rather than the whole conversation. Make comparison and sharing boundaries explicit."
+        "caption": "Keep useful state instead of entire conversations, and choose what can be compared and shared."
       },
       "diagram": {
         "heading": "Separate workflow from ownership of records",
         "code": "flowchart TD\n A[Conversation interface] --> B[Skill: judgment and procedure]\n B --> C[MCP: auth and tools]\n C --> D[User workspace]\n D --> E[Learning stream]\n D --> F[Fitness stream]\n D --> G[Idea stream]\n F --> H[Selective sharing]\n D -. optional sync .-> I[Local mirror]",
-        "caption": "A proposed architecture. Actual provider functionality, permission checks, and implementation require separate validation."
+        "caption": "Connect records from different skills to one workspace."
       }
     }
   },
@@ -1004,12 +990,11 @@
           "title": "정리, 동기화, 외부 연결의 경계를 나눈다",
           "paragraphs": [
             "규칙 패키지는 호스팅 없이 읽을 수 있고, 로컬 실행은 규칙과 대상 파일에 의존한다. 동기화와 호스팅은 원본 파일과 동기화 계약에 의존하며, 먼저 AI로 정리되어 있을 필요는 없다. 외부 AI 커넥터는 나중에 공통 규칙과 허가된 접근 인터페이스를 이용하는 선택적 연결부가 될 수 있다.",
-            "원본과 호스팅된 사본 사이의 충돌, 공유된 노트를 통해 비공개 링크나 첨부가 노출될 가능성, AI의 접근과 쓰기 권한 등은 아직 설계 질문이다. 보안을 포기하거나 특정 암호화 방식까지 정한 상태가 아니다. 처음부터 전부 만들기보다 각 단계의 가치와 위험을 따로 확인하려 한다."
+            "동기화가 생기면 원본과 사본이 충돌할 수 있고, 공유한 노트의 링크나 첨부에도 권한이 필요하다. 처음부터 다 만들지 말고 정리 규칙부터 써 본 뒤에 하나씩 붙여 나가고 싶다."
           ]
         }
       ],
       "quote": "내 노트는 로컬에 남기고, 정리하는 방식은 가져다 쓸 수 있게 하고 싶다.",
-      "evidence": "2026년 10월 23일 Obsidian 기반 세컨드 브레인 제품 구상 기록을 바탕으로 작성했다. 단계별 우선순위와 분리 제안이며 구현·출시 성과가 아니다.",
       "info": {
         "heading": "호스팅 전에 검증할 수 있는 기능부터",
         "columns": [
@@ -1034,12 +1019,12 @@
             "AI 정리 여부와 무관한 웹 탐색"
           ]
         ],
-        "caption": "각 요소는 의존성 제안이다. 외부 AI 커넥터는 초기 필수 조건으로 두지 않는다."
+        "caption": "규칙과 로컬 실행을 먼저 사용하고, 호스팅은 독립적으로 붙인다."
       },
       "diagram": {
         "heading": "규칙과 원본, 웹 사본의 분리",
         "code": "flowchart TD\n A[규칙 패키지] --> B[선택한 AI 실행]\n C[로컬 Markdown 원본] --> B\n B --> C\n C --> D[선택적 동기화]\n D --> E[웹 탐색 및 선택 공개]\n A -. 공통 규칙 .-> F[선택적 외부 AI 연결]\n F -. 권한 내 접근 .-> C",
-        "caption": "실행과 호스팅을 독립적으로 시작할 수 있게 하는 구상이다. 권한·충돌 해결은 별도 설계가 필요하다."
+        "caption": "규칙, 로컬 원본, 동기화가 독립적으로 맞물리는 구성."
       }
     },
     "en": {
@@ -1066,12 +1051,11 @@
           "title": "Separate organizing, synchronization, and external access",
           "paragraphs": [
             "The rule package should be readable without hosting. Local organization depends on rules and the target files. Synchronization and hosting depend on the original files and a synchronization contract, not on AI having already organized them. An external AI connector could later use common rules and permissioned interfaces as an optional integration.",
-            "Conflicts between local and hosted copies, private links or attachments exposed through a shared note, and AI read/write permissions are still design questions. I was not deciding to abandon security or committing to a specific encryption method. I would rather test each capability and its risks separately."
+            "Sync brings conflicts between copies, and shared notes need permissions for links and attachments. I want to use the organizing rules first, then add the other pieces one by one."
           ]
         }
       ],
       "quote": "Keep my notes locally. Make the way I organize them portable.",
-      "evidence": "Adapted from my October 23, 2026 second-brain product proposal. The sequence and dependency separation are design ideas, not implementation or release results.",
       "info": {
         "heading": "Validate functions that can stand without hosting first",
         "columns": [
@@ -1096,12 +1080,12 @@
             "Web browsing independently of AI organization"
           ]
         ],
-        "caption": "These are suggested boundaries. An external AI connector is not a prerequisite."
+        "caption": "Use the rules and local workflow first; add hosting independently."
       },
       "diagram": {
         "heading": "Separate rules, original files, and web copies",
         "code": "flowchart TD\n A[Rule package] --> B[Chosen AI runtime]\n C[Local Markdown source] --> B\n B --> C\n C --> D[Optional synchronization]\n D --> E[Web explorer and selective sharing]\n A -. common rules .-> F[Optional external AI connector]\n F -. permissioned access .-> C",
-        "caption": "Conceptual separation of execution and hosting. Permissions and conflicts need additional design."
+        "caption": "Rules, local source files, and sync work together independently."
       }
     }
   },
@@ -1121,7 +1105,7 @@
         {
           "title": "인프라는 교체 가능하게, 데이터는 복구 가능하게",
           "paragraphs": [
-            "서버, 컨테이너, 클러스터, 인덱스는 가능하면 교체할 수 있도록 만든다. 오래 보존하고 검증할 자산은 원천 데이터와 메타데이터다. 다시 계산할 수 있는 중간 결과를 캐시처럼 취급할 수 있다면 복구 설계도 명확해진다.",
+            "내가 데이터 인프라를 설계할 때 가장 먼저 구분하는 것은 무엇을 교체할 수 있고 무엇을 복구해야 하는가다. 서버, 컨테이너, 클러스터, 인덱스는 가능한 한 교체할 수 있게 만든다. 오래 가져갈 자산은 원천 데이터와 메타데이터다. 다시 계산할 수 있는 중간 결과는 캐시처럼 생각한다.",
             "그렇다고 인프라 가용성을 무시하자는 것은 아니다. 복구해야 할 데이터와 복구 시간, 서비스 중단 허용 범위가 무엇인지 먼저 판단해야 한다. 복제, 스냅샷, 백업을 실제로 복원할 수 있는지 확인하는 일이 출발점이다."
           ]
         },
@@ -1148,7 +1132,6 @@
         }
       ],
       "quote": "어떤 도구를 쓸지는 결국 누구의 어떤 데이터를 어떤 책임으로 제공하려는지 정하고 나서 판단할 일이다.",
-      "evidence": "2026년 2월 23일 Data Infrastructure Principles 메모의 여섯 원칙을 일반화했다. 특정 조직의 아키텍처나 내부 정책·수치를 공개하는 글이 아니며, 원칙은 상황에 맞춰 검증하고 적용해야 한다.",
       "info": {
         "heading": "질문이 바뀌면 도구 선택도 바뀐다",
         "columns": [
@@ -1178,12 +1161,12 @@
             "소비 패턴·지연·소유권"
           ]
         ],
-        "caption": "원칙은 결정을 단순화하는 기본값이다. 서비스의 실제 품질 요구와 예외는 별도로 살핀다."
+        "caption": "결정 전에 볼 질문과 기본 원칙을 연결했다."
       },
       "diagram": {
         "heading": "데이터가 만들어져 소비되기까지",
         "code": "flowchart TD\n A[원천 데이터 및 소유권] --> B[수집 및 변환]\n B --> C[버전이 있는 논리 스키마]\n C --> D[데이터 제공 계층]\n D --> E[허가된 소비자]\n F[Lineage · 품질 · freshness] -. 관측 .-> B\n F -. 관측 .-> D\n G[권한과 감사] -. 정책 .-> D\n H[백업 및 복구] -. 보호 .-> A",
-        "caption": "개념적인 데이터 흐름으로, 특정 인프라 제품이 아니라 계약과 운영 기준을 먼저 적용한다."
+        "caption": "원천부터 소비까지, 계약과 운영 기준을 적용하는 흐름."
       }
     },
     "en": {
@@ -1195,7 +1178,7 @@
         {
           "title": "Make infrastructure replaceable and data recoverable",
           "paragraphs": [
-            "Servers, containers, clusters and indexes should be replaceable where practical. The assets to preserve and verify over time are source data and metadata. If intermediate outputs can be recalculated and treated like caches, recovery design becomes clearer.",
+            "When designing data infrastructure, I first separate what can be replaced from what has to be recovered. Servers, containers, clusters, and indexes should be replaceable where practical. Source data and metadata are the lasting assets. I think of intermediate results that can be recomputed as caches.",
             "That doesn't mean ignoring infrastructure availability. We need to identify the data to recover, acceptable recovery time and service interruption. Verify that replicas, snapshots, and backups can actually be restored."
           ]
         },
@@ -1222,7 +1205,6 @@
         }
       ],
       "quote": "Choosing the tool follows the decision about whose data, for which people, under whose responsibility.",
-      "evidence": "Generalized from my February 23, 2026 Data Infrastructure Principles note. This is not an internal company architecture or policy; validate the principles against the specific service requirements.",
       "info": {
         "heading": "Changing the question changes the tool choice",
         "columns": [
@@ -1252,12 +1234,12 @@
             "Consumer pattern, latency and owner"
           ]
         ],
-        "caption": "Principles simplify defaults. Evaluate real service quality requirements and exceptions separately."
+        "caption": "Questions to ask before making the infrastructure choices."
       },
       "diagram": {
         "heading": "From data production to consumption",
         "code": "flowchart TD\n A[Source data and ownership] --> B[Ingest and transform]\n B --> C[Versioned logical schema]\n C --> D[Serving layer]\n D --> E[Authorized consumer]\n F[Lineage, quality, freshness] -. observe .-> B\n F -. observe .-> D\n G[Permissions and audit] -. govern .-> D\n H[Backup and recovery] -. protect .-> A",
-        "caption": "Conceptual data flow. Apply contracts and operating requirements before choosing an infrastructure product."
+        "caption": "Follow the data from source to consumer and apply contracts and operating requirements along the way."
       }
     }
   },
@@ -1284,19 +1266,18 @@
           "title": "먼저 그리고 짓는 것과 만들어 보고 배우는 것",
           "paragraphs": [
             "건축은 대체로 짓고 시험한 뒤 고치는 것보다 미리 세밀하게 설계하는 편이 싸다. 이미 지은 벽을 다시 세우는 일에는 재료와 인력, 시간이 따른다. 소프트웨어에는 작은 구현을 만들어 보고 버릴 수 있는 경우가 상대적으로 많다.",
-            "그래서 소프트웨어의 설계 비용이 낮다고 말하고 싶지는 않다. 구현과 실험, 수정의 비용이 상대적으로 낮아 먼저 만들어 보고 배울 수 있다는 쪽에 가깝다. 비용에는 돈만 아니라 시간과 노력도 포함된다."
+            "내가 재미있게 본 건 설계 비용보다 실험 비용의 차이다. 소프트웨어에서는 버려도 되는 작은 구현을 만들어 보고 수정하면서 배울 수 있는 일이 꽤 많다."
           ]
         },
         {
           "title": "그러나 모든 변경을 쉽게 되돌릴 수 있는 것은 아니다",
           "paragraphs": [
-            "예컨대 개인용 화면의 배치를 바꾸는 실험과 실제 고객 데이터의 스키마를 바꾸는 실험은 비용이 같지 않다. 후자는 영향을 받는 소비자와 운영 시간이 얽혀 있다. 이 예시는 실제 사건이 아니라 두 비용을 대비하기 위한 가정이다.",
-            "설계를 앞에서 얼마나 해야 하는지는, 내가 무엇을 아직 모르며 어떤 실험으로 배울 수 있는지와 그 변경을 되돌리는 비용에 달려 있다고 생각한다."
+            "개인 앱에서 화면 배치를 바꾸는 일과 이미 고객이 사용하는 데이터의 스키마를 바꾸는 일을 생각해 보자. 후자는 영향을 받는 소비자와 운영 시간까지 챙겨야 한다.",
+            "요즘 설계를 어느 정도 먼저 할지 고민할 때는 이걸 먼저 떠올린다. 무엇을 아직 모르고, 작은 실험으로 배울 수 있는지, 틀렸을 때 얼마나 쉽게 되돌릴 수 있는지."
           ]
         }
       ],
       "quote": "설계가 가벼운 것이 아니라, 어떤 소프트웨어에서는 실험이 상대적으로 가벼운 것이다.",
-      "evidence": "2026년 11월 10일 건축과 소프트웨어 설계 비용에 관한 짧은 자필 성찰을 바탕으로 했다. 추가 예시는 가상이며 비용의 정량 비교 결과가 아니다.",
       "comicNarration": [
         "거북이는 먼저 작은 모형을 그린다.",
         "벽을 세운 뒤 바꾸려니 일이 커진다.",
@@ -1315,7 +1296,7 @@
         "작게 만든 화면을 바꾸며 실험한다.",
         "실제 소비자가 연결된 데이터 변경은 먼저 비용을 따진다."
       ],
-      "comicIntro": "가상의 장면으로 실험 비용 차이를 비교한다."
+      "comicIntro": "그려 보고 바꾸는 일, 만들어 놓고 바꾸는 일."
     },
     "en": {
       "title": "Buildings and software have different experiment costs",
@@ -1333,19 +1314,18 @@
           "title": "Drawing first versus building to learn",
           "paragraphs": [
             "With a building, detailed planning usually costs less than constructing, testing, and then making major changes. Rebuilding a wall consumes material, labor, and time. In software, there are relatively more situations where I can build a small implementation, learn from it and discard it.",
-            "I wouldn't say the cost of designing software is inherently low. The cost of implementing, experimenting, and changing it is often relatively low, making it possible to learn by building. Cost includes time and effort as well as money."
+            "The interesting difference to me is the cost of experimenting, rather than drawing up a design. In software, I can often learn by building a small disposable implementation and changing it."
           ]
         },
         {
           "title": "Not every software change is cheap to undo",
           "paragraphs": [
-            "For example, trying a new layout in a personal app is different from experimenting on a live customer-data schema. The latter involves affected consumers and operational requirements. This is an illustrative comparison, not a specific incident.",
-            "How much to design upfront depends on what I don't know yet, what experiments can teach me, and what undoing the resulting changes would cost."
+            "Think of changing a layout in a personal app versus changing a schema that customers already use. The latter also means dealing with consumers and operating requirements.",
+            "When I think about how much to design upfront, I now start with what I don’t know, what a small experiment can teach me, and how easily I can undo it if I’m wrong."
           ]
         }
       ],
       "quote": "The design isn't necessarily cheap; for some software, experimentation is relatively cheap.",
-      "evidence": "Adapted from my brief November 10, 2026 reflection on construction and software design cost. The examples are hypothetical, not numerical cost comparisons.",
       "comicNarration": [
         "Turtle draws a small model first.",
         "Changing a built wall turns into a big job.",
@@ -1364,7 +1344,7 @@
         "Turtle changes a small screen as an experiment.",
         "A real data change needs its costs considered first."
       ],
-      "comicIntro": "An illustrative scene compares the costs of experimentation."
+      "comicIntro": "Changing a drawing versus changing something already built."
     },
     "comic": "cost"
   },
@@ -1384,7 +1364,7 @@
         {
           "title": "기술이 바뀌면 일이 어떻게 바뀔까",
           "paragraphs": [
-            "생성형 AI 덕에 코드, 테스트, 문서 작업의 일부를 훨씬 빠르게 처리하는 모습을 보면서 개발자의 다음 역할을 생각했다. 기술이 반복 업무를 줄이는 만큼 새로운 요구를 만들 수도 있다는 것이 내가 가진 가설이다. 그렇다고 실제 고용이 반드시 유지되거나 모두가 같은 영향을 받을 것이라고 단정할 근거는 없다.",
+            "생성형 AI가 코드와 테스트, 문서 작업의 일부를 훨씬 빠르게 처리하는 걸 보면서 개발자의 다음 역할을 생각했다. 반복하던 일이 줄어들면 그동안 비용 때문에 못 하던 일에서 새로운 수요가 생기지 않을까?",
             "건축에 BIM이나 3D 모델링 같은 도구가 생겼다고 설계 대상이 전부 단순해졌다고 보기는 어렵다. 소프트웨어에서도 구현 여력이 늘면 이전에는 비용 때문에 시도하지 못했던 설계를 시험할 수 있다. 복잡성을 관리할 역량은 여전히 필요하다."
           ]
         },
@@ -1392,7 +1372,7 @@
           "title": "설계의 원칙을 버리기보다 선택지를 다시 본다",
           "paragraphs": [
             "YAGNI나 처음부터 거대한 설계를 하지 말자는 원칙은 유지보수성을 생각할 때 여전히 가치가 있다. AI가 있으니 무작정 복잡한 구조를 만들자는 뜻은 아니다. 다만 복잡한 대안을 검증하는 비용이 달라졌다면 예전의 판단도 다시 볼 수 있다.",
-            "업무에서 이전이었다면 2주 이상 걸릴 것으로 봤던 복잡한 구현을 AI의 도움으로 3일 안에 근사한 결과까지 만들어 본 경험이 있다. 이것은 당시 내 예상과 관찰이지 같은 조건에서 통제된 생산성 실험을 한 것은 아니다. 더 어려운 설계가 자동으로 더 좋은 설계가 된다는 뜻도 아니다."
+            "예전 같으면 2주 이상 걸리겠다고 생각했던 복잡한 구현을 AI의 도움으로 3일 안에 근사한 결과까지 만들어 본 적이 있다. 재미있는 건 더 복잡한 설계를 할 수 있다는 것보다 전에 시도하기 어려웠던 대안을 시험해 볼 수 있게 된 것이다."
           ]
         },
         {
@@ -1404,7 +1384,6 @@
         }
       ],
       "quote": "욕심내서 멀리 뛰지도 말고, 현재 자리에 그대로 있지도 말자. 거북이처럼.",
-      "evidence": "2025년 6월 18일 생성형 AI와 커리어 피보팅에 관한 메모를 정리했다. 직업 수요에 대한 생각은 전망이며, 특정 성능이나 고용을 보장하지 않는다. 작업 기간은 당시 개인적인 예상 대비 관찰이다.",
       "comicNarration": [
         "새 AI 도구가 나오자 거북이는 고민한다.",
         "멀리 뛰는 것만이 답처럼 보인다.",
@@ -1423,7 +1402,7 @@
         "경력을 되돌아보고 가까운 길을 찾는다.",
         "다음 발판을 밟는다."
       ],
-      "comicIntro": "거북이의 커리어 이동은 글의 메시지를 상징한 장면이다."
+      "comicIntro": "거북이는 멀리 뛰기보다 다음 디딤돌을 찾는다."
     },
     "en": {
       "title": "Moving a little at a time in the age of AI",
@@ -1434,7 +1413,7 @@
         {
           "title": "How does work change when the technology changes?",
           "paragraphs": [
-            "Watching generative AI speed up parts of code, test, and documentation work got me thinking about the next role for engineers. My hypothesis is that reducing repetitive work can also create new demands. That isn't evidence that employment will stay stable or that everyone will face the same outcome.",
+            "Watching generative AI speed up code, test, and documentation work got me thinking about our next role as engineers. If repetitive work shrinks, could new demand come from work that previously cost too much to attempt?",
             "The development of technologies such as BIM and 3D modeling doesn't make every construction problem simple. In software, more implementation capacity may make it practical to test designs we avoided on cost grounds. Managing the resulting complexity still requires skill."
           ]
         },
@@ -1442,7 +1421,7 @@
           "title": "Revisit the available choices, not the need for good design",
           "paragraphs": [
             "Principles such as YAGNI and avoiding huge upfront design still matter for maintainability. AI is not a reason to make an arbitrarily complex system. But if the cost of testing a complex alternative changes, it is worth reconsidering an earlier judgment.",
-            "In one work experience, I reached an approximate result with AI in under three days on a complicated implementation I would previously have expected to take over two weeks. That compares my earlier estimate to an observation, not a controlled productivity benchmark under equivalent conditions. A more complicated design isn't automatically better."
+            "I once used AI to reach an approximate result in under three days on a complicated implementation I had expected would take more than two weeks. The interesting part was that I could try alternatives I previously would have avoided."
           ]
         },
         {
@@ -1454,7 +1433,6 @@
         }
       ],
       "quote": "Don't leap too far, but don't stay still. Move like a turtle.",
-      "evidence": "Adapted from my June 18, 2025 note on generative AI and career pivots. Job-demand views are hypotheses, not guarantees; the work-duration example compares a personal estimate with an observation.",
       "comicNarration": [
         "A new AI tool gets Turtle thinking.",
         "A huge leap starts to look like the only option.",
@@ -1473,7 +1451,7 @@
         "The accumulated experience points to a closer next step.",
         "Turtle takes that step."
       ],
-      "comicIntro": "The turtle's career journey is a visual metaphor for the essay."
+      "comicIntro": "Turtle looks for the next stepping stone instead of a giant leap."
     },
     "comic": "career"
   },
@@ -1514,12 +1492,11 @@
         {
           "title": "현타가 조금 가셨다",
           "paragraphs": [
-            "AI 평가가 객관적으로 내 실력을 입증한 것은 아니다. 그럼에도 내가 어떤 역할을 했는지 돌이켜 보는 데 도움이 됐다. 문제 범위, 중요한 요구사항, 실제 대안, 운영 조건, 전달, 마지막 선택. 설계 문서의 글자 수보다 이런 일에 시간을 더 쓰게 될지도 모르겠다."
+            "현타가 조금 가셨다. 문제의 범위를 잡고, 중요한 요구사항을 고르고, 현실적인 대안을 고민하고, 운영 조건을 따지고, 마지막 결정을 내린 건 나였다. AI도 잘하고 나도 꽤 하는 모양이다. 우리 팀워크가 나쁘지는 않네."
           ]
         }
       ],
       "quote": "AI도 잘하고 나도 꽤 하는 모양이다. 우리 팀워크가 나쁘지는 않네.",
-      "evidence": "2025년 6월 18일 AI와 설계를 하며 느낀 경험을 정리했다. 시나리오 수는 해당 설계 작업의 개략적인 기록이며 회사·시스템·운영 지표는 일반화 또는 생략했다. AI 피드백은 스스로 돌아보는 계기이지 객관적 인사 평가가 아니다.",
       "comicNarration": [
         "AI가 설계 후보를 빠르게 정리한다.",
         "거북이는 자신의 기여가 뭔지 고민한다.",
@@ -1538,7 +1515,7 @@
         "중요 조건과 비용을 비교하며 대안을 줄인다.",
         "AI의 도움을 받아 자신의 판단으로 결정한다."
       ],
-      "comicIntro": "설계 과정에서 느낀 질문을 작은 장면으로 옮겼다."
+      "comicIntro": "AI가 내놓은 설계안 앞에서 거북이는 고민에 빠진다."
     },
     "en": {
       "title": "I hit an existential speed bump while designing architecture with AI",
@@ -1570,12 +1547,11 @@
         {
           "title": "The existential feeling eased a little",
           "paragraphs": [
-            "The AI's feedback wasn't an objective proof of my capability. It did help me reflect on my role: setting scope, selecting important requirements, comparing realistic alternatives, bringing in operational constraints, communicating, and deciding. Those may be better uses of my time than maximizing the word count of a design document."
+            "I felt a little better. I had set the scope, picked the important requirements, weighed realistic alternatives and operational constraints, and made the final decision. Apparently both the AI and I did some good work. Our teamwork wasn’t bad."
           ]
         }
       ],
       "quote": "Apparently both the AI and I did some good work. Our teamwork wasn't bad.",
-      "evidence": "Adapted from my June 18, 2025 reflection on AI-assisted design. Scenario counts are rough observations from that work; company, system, and operational metrics are omitted or generalized. AI feedback was a personal prompt for reflection, not an objective performance assessment.",
       "comicNarration": [
         "AI quickly organizes the design alternatives.",
         "Turtle wonders what contribution was actually his.",
@@ -1594,7 +1570,7 @@
         "He narrows the options using key conditions and cost.",
         "Turtle uses the tool's help and makes a judgment."
       ],
-      "comicIntro": "A small comic version of my question during the design process."
+      "comicIntro": "Turtle has a moment of doubt in front of the AI-generated designs."
     },
     "comic": "design-role"
   },
@@ -1634,7 +1610,6 @@
         }
       ],
       "quote": "동작하는 코드를 만들었다고 운영할 준비까지 된 것은 아니다.",
-      "evidence": "2026년 11월 12일 팀 역량과 기술 선택에 관한 메모를 공개용으로 일반화했다. 실제 구성원·조직·특정 기술 선택의 상세는 생략했으며 이후 결과를 주장하지 않는다.",
       "comicNarration": [
         "AI가 서버 코드를 만들어 준다.",
         "하지만 한 마리만 이 기술이 익숙하다.",
@@ -1653,7 +1628,7 @@
         "운영과 복구 책임을 생각한다.",
         "팀이 이해할 선택과 판단 근거를 정한다."
       ],
-      "comicIntro": "기술을 고르는 장면을 회사와 무관한 예시로 그렸다."
+      "comicIntro": "코드를 만들 수 있는 것과 함께 운영할 수 있는 것."
     },
     "en": {
       "title": "Teams still need fundamentals, even with AI",
@@ -1684,7 +1659,6 @@
         }
       ],
       "quote": "Producing working code doesn't mean being ready to operate it.",
-      "evidence": "Generalized for public reading from my November 12, 2026 note on team capability and technology choices. Real people, organizations, and specific technology changes are omitted; this does not claim a subsequent outcome.",
       "comicNarration": [
         "AI produces the server code.",
         "Only one teammate knows the technology well.",
@@ -1703,7 +1677,7 @@
         "The team considers operation and recovery.",
         "They agree on a choice and preserve the reasoning."
       ],
-      "comicIntro": "An illustrative technology choice, not a depiction of specific colleagues."
+      "comicIntro": "Building the code versus operating it together."
     },
     "comic": "team"
   },
@@ -1743,7 +1717,6 @@
         }
       ],
       "quote": "지금 우리에게 필요한 일이 무엇이고, 그중 내가 어디까지 해볼 수 있을까.",
-      "evidence": "2026년 11월 6일 개인 에세이를 공개용으로 다듬었다. 개인적 경력 경험 외의 조직 세부 정보와 가족 관련 맥락은 생략했다. 앞으로의 역할 변화는 개인적인 기대이자 질문이다.",
       "comicNarration": [
         "거북이는 맡은 일 목록을 바라본다.",
         "목록 밖에도 필요한 일이 눈에 들어온다.",
@@ -1762,7 +1735,7 @@
         "혼자 정할 수 있는 범위를 생각한다.",
         "해볼 일을 작게 선택하고 필요한 책임자를 연결한다."
       ],
-      "comicIntro": "역할을 넓히는 태도를 표현한 가상의 일상이다."
+      "comicIntro": "할 수 있는 일이 늘었을 때, 거북이는 필요한 일부터 찾는다."
     },
     "en": {
       "title": "Do the needful",
@@ -1793,7 +1766,6 @@
         }
       ],
       "quote": "What work is necessary now, and how far can I help with it?",
-      "evidence": "Adapted from my November 6, 2026 personal essay. Organization-specific details and private family context are omitted. The future of roles is an expectation and question, not a prediction.",
       "comicNarration": [
         "Turtle looks at his assigned task list.",
         "He notices other work that needs attention.",
@@ -1812,7 +1784,7 @@
         "He considers what he can decide and what needs permission.",
         "He takes a small step and involves the decision maker."
       ],
-      "comicIntro": "An illustrative scene about expanding responsibility."
+      "comicIntro": "As Turtle becomes capable of more, he looks for the work that needs doing."
     },
     "comic": "needful"
   },
@@ -1832,7 +1804,7 @@
         {
           "title": "팀은 일을 잘하는데 업무가 줄어들지 않았다",
           "paragraphs": [
-            "시스템을 잘 알고 장애를 분석하고 해결책을 제시할 수 있는 엔지니어들이 모인 팀이었다. 그런데 여러 요청이 모호한 책임 경계로 들어오고, 반복되는 커뮤니케이션과 운영 업무가 끼어들면서 각자의 작업이 계속 깨졌다. 개인 역량이 부족하지 않은데도 팀 전체의 흐름이 매끄럽지 않았다.",
+            "내가 기술 리드로 일하던 팀에는 시스템을 잘 알고 장애를 분석하는 엔지니어들이 모여 있었다. 그런데 요청이 들어오는 경계가 모호했고, 서로 확인하는 일과 운영 업무가 수시로 끼어들었다. 다들 일을 잘하는데 중요한 일은 계속 밀렸다.",
             "기술 리드로 일하던 나도 마찬가지였다. 담당 모듈의 작업, 설계, 운영 지원, 스크럼 과정에서 필요한 일까지 한꺼번에 받다 보니 중요한 작업이 밀리기 쉬웠다. 인터럽트가 일상적인 상태를 오래 유지하면 사람이 지칠 수 있다고 느꼈다."
           ]
         },
@@ -1840,19 +1812,18 @@
           "title": "문제를 한 번에 해결하지는 못했다",
           "paragraphs": [
             "스크럼을 정비하고 업무 흐름을 바꾸어 보았고, 장애 대응을 분리하려는 절차를 도입했다. 그런데 반복되는 운영 요청이 여전히 있었다. 운영 책임이 명확하지 않거나 운영 담당자가 변경할 수 있는 경계가 너무 좁으면, 매번 개발자에게 요청이 돌아올 수 있다.",
-            "이를 줄이기 위해 적절한 변경은 정해진 GitOps 흐름을 따라 운영 담당자가 직접 처리할 수 있도록 만드는 구조도 설계했다. 어느 정도 좋아졌는지를 여기서 정량화하지는 않았다. 역할과 운영 권한을 바꾸는 만큼 문화가 자리 잡는 데는 시간이 걸린다고 느꼈다."
+            "이를 줄이기 위해 적절한 변경은 운영 담당자가 정해진 GitOps 흐름에 따라 직접 처리할 수 있도록 설계했다. 역할과 운영 권한을 바꾸는 만큼 문화가 자리 잡는 데도 시간이 필요했다."
           ]
         },
         {
           "title": "팀을 한 방향으로 보내면서 생각할 여유를 남기는 일",
           "paragraphs": [
             "Staff Engineer에게 필요하다고 생각하는 역할은 더 많은 어려운 문제를 혼자 푸는 것만은 아니다. 팀이 어떻게 일하는지 관찰하고, 반복해서 발생하는 문제와 불필요한 커뮤니케이션을 구조적으로 줄여 주는 일도 중요하다.",
-            "그렇다면 어떤 사람의 판단이 안건마다 필요하지 않게 기준과 책임 경계를 만드는 편이 좋다. 그렇다고 정해진 프로세스를 따르라고만 해서는 해결이 되지 않는다. 바뀐 흐름이 실제로 팀을 한 방향으로 움직이게 하고 사람의 인지 부하를 줄이는지 다시 봐야 한다."
+            "매 안건마다 같은 사람이 판단해야 하면 그 사람도 팀도 지친다. 내가 기대하는 흐름은 기준과 책임이 명확해서 팀이 한 방향으로 가면서도 각자 생각할 시간을 남길 수 있는 것이다."
           ]
         }
       ],
       "quote": "팀원이 더 잘 생각할 수 있는 시간을 남겨주면서, 팀이 한 방향으로 나아가게 하는 일.",
-      "evidence": "2025년 5월 13일 Engineer Level에 관한 개인 기록에서 정리했다. 실제 조직·역할·시스템 상세는 일반화했다. 운영 변경의 정량적인 효과나 배포 성공을 주장하지 않는다.",
       "comicNarration": [
         "각자 맡은 문제를 잘 해결하는 팀이다.",
         "그런데 요청이 끼어들어 하던 일이 계속 끊긴다.",
@@ -1871,7 +1842,7 @@
         "팀의 작업 흐름과 경계를 점검한다.",
         "가상의 새 흐름에서 운영 요청과 집중 업무를 나눈다."
       ],
-      "comicIntro": "숙련된 팀에서도 반복 인터럽트가 문제일 수 있다는 메시지의 예시."
+      "comicIntro": "거북이의 하루가 반복해서 끊긴다."
     },
     "en": {
       "title": "A Staff Engineer may need to reduce the team's cognitive load",
@@ -1882,7 +1853,7 @@
         {
           "title": "The team did good work, yet the work kept accumulating",
           "paragraphs": [
-            "The engineers knew their system, could analyze failures, and propose technical fixes. But requests arrived through unclear responsibility boundaries, repeated coordination was needed, and operational work interrupted other tasks. Individual technical capability was not the problem; the team's flow was still messy.",
+            "When I worked as a technical lead, the engineers knew the system and could analyze failures. But responsibility boundaries were unclear, coordination was repetitive, and operational requests kept interrupting them. Good engineers were still struggling to get their important work done.",
             "As a technical lead I was in the same position. Module work, design, operational support, and everything that needed attention during the sprint competed with one another. It was hard to protect important work. I felt that living on interrupts could wear people down."
           ]
         },
@@ -1890,19 +1861,18 @@
           "title": "There wasn't one change that solved it",
           "paragraphs": [
             "I adjusted the scrum workflow and introduced a way to separate incident response. Repeated operational requests remained. If ownership is unclear or the operational role has very few permitted changes, each request can return to the developers.",
-            "I also designed a GitOps approach so that appropriate operational changes could follow a defined path instead of needing a developer every time. I am not claiming a measured improvement here. Changing responsibilities and operating boundaries takes time to become part of a team's culture."
+            "I designed a GitOps approach so that appropriate operational changes could follow a defined path without a developer every time. Changing responsibilities and operating boundaries takes time to become part of a team’s culture."
           ]
         },
         {
           "title": "Leave room for people to think, and keep the team moving together",
           "paragraphs": [
             "What I expect from a Staff Engineer isn't just solving more difficult problems personally. Observing how work happens and systematically reducing repeated friction and unnecessary coordination is important too.",
-            "Build useful decision criteria and responsibility boundaries instead of making every decision pass through one person. Simply instructing people to follow a process won't fix everything. Check whether the changed workflow actually reduces cognitive load and helps the team move in the same direction."
+            "When every decision goes through the same person, both the person and the team wear out. I want clear responsibilities and decision criteria that let the team move together while making room to think."
           ]
         }
       ],
       "quote": "Make room for teammates to think, and help the team move in one direction.",
-      "evidence": "Adapted from my May 13, 2025 reflections on engineering levels. Actual organization, role details, and systems are generalized. No quantitative operational improvement or deployment is claimed.",
       "comicNarration": [
         "Each teammate is capable of solving hard problems.",
         "Incoming requests keep interrupting their work.",
@@ -1921,7 +1891,7 @@
         "He examines the work flow and responsibility boundary.",
         "An illustrative new path separates operating requests from focused work."
       ],
-      "comicIntro": "An example of recurring interruption even in a skilled team."
+      "comicIntro": "Turtle keeps getting interrupted throughout the day."
     },
     "comic": "staff"
   },
@@ -1941,7 +1911,7 @@
         {
           "title": "처음에는 단순한 성능 개선으로 보았다",
           "paragraphs": [
-            "데이터 모니터링 시스템을 운영하면서 일부 환경의 정보가 늦게 수집되는 문제를 발견했다. 원인을 살피고 수집기의 병목을 줄이는 작업이 진행되고 있었다. 처음에는 처리 능력을 높이고 수집 가능한 메타데이터 범위를 늘린 기술 개선으로 정리했다.",
+            "데이터 모니터링 시스템을 운영하면서 일부 환경의 정보가 늦게 수집되는 문제를 발견했다. 수집기의 병목을 줄이는 작업을 하고 있었고, 나는 처음에 처리 능력과 수집 범위를 늘리는 성능 개선으로 정리했다.",
             "리뷰를 하면서 이걸 모니터링 자체의 관점에서도 볼 수 있지 않느냐는 질문을 받았다. 그 말이 생각보다 오래 남았다."
           ]
         },
@@ -1956,12 +1926,11 @@
           "title": "어떤 문제가 중요한 문제인지 정의하는 일",
           "paragraphs": [
             "예전에 어떤 직급이 되고 싶다면 그 수준의 역할처럼 일하기 시작하라는 말을 들었다. Principal Engineer의 역할을 고민하면서 그 이야기가 더 구체적으로 다가왔다.",
-            "기술적인 문제 해결 능력은 당연히 필요하다. 하지만 그 문제를 조직이 알아야 하는 문제로 다시 정의하고, 다른 판단이 필요한 지점을 가리킬 수 있는 것도 높은 수준의 역할일 수 있다고 생각한다. 모든 이슈를 거창하게 보고하자는 뜻은 아니다. 왜 중요한지 알 수 있는 근거가 있어야 한다."
+            "기술 문제를 잘 푸는 것도 중요하지만, 내가 Principal Engineer라는 역할을 고민하면서 더 해보고 싶은 일은 따로 있다. 우리가 왜 그 문제를 풀어야 하는지 설명하고, 필요한 판단을 끌어내는 일이다."
           ]
         }
       ],
       "quote": "어떤 문제를 푸는가 못지않게, 어떤 문제가 중요한지 설명할 수 있는 것도 역할이다.",
-      "evidence": "2026년 3월 7일 Principal Engineer에 관한 경험 기록을 공개용으로 일반화했다. 실제 모니터링 대상, 데이터베이스, 시스템 및 조직을 식별할 수 있는 세부 내용은 생략했다.",
       "comicNarration": [
         "수집 속도가 느린 부분을 발견한다.",
         "처음에는 성능 개선 작업으로 정리했다.",
@@ -1980,7 +1949,7 @@
         "누락되는 정보의 범위를 생각한다.",
         "판단에 필요한 위험을 설명하는 기록을 만든다."
       ],
-      "comicIntro": "구체적인 회사나 시스템을 재현하지 않은 개념적 장면이다."
+      "comicIntro": "거북이는 속도가 느린 이유에서 한 걸음 더 나아가 본다."
     },
     "en": {
       "title": "From a performance fix to a problem the organization needs to see",
@@ -1991,7 +1960,7 @@
         {
           "title": "I first saw a straightforward performance improvement",
           "paragraphs": [
-            "In a data-monitoring system, information from some environments was being collected late. Work was underway to understand causes and reduce collector bottlenecks. I initially described it as improved throughput and a wider range of available metadata.",
+            "While operating a data-monitoring system, I noticed information from some environments was arriving late. We were working on collector bottlenecks, and I initially framed the work as improving throughput and widening metadata coverage.",
             "During a review, someone asked whether it could also be seen from the perspective of monitoring itself. That stayed with me."
           ]
         },
@@ -2006,12 +1975,11 @@
           "title": "Define which problem is worth solving",
           "paragraphs": [
             "Years ago someone told me to begin working at the level of the role I wanted to grow into. Thinking about Principal Engineer responsibilities made that advice feel more concrete.",
-            "Technical problem-solving capability is essential. But I suspect that being able to redefine what is an important organizational problem, and identify where a different decision is needed, can also be part of a higher-level role. That does not mean making every issue sound important; the significance should be grounded."
+            "Solving technical problems well matters. As I think about the Principal Engineer role, there’s another part I want to improve: explaining why a problem matters and getting the decision we need to solve it."
           ]
         }
       ],
       "quote": "Alongside solving a problem, being able to explain which problem matters is part of the role.",
-      "evidence": "Generalized from my March 7, 2026 Principal Engineer experience note. Monitoring targets, database, system, and identifiable organizational details are omitted.",
       "comicNarration": [
         "Turtle finds a slow data collection step.",
         "At first he records a performance improvement.",
@@ -2030,7 +1998,7 @@
         "He considers what information may not be visible.",
         "He writes down the broader decision-relevant risk."
       ],
-      "comicIntro": "A conceptual scene, not a depiction of a specific company or system."
+      "comicIntro": "Turtle looks beyond the slow operation."
     },
     "comic": "principal"
   },
@@ -2050,8 +2018,8 @@
         {
           "title": "보내야 할 범위보다 넓은 정보가 전달됐다",
           "paragraphs": [
-            "업무 중 전달 범위에 맞지 않는 정보가 문서에 포함된 사례를 발견했다. 실제 자료의 내용과 전달 대상은 이 글에서 생략한다. 당시 나는 내가 알고 있는 사실과 아직 판단할 수 없는 부분을 구분하려 했다. 정보가 의도한 범위보다 넓게 전달됐다는 사실과, 그 정보가 민감할 수 있다는 위험은 설명할 수 있었다.",
-            "그렇지만 내가 바로 공식적인 보안사고라고 판단할 필요는 없었다. 보낸 조직에 가능한 시정 조치를 요청하고, 그 문제의 분류를 맡은 조직에 확인할 수 있는 사실을 알렸다."
+            "업무 중 전달 범위에 맞지 않는 정보가 문서에 포함된 것을 발견했다. 내가 설명할 수 있는 것은 정보가 의도한 범위를 벗어났다는 사실과 그로 인해 생길 위험이었다. 공식적인 판단은 담당자의 일이었다.",
+            "그래서 보낸 쪽에 가능한 시정 조치를 요청하고, 문제 분류를 맡은 조직에는 내가 확인한 사실을 알렸다."
           ]
         },
         {
@@ -2070,7 +2038,6 @@
         }
       ],
       "quote": "평소 신뢰하던 상대가 같은 문제를 일으켜도 같은 조치를 요청했을까?",
-      "evidence": "2026년 11월 20일 위험과 판단 권한에 관한 메모(11월 29일 수정)를 일반화했다. 실제 문서·벤더·담당 조직·대상 및 민감한 정보는 제외했다. 개별 사례에 대한 법률·보안 판단 지침은 아니다.",
       "comicNarration": [
         "거북이는 문서에 전달 범위 밖의 정보가 있음을 본다.",
         "확인한 사실과 아직 정하지 못한 판단을 나눈다.",
@@ -2089,7 +2056,7 @@
         "권한 있는 담당자에게 확인을 요청한다.",
         "공정한 기준으로 필요한 후속 조치를 챙긴다."
       ],
-      "comicIntro": "자료와 조직을 특정하지 않은 가상의 그림이다."
+      "comicIntro": "문제를 발견한 거북이는 누가 판단할 일인지 먼저 생각한다."
     },
     "en": {
       "title": "How I handle a risk I see outside my decision authority",
@@ -2100,8 +2067,8 @@
         {
           "title": "Information went beyond its intended audience",
           "paragraphs": [
-            "During work I noticed a document containing information outside the intended distribution scope. The material and recipients are omitted here. I tried to distinguish what I knew from what I could not classify. I could explain that information had been sent beyond the intended scope and that the information could be sensitive.",
-            "I did not need to immediately declare it a formal security incident. I asked the sender for possible corrective action and informed the function responsible for classifying such issues of what could be established."
+            "During work I noticed a document containing information outside its intended distribution scope. What I could explain was that the information had gone beyond that scope and what risk this created. Formal classification belonged to the responsible function.",
+            "I asked the sending side to take the corrective action it could, and shared what I had found with the function responsible for classification."
           ]
         },
         {
@@ -2120,7 +2087,6 @@
         }
       ],
       "quote": "Would I request the same action if the person responsible were someone I trusted?",
-      "evidence": "Generalized from my November 20, 2026 note on risk and decision authority, revised November 29. Documents, vendor, recipients, organization, and sensitive details are omitted. This is not legal or security-classification guidance.",
       "comicNarration": [
         "Turtle sees information outside the intended document scope.",
         "He separates facts from unresolved judgments.",
@@ -2139,7 +2105,7 @@
         "The relevant decision maker receives the evidence.",
         "Turtle uses consistent criteria for corrective follow-up."
       ],
-      "comicIntro": "An illustrative comic that does not recreate the actual document or organization."
+      "comicIntro": "Turtle spots a problem and considers whose decision it is."
     },
     "comic": "risk"
   },
@@ -2159,15 +2125,15 @@
         {
           "title": "데이터가 없어서 못 하던 일과 데이터는 있는데 못 하는 일",
           "paragraphs": [
-            "데이터를 다루는 시스템이 발전하며 서로 다른 정보를 구조화하고 가져오는 비용은 낮아졌다. AI는 접근할 수 있는 정형·비정형 정보를 조합하고 후보 관계를 찾는 비용을 더 낮출 수 있다. 그러나 지금 가지고 있는 데이터로 설명되지 않는 중요한 경우도 여전히 있다.",
+            "데이터를 다루는 일을 오래 하면서 정보를 연결하는 비용이 계속 내려가는 모습을 봤다. 요즘 AI는 접근 가능한 정형·비정형 정보를 엮고 관계를 찾는 일까지 쉽게 해 준다. 그런데 일을 하다 보면 정작 중요한 판단에 쓰이는 맥락은 여전히 안 보인다.",
             "예를 들면 오래 일한 사람이 여러 제약을 동시에 보고 결정을 내릴 때 쓰는 경험이나, 특정 역할에만 허용된 정보다. 연결이 쉽다는 이유만으로 전체 조직이 그 판단에 필요한 정보에 접근하거나 그 판단을 잘할 수 있는 것은 아니다."
           ]
         },
         {
           "title": "관행은 규칙이고, 경험은 판례다",
           "paragraphs": [
-            "관행은 일정하게 반복되는 상황에서 어떤 행동을 하는지에 관한 규칙에 가깝다. AI 덕분에 정리 비용이 낮아져 이전에는 일일이 만들 실익이 적던 규칙까지 정보화해 볼 수 있겠다. 반면 경험은 서로 다른 기준이 충돌할 때 무엇을 판단했는지의 기록, 판례에 더 가깝다고 생각한다. 실제 법률의 정의라기보다 업무 판단을 설명하기 위한 비유다.",
-            "예컨대 워크숍에 점심이 정오까지 30개 필요하지만 주방은 한 번에 15개만 준비할 수 있는 가상의 상황을 생각해 보자. 정해진 납기와 주방의 제약이 충돌하면 단순히 승낙과 거절 중 고르는 것만이 답은 아니다. 첫 15개를 정오에, 나머지를 30분 뒤에 내놓는 선택을 검토하고 요청자와 합의할 수 있다. 이후 비슷한 상황이 생기면 당시 누구와 어떤 기준으로 결정했는지까지 아는 것이 유용하다."
+            "관행은 반복되는 상황에서 어떻게 행동하는지에 관한 규칙에 가깝다. AI로 정리 비용이 내려가면 예전에는 굳이 만들지 않았을 규칙도 기록해 볼 만하다. 경험은 서로 다른 기준이 부딪힐 때 어떤 선택을 했는지의 기록, 판례에 더 가깝다고 느꼈다.",
+            "예를 들어 워크숍에 점심이 정오까지 30개 필요하고 주방에서는 한 번에 15개를 준비할 수 있다고 해 보자. 납기와 주방 제약이 충돌한다. 승낙과 거절 말고 첫 15개를 정오에, 나머지를 30분 뒤에 내놓는 안도 요청자와 상의할 수 있다. 다음에 비슷한 일이 생기면 당시 누구와 어떤 기준으로 결정했는지가 좋은 출발점이 된다."
           ]
         },
         {
@@ -2181,12 +2147,11 @@
           "title": "AX라는 이름만 바뀐다고 쉽게 되는 것은 아니다",
           "paragraphs": [
             "기존의 DX로도 규칙의 상당 부분을 정보화할 수 있었을 것이다. AI로 정리 비용이 낮아지면서 지금 해볼 만해진 일도 있을 것이다. 중요한 것은 더 많은 데이터를 모았다는 사실보다 어떤 상황의 판단에 쓸 수 있는 근거가 남았는지다.",
-            "OpenAI나 Anthropic 같은 AI 도구가 앞으로 이런 판단 맥락을 얻고 활용하기 쉽게 어떤 방법을 내놓을지 궁금하다. 개인 프로젝트 LLM Wiki를 다듬는 데에도 이 관점이 있다. 아직 모든 판단을 정보화하거나 AI에게 넘길 수 있다고 보지는 않는다."
+            "OpenAI나 Anthropic 같은 회사가 이렇게 사람의 판단 맥락을 남기고 활용할 방법을 어떻게 만들어 갈지 궁금하다. 내가 LLM Wiki를 만지작거리는 이유 중 하나도 바로 이거다."
           ]
         }
       ],
       "quote": "관행은 규칙이고, 경험은 판례다.",
-      "evidence": "2026년 12월 18일 AX와 AI Native 관련 대화에서 정리한 관점을 바탕으로 작성했다(기록일). 점심 주문은 가상의 예시다. 회사 또는 제공자의 비공개 계획이나 제품 기능을 주장하지 않는다.",
       "comicNarration": [
         "워크숍은 정오까지 점심 30개가 필요하다.",
         "주방은 한 번에 15개만 준비할 수 있다.",
@@ -2205,7 +2170,7 @@
         "나누어 제공하는 다른 방법을 함께 검토한다.",
         "판단의 근거를 기록으로 남긴다."
       ],
-      "comicIntro": "정오 납기와 주방 제약이 충돌한 가상의 업무 예시."
+      "comicIntro": "서른 개의 점심과 한 번에 열다섯 개만 준비할 수 있는 주방."
     },
     "en": {
       "title": "Practices are rules. Experience is case law.",
@@ -2216,15 +2181,15 @@
         {
           "title": "Work we can't do without data, and work we can't do with the data we have",
           "paragraphs": [
-            "As systems for data developed, the cost of structuring and retrieving disparate information fell. AI can further reduce the cost of combining accessible structured and unstructured information or suggesting possible relationships. Yet important situations are still not explained by the data we already have.",
+            "Over the years working with data, I’ve watched the cost of connecting information fall. AI makes it easier to bring accessible structured and unstructured information together and find possible relationships. Yet the context behind important work decisions can still be hard to see.",
             "Consider the experience used by someone who has worked in an organization for years while resolving conflicting constraints, or information only available to specific roles. Easier connection doesn't automatically give everyone access to the right context or the ability to make that judgment."
           ]
         },
         {
           "title": "Practices are rules; experience is case law",
           "paragraphs": [
-            "Established practice resembles a rule for recurring circumstances. Lower AI-assisted organization costs may make it worthwhile to encode conventions that were previously too expensive to document. Experience is closer to a case: a record of what someone judged when different constraints came into conflict. This is an analogy for work, not a legal definition.",
-            "Imagine a fictional workshop needing thirty lunches by noon, while the kitchen can prepare only fifteen at once. A delivery deadline and production capacity conflict. Instead of simply accepting or refusing, the organizer could consider the first fifteen at noon and the next fifteen thirty minutes later, then get the requester's agreement. In a similar future situation, it helps to know who decided and what made the choice reasonable."
+            "Established practice resembles a rule for recurring situations. With AI lowering the cost of organizing information, it may be worth recording rules we would not have bothered to write before. Experience seems closer to case law: what someone chose when competing constraints collided.",
+            "Suppose a workshop needs thirty lunches by noon, but the kitchen can prepare only fifteen at once. The deadline conflicts with the kitchen’s capacity. Rather than simply accepting or refusing, the organizer can discuss serving the first fifteen at noon and the rest thirty minutes later. The next time a similar situation arises, knowing who decided and why makes a useful starting point."
           ]
         },
         {
@@ -2238,12 +2203,11 @@
           "title": "Calling something AX doesn't make it easy",
           "paragraphs": [
             "Earlier digital transformation could have encoded many of these rules. As AI makes organizing them cheaper, some previously impractical efforts may be worth revisiting. The important question isn't how much more data we collect, but whether the record contains the reasoning needed in the situation.",
-            "I am curious what approaches AI tools from companies such as OpenAI or Anthropic may develop to capture and use such context. This also influences my personal LLM Wiki project. I don't assume that all judgment can be encoded or handed over to AI."
+            "I’m curious how companies such as OpenAI and Anthropic will help us capture and reuse the context behind people’s decisions. It’s one of the reasons I keep tinkering with LLM Wiki."
           ]
         }
       ],
       "quote": "Practices are rules. Experience is case law.",
-      "evidence": "Based on my December 18, 2026 conversation about AX and AI Native (record date). The lunch-order scenario is fictional. No confidential company plans or unverified provider capabilities are asserted.",
       "comicNarration": [
         "A workshop needs 30 lunches by noon.",
         "The kitchen can make only 15 at a time.",
@@ -2262,7 +2226,7 @@
         "They discuss a third option with the requester.",
         "They preserve the decision's reasoning."
       ],
-      "comicIntro": "A fictional work situation in which a deadline and production capacity conflict."
+      "comicIntro": "Thirty lunches, and a kitchen that can prepare fifteen at a time."
     },
     "comic": "case-law"
   }

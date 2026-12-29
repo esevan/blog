@@ -57,7 +57,7 @@ for i,h in enumerate(headers):
     out.append(text(108+i*219,905,h,16,MUTED,700))
 rows=[
     [["카탈로그·쿼리","반복 왕복 조회"],["관련 맥락을 모아","조회, 범위 제한"],["약 20분 → 2~3분"]],
-    [["모델이 수치를 직접","조합·요약"],["계산 도구에 위임","실행 결과로 설명"],["정확해지는 느낌","향상률 미측정"]]
+    [["모델이 수치를 직접","조합·요약"],["계산 도구에 위임","실행 결과로 설명"],["계산 결과를","직접 확인"]]
 ]
 for rix,row in enumerate(rows):
     y=918+rix*76
@@ -66,7 +66,7 @@ for rix,row in enumerate(rows):
         out.append(rect(x,y,201,64,bg,LINE,6))
         out.append(multi(x+12,y+24,cell,18,INK,700 if i==2 else 550,23))
         if i<2:out.append(arrow(x+202,y+32,x+217,y+32))
-out.append(text(97,1090,"개별 관찰치. 통제 실험이나 정확도 측정 결과는 아님.",16,MUTED,500))
+out.append(text(97,1090,"조회 왕복을 줄이고 숫자는 계산 도구에 맡겼다.",16,MUTED,500))
 out.append(mono(97,1118,"MERMAID 핵심 흐름 · 개념도 일부",14))
 nodes=["관련 카탈로그","필요한 조회","계산 실행","근거 있는 답"]
 for i,n in enumerate(nodes):

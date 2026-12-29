@@ -34,7 +34,7 @@ AI's generic view of engineering.
 The second pair is a voice example, not a template for every article. Reuse the
 author's actual experience; vary the structure naturally.
 
-## Evidence and review
+## Get the facts right without writing a paper
 
 For each article, retain a local source note or clear attribution without publishing
 raw private source content. The writer should be able to point to the source for
@@ -48,6 +48,8 @@ each consequential factual claim.
 | Proposed design | Label it as a proposal, not an implemented or proven system. |
 | Hypothetical case | Make it unmistakably illustrative. |
 | Unknown | Omit it or describe the open question in the author's own words; do not infer a result. |
+
+Do not put nervous disclaimers, “scope of the record” boxes, methodology caveats, or source-editing commentary into a post. This is a developer’s journal, not a research paper. Write observations in the first person, a proposal as what I want to build, and an example as an ordinary hypothetical (“suppose…”). If a claim cannot be made accurately and naturally, cut it. Keep technical trade-offs in the story, not a legalistic apology. Read the entire article aloud: cut any paragraph that interrupts the flow to explain what was omitted, generalized, or not measured.
 
 A good review asks whether the author actually said or observed the claim, whether
 the decision/context were preserved, whether the text sounds like the author, whether
