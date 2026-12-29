@@ -2255,7 +2255,7 @@
           "paragraphs": [
             "각 기능의 입출력 계약을 정의하고 프롬프트와 AI의 판단 방식은 선언형 에이전트로 빼냈다. 여러 에이전트가 필요하면 depends_on으로 의존 관계를 정의한 Workflow를 쓰고 agents.conf에서 프로파일을 고르게 했다.",
             "스키마, 출처, 권한, 결과 저장처럼 앱이 지켜야 할 것은 그대로 뒀다. 이제 더 단순한 Agent 하나로 바꿔 보거나 필요할 때만 여러 개를 묶을 수 있다. 그때마다 기능의 네이티브 호출 코드를 바꿀 필요는 없어졌다.",
-            "실제 기능에 들어가는 입력은 평가셋으로 고정했다. 같은 계약으로 결과를 확인하고, 별도 모델로 내용의 품질을 채점하며, 시작부터 실제 작업 종료까지 시간을 잰다. AI가 결과표를 읽고 느린 기능이나 놓친 요구사항을 찾으면 어떤 Workflow를 바꿔 볼지 정하고 실행한다.",
+            "실제 기능에 들어가는 입력은 평가셋으로 고정했다. AI가 결과표를 읽고 느린 기능이나 놓친 요구사항을 찾으면 어떤 Workflow를 바꿔 볼지 정하고 다시 실행한다.",
             "이제 실험마다 어떻게 할지 사람에게 물어보지 않아도 된다. 실패 원인 확인 → 설정 변경 → 같은 평가 실행 → 결과 읽기 → 다음 선택. 이 루프를 AI에게 맡길 수 있게 된 것이다. 실험할 때는 워크트리도 분리하고 기존 Default는 그대로 뒀다."
           ],
           "codeExample": {
@@ -2284,28 +2284,25 @@
         {
           "title": "외부 모델의 채점과 실제 실행 시간을 분리했다",
           "paragraphs": [
-            "실행할 때는 평가 기준이나 모범답안을 AI에게 미리 알려주지 않았다. 실제 앱이 모델로 보낸 메시지와 응답 형식, 최종 저장되거나 화면에 나타난 결과를 캡처했다. 외부 대형 모델 Astra 6.3이 그 결과를 평가셋의 체크 항목으로 채점했다. 모델명, 프로파일, 이전 점수, 속도는 채점에 대한 힌트가 되지 않도록 가렸다. 실제 모델 입력에 전달되지 않은 근거는 모델에게 있었다고 가정하지 않고, 앱의 입력 구성 문제와 답안 품질을 나눠 봤다.",
+            "실행할 때는 평가 기준이나 모범답안을 AI에게 미리 알려주지 않았다. 실제 앱이 모델로 보낸 메시지와 응답 형식, 최종 저장되거나 화면에 나타난 결과를 캡처했다. 외부 대형 모델 Astra 6.3을 실행 과정과 분리된 독립적인 채점 단계에서 호출해, 그 결과를 평가셋의 체크 항목으로 채점하게 했다. 모델명, 프로파일, 이전 점수, 속도는 채점에 대한 힌트가 되지 않도록 가렸다. 실제 모델 입력에 전달되지 않은 근거는 모델에게 있었다고 가정하지 않고, 앱의 입력 구성 문제와 답안 품질을 나눠 봤다.",
             "스키마 검증과 실제 앱 동작은 채점 모델에 맡기지 않았다. 모델이 유효한 응답을 반환했는지, 앱에 필요한 결과가 생성됐는지, 필수 조건을 통과했는지를 따로 확인한다. 실패·timeout·필수 조건 위반은 기능의 최종 점수를 0으로 처리하고, 결과 자체가 없으면 원점수는 비워 둔다. 이렇게 해야 답이 나오지 않거나 잘못된 동작이 빠른 성공으로 보이지 않는다.",
             "속도를 측정할 때도 Agent API 호출 하나만 재면 의미가 없었다. 실제 네이티브 기능의 진입점을 실행하기 직전에 타이머를 시작하고, 화면에서 결과를 받거나 저장이 끝나는 등 그 기능의 정해진 완료 지점에서 멈춘다. 필요한 내부 DAG 단계, 재시도, fallback, 조립과 저장 시간까지 들어가고, 평가용 데이터 준비와 외부 채점 모델 실행 시간은 빼고 잰다. 별도로 끝나는 백그라운드 작업은 호출 로그에 구분했다.",
             "호출별 HTTP 상태, 제공자가 알려준 토큰, 호출 시간과 동시 실행 여부도 따로 남겼다. 큰 값이 생기면 요청이 너무 많았는지, 실제 모델이 오랫동안 답을 만들었는지, 앱 안에서 다른 작업을 기다렸는지 확인할 수 있다. timeout은 timeout으로 남기고 뒤늦게 도착한 응답을 성공으로 바꾸지 않았다.",
-            "이렇게 품질과 시간을 분리해 두면 AI가 개선 활동을 반복할 수 있다. 같은 입력·모델·코드·실행 정책을 고정한 상태에서 Workflow만 선택해 비교하는 것이 기본이다. 어떤 변경이 결과에 영향을 줬는지 확인하기 위해 각 실행의 버전과 프로파일도 기록했다."
+            "같은 입력·모델·코드·실행 정책을 고정하고 Workflow만 바꾸어 재실행하는 것이 기본이다. 실행 버전과 프로파일도 기록한다."
           ]
         },
         {
           "title": "어젯밤 루프가 남긴 결과",
           "paragraphs": [
-            "13개 기능에 복잡한 실제 호출 형태의 평가 입력을 두 가지씩 마련했다. 이전 Default와 마지막 최적화 프로파일 모두 Astra 6.3의 같은 평가 기준으로 채점했다. 100점 만점이고, 필수 조건 위반이나 기능 실행 실패는 0점이다.",
-            "V1 평균은 83.54점·20.93초에서 98.23점·14.49초, V2는 87.62점·26.69초에서 97.85점·14.57초였다. 최적화 26개는 모두 앱 동작, 필수 품질 조건, 출력 스키마를 통과했고, 합쳐서 평균 98.04점·14.53초였다. 10초 이내는 11개.",
-            "이전 Default는 당시 코드와 직렬 호출로, 마지막 최적화는 수정된 코드와 최대 두 개 동시 요청을 허용한 환경에서 실행했다. 같은 최신 코드의 Default 재실행은 모델 서비스 오류로 14개만 온전한 응답을 얻었다. 아래 두 표는 두 시점의 실제 평가 결과다.",
-            "업무 이력 정제는 이전 평가에서 입력 검사가 막혀 모델을 호출하지도 않았다. 0.14초를 빠른 응답이라고 볼 수는 없다. V1 보고서도 응답은 나왔지만 필수 조건을 위반해 0점이었다.",
-            "평균 10초라는 목표는 못 달성했다. 긴 지식 문서와 참조 기반 다듬기가 특히 느렸다. 로컬 Gemma4 추가 실험도 세 건 모두 실패했다. 입력 중복을 줄이거나 독립 작업을 병렬화하는 후보는 앱 내부 테스트까지 통과했고, 모델 평가가 남아 있다."
+            "V1 평균은 83.54점·20.93초에서 98.23점·14.49초, V2는 87.62점·26.69초에서 97.85점·14.57초였다. 최적화 26개가 모두 앱 동작, 필수 품질 조건, 출력 스키마를 통과했다. 평균 98.04점·14.53초, 10초 이내는 11개.",
+            "평가 실행 설정은 Default 직렬 호출, Optimized 최대 동시 요청 2개였다.",
+            "목표였던 평균 10초에는 아직 못 갔다. 긴 지식 문서와 참조 기반 다듬기가 특히 느리다. 이제 결과표에서 느린 기능을 찾아 다음 루프를 돌리면 된다."
           ]
         },
         {
           "title": "다음 실험도 같은 루프에서",
           "paragraphs": [
-            "이번에 가장 마음에 든 건 점수가 올라간 것만이 아니다. AI에게 다시 사용법을 설명하면서 하나씩 지시하는 대신, AI가 읽고 판단할 수 있는 결과표와 바꿀 수 있는 설정이 생겼다. 다음번에도 같은 루프에서 실험을 이어갈 수 있다.",
-            "좋은 테스트가 개발자에게 주는 피드백을 이제 AI도 사용할 수 있다. AI에게 일을 잘 시키는 것 못지않게, AI 스스로 결과를 확인하고 다음 실험을 할 수 있게 만드는 설계가 중요하다는 생각이 들었다."
+            "이번에 가장 마음에 든 건 점수가 올라간 것만이 아니다. AI가 읽고 판단할 수 있는 결과표와 바꿀 수 있는 설정이 생겼다. 밤새 잘 안 되던 일이 있어도 사람이 사용법부터 다시 설명해 줄 필요 없이, 같은 루프에서 다음 실험을 이어갈 수 있다."
           ]
         }
       ],
@@ -2314,14 +2311,14 @@
         "code": "flowchart TD\n A[고정 평가 입력] --> B[선택된 Agent/Workflow]\n B --> C[실제 앱 기능 실행]\n C --> D[계약 검사 · 품질 점수 · 완료 시간]\n D --> E[AI가 결과와 실패 원인 확인]\n E --> F{다음 시도}\n F -- 개선 시도 --> G[선언형 설정 수정]\n G --> B\n F -- 통과/보류 --> H[후보 유지 또는 되돌림]",
         "caption": "앱의 계약을 고정하고 AI가 설정을 수정해 같은 입력으로 다시 실행한다."
       },
-      "quote": "AI에게 일을 잘 시키는 것 못지않게, AI 스스로 결과를 확인하고 다음 실험을 할 수 있게 만드는 설계가 중요하다는 생각이 들었다.",
+      "quote": "좋은 테스트가 개발자에게 주는 피드백을 이제 AI도 사용할 수 있다.",
       "benchmarkTables": [
         {
           "heading": "평가셋 V1 · 품질 점수와 완료 시간",
           "columns": [
             "기능",
-            "기존 Default",
-            "최적화"
+            "Default (6a5c598)",
+            "Optimized (0325c26)"
           ],
           "rows": [
             [
@@ -2401,8 +2398,8 @@
           "heading": "평가셋 V2 · 품질 점수와 완료 시간",
           "columns": [
             "기능",
-            "기존 Default",
-            "최적화"
+            "Default (6a5c598)",
+            "Optimized (0325c26)"
           ],
           "rows": [
             [
@@ -2582,7 +2579,7 @@
           "paragraphs": [
             "I defined each feature’s input and output contract, and moved prompts and AI judgment into declarative agents. When several agents are needed, I can define their dependencies with depends_on in a workflow and select a profile in agents.conf.",
             "The application still enforces schemas, source references, permissions and persistence. I can replace a workflow with a simpler agent or group agents only where needed, without rewriting the native feature call each time.",
-            "I froze real feature inputs in evaluation fixtures. The same contract checks results, a separate model scores their substance, and I measure time from start through actual completion. AI can read the matrix, find a slow feature or missed requirement, decide which workflow to change, and run it again.",
+            "I froze the actual feature inputs in evaluation fixtures. AI can read the matrix, find a slow feature or missed requirement, decide which workflow to change, and run it again.",
             "I no longer have to prescribe every experiment. Find the failure, change the configuration, rerun the same evaluation, read the result, choose the next attempt. AI can own that loop. I used a separate worktree and kept the existing Default profile in place."
           ],
           "codeExample": {
@@ -2611,28 +2608,25 @@
         {
           "title": "Separate external judging from actual task latency",
           "paragraphs": [
-            "I did not give the application model the reference answers or scoring checklist. I captured the actual model messages and response format, plus the final saved or visible result. An external large model, Astra 6.3, scored that result against the evaluation checks. Candidate model names, profiles, earlier scores and timing were hidden from the judge. Where source context had not actually reached the model, I separated that input-assembly failure from the content quality of the answer.",
+            "I did not give the application model the reference answers or scoring checklist. I captured the actual model messages and response format, plus the final saved or visible result. In a separate, independent judging pass, I called the external large model Astra 6.3 to score that result against the evaluation checks. Candidate model names, profiles, earlier scores and timing were hidden from the judge. Where source context had not actually reached the model, I separated that input-assembly failure from the content quality of the answer.",
             "I kept schema validation and application behavior outside the judge’s discretion. Did the model return valid output, did the app produce the required result, and did the critical checks pass? A failed feature, timeout, or critical violation yields a product-adjusted score of zero; if there was no output to grade, its raw score stays empty. This prevents a fast failure or wrong action from looking like a success.",
             "Timing one agent API call would miss the point too. I start a timer just before invoking the real native feature entrypoint and stop it at that feature’s defined completion boundary, such as a visible result or completed save. Required internal DAG stages, retries, fallback, assembly and persistence count; preparing the evaluation fixtures and running the external judge do not. Background requests finishing separately are identified in the call logs.",
             "I also record per-call HTTP status, provider-reported tokens, request time and actual overlap. When a feature takes longer, I can look for extra requests, long model generation or time spent waiting inside the app. A timeout is recorded as such, rather than turning a late-arriving answer into a success.",
-            "Keeping quality and elapsed time separate is what makes a repeatable improvement loop possible. The default experiment holds the input, model, source and execution policy fixed and changes only the workflow selected for comparison. I record the revision and profile of each run to track what was changed."
+            "The basic experiment keeps inputs, model, code and execution policy fixed and changes the selected workflow. I record each run’s source revision and profile."
           ]
         },
         {
           "title": "What the overnight loop produced",
           "paragraphs": [
-            "I prepared two complex realistic inputs for each of 13 features. The earlier Default and final optimized profile were scored using the same Astra 6.3 evaluation rubric: 100 points, with a zero for a critical requirement violation or failed feature execution.",
             "V1 moved from 83.54 and 20.93 seconds to 98.23 and 14.49 seconds; V2 from 87.62 and 26.69 seconds to 97.85 and 14.57 seconds. All 26 optimized cases passed expected app behavior, critical quality requirements and wire schemas. The combined average was 98.04 and 14.53 seconds, with 11 cases within ten seconds.",
-            "The earlier Default used the earlier source and serial request handling; the final run used revised code and permitted up to two concurrent requests. A rerun of Default on the final source encountered service errors and produced complete results for only 14 cases. The tables show the actual evaluation outcomes at each point in time.",
-            "The earlier task-history feature failed input validation and never called a model. Its 0.14-second rejection is not a successful quick response. The V1 report returned an answer but failed a critical requirement, giving it a score of zero.",
-            "I did not reach the ten-second mean. Long knowledge drafts and reference-aware previews in particular are slow. The three additional local Gemma4 attempts also failed. Candidates that remove repeated source text or run independent work concurrently passed app-side tests and still need model evaluation."
+            "Execution settings: serial requests for Default; up to two concurrent requests for Optimized.",
+            "I did not reach the ten-second average. Long knowledge drafts and reference-aware previews in particular are slow. The matrix shows which features to take into the next loop."
           ]
         },
         {
           "title": "The next experiment can use the same loop",
           "paragraphs": [
-            "What I like most is not just the higher score. Instead of explaining how to run things again and prescribing every step, AI now has evaluation results it can read and configuration it can change. The next experiment can start from the same loop.",
-            "The feedback that good tests give a developer is now something AI can use too. Getting AI to do the work is one thing. Designing the system so it can check its work and run the next experiment is just as important."
+            "What I like most is not just the higher score. AI now has evaluation results it can read and configuration it can change. If an experiment does not work, AI can start the next one in the same loop without a person explaining how to run the system again."
           ]
         }
       ],
@@ -2641,14 +2635,14 @@
         "code": "flowchart TD\n A[Fixed evaluation inputs] --> B[Selected Agent/Workflow]\n B --> C[Run real app feature]\n C --> D[Contract checks · quality score · elapsed time]\n D --> E[AI reads results and failures]\n E --> F{Next attempt}\n F -- Try change --> G[Edit declarative configuration]\n G --> B\n F -- Keep or defer --> H[Retain or revert candidate]",
         "caption": "Keep the application contract fixed, let AI edit configuration and rerun the same inputs."
       },
-      "quote": "Getting AI to do the work is one thing. Designing the system so it can check its work and run the next experiment is just as important.",
+      "quote": "The feedback that good tests give a developer is now something AI can use too.",
       "benchmarkTables": [
         {
           "heading": "Evaluation V1 · quality score and elapsed time",
           "columns": [
             "Feature",
-            "Earlier Default",
-            "Optimized"
+            "Default (6a5c598)",
+            "Optimized (0325c26)"
           ],
           "rows": [
             [
@@ -2728,8 +2722,8 @@
           "heading": "Evaluation V2 · quality score and elapsed time",
           "columns": [
             "Feature",
-            "Earlier Default",
-            "Optimized"
+            "Default (6a5c598)",
+            "Optimized (0325c26)"
           ],
           "rows": [
             [
