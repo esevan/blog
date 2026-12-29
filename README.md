@@ -29,8 +29,8 @@ backend is needed. To enable the site when the author has approved publication:
 subpath. Pages hosting is not enabled as part of the initial repository upload.
 
 The initial archive contains 18 bilingual articles (36 language variants): seven
-explainers and eleven essays. Each article distinguishes its original note or
-conversation date from its draft adaptation date. No publication date is assumed.
+explainers and eleven essays. Each article and index displays only the original writing date or explicitly
+labelled conversation date. Adaptation history belongs in Git, not the article.
 
 ## Editorial safeguards
 

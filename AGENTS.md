@@ -28,9 +28,9 @@ every new article, translation, cover, illustration, and design change.
    voice experienced and conversational, not a polished corporate/AI essay. Read it aloud.
 3. Write the corresponding English/Korean version with the same substance and uncertainty.
    Use idiomatic phrasing, not a literal translation. Maintain slug, sections, dates, evidence,
-   source links, and equivalent caption meaning. Keep the original note creation date
-   or known conversation date and the draft adaptation date separate. Never invent a
-   publication date; omit the original date when it cannot be established.
+   source links, and equivalent caption meaning. Display only the original note creation date
+   or known conversation date. Revision and adaptation history belong in Git. Never
+   invent a publication date; omit the original date when it cannot be established.
 4. Select the correct visual treatment. Use Mermaid for a meaningful flow and an infographic to connect
    actual observations, decisions, trade-offs or results. After reading the prose, the
    visual must improve understanding; do not add decorative filler. Every essay has

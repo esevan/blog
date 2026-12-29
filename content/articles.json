@@ -177,8 +177,7 @@
       "quote": "What I wanted to change was not one prompt, but the cycle of doing work, verifying it, and returning with better judgment.",
       "evidence": "Adapted for public reading from my November 3, 2026 experience notes. Numbers refer to individual observations. The newer declarative-agent and evaluation-loop experiment will be covered separately after its results have been verified."
     },
-    "dateKind": "note",
-    "adapted": "2026-12-29"
+    "dateKind": "note"
   },
   {
     "slug": "sdd-without-bottlenecks",
@@ -289,8 +288,7 @@
         "Keep small changes light."
       ]
     },
-    "dateKind": "note",
-    "adapted": "2026-12-29"
+    "dateKind": "note"
   },
   {
     "slug": "mcp-agent-design",
@@ -424,8 +422,7 @@
       "quote": "An LLM is good at producing answers. That doesn't mean it should be asked to do every calculation in its head.",
       "evidence": "Generalized for public reading from my November 3, 2026 experience notes. Twenty minutes versus two to three minutes are individual observed response times, not a controlled benchmark or a claim of commercial deployment."
     },
-    "dateKind": "note",
-    "adapted": "2026-12-29"
+    "dateKind": "note"
   },
   {
     "slug": "architecture-decisions-memory",
@@ -561,8 +558,7 @@
       "evidence": "Adapted from my March 7, 2026 ADR essay and a July 15, 2025 architecture-amnesia note. The e-commerce scenario is hypothetical. Conceptual reference: CNCF Korea ADR Guide.",
       "sourceLink": "https://www.cncf.co.kr/blog/adr-guide/"
     },
-    "dateKind": "note",
-    "adapted": "2026-12-29"
+    "dateKind": "note"
   },
   {
     "slug": "people-and-systems",
@@ -671,8 +667,7 @@
         "Time for coffee."
       ]
     },
-    "dateKind": "note",
-    "adapted": "2026-12-29"
+    "dateKind": "note"
   },
   {
     "slug": "problem-driven-engineering",
@@ -681,7 +676,6 @@
     "date": "2026-01-10",
     "cover": "problem-driven-engineering.svg",
     "dateKind": "note",
-    "adapted": "2026-12-29",
     "ko": {
       "title": "일을 쪼개기 전에, 풀 문제부터 정한다",
       "summary": "Question, Problem, Feature, Task를 나눠 본 이유. AI로 문서를 많이 만들자는 방법론은 아니다.",
@@ -840,7 +834,6 @@
     "date": "2026-09-03",
     "cover": "personal-state-workspace.svg",
     "dateKind": "note",
-    "adapted": "2026-12-29",
     "ko": {
       "title": "대화가 아니라 내 상태를 저장하는 AI 작업공간",
       "summary": "AI 도구를 바꿔도 내가 쌓은 상태는 남길 수 없을까? Personal State Workspace라는 제품 구상.",
@@ -987,7 +980,6 @@
     "date": "2026-10-23",
     "cover": "second-brain-rules-hosting.svg",
     "dateKind": "note",
-    "adapted": "2026-12-29",
     "ko": {
       "title": "노트를 정리하는 규칙과 호스팅은 별개의 제품일 수 있다",
       "summary": "Obsidian을 쓰며 구상한 세컨드 브레인. 로컬 Markdown 원본은 그대로 두고 정리 규칙부터 나눠 본다.",
@@ -1120,7 +1112,6 @@
     "date": "2026-02-23",
     "cover": "data-infrastructure-principles.svg",
     "dateKind": "note",
-    "adapted": "2026-12-29",
     "ko": {
       "title": "데이터 인프라를 설계할 때 자주 돌아가는 여섯 가지 원칙",
       "summary": "도구를 선택하기 전에 데이터에 필요한 것부터 정리한다. 복구·계약·권한·관측·흐름·책임 경계.",
@@ -1277,7 +1268,6 @@
     "date": "2026-11-10",
     "cover": "design-and-experiment-cost.svg",
     "dateKind": "note",
-    "adapted": "2026-12-29",
     "ko": {
       "title": "건축과 소프트웨어는 실험 비용이 다르다",
       "summary": "설계를 얼마나 먼저 할 것인지는, 잘못 만들었을 때 무엇을 치르는지에 달려 있다.",
@@ -1385,7 +1375,6 @@
     "date": "2025-06-18",
     "cover": "ai-career-pivot.svg",
     "dateKind": "note",
-    "adapted": "2026-12-29",
     "ko": {
       "title": "AI 시대에도 거북이처럼 조금씩 옮겨가기",
       "summary": "리눅스 파일시스템에서 클라우드, 플랫폼과 데이터까지. 유행을 전부 쫓기보다는 지금 있는 곳에서 다음 방향을 찾아보는 이야기.",
@@ -1495,7 +1484,6 @@
     "date": "2025-06-18",
     "cover": "architecture-ai-role.svg",
     "dateKind": "note",
-    "adapted": "2026-12-29",
     "ko": {
       "title": "AI와 아키텍처를 설계하다가 현타가 왔다",
       "summary": "품질 속성부터 대안 비교까지 AI가 척척 정리한다. 그런데 그 많은 산출물을 읽고 결정을 내리는 일은 달랐다.",
@@ -1617,7 +1605,6 @@
     "date": "2026-11-12",
     "cover": "team-fundamentals-with-ai.svg",
     "dateKind": "note",
-    "adapted": "2026-12-29",
     "ko": {
       "title": "AI가 있어도 팀의 기본기는 필요하다",
       "summary": "한 사람이 익숙한 기술과 팀이 함께 운영할 수 있는 기술은 다를 수 있다.",
@@ -1727,7 +1714,6 @@
     "date": "2026-11-06",
     "cover": "do-the-needful.svg",
     "dateKind": "note",
-    "adapted": "2026-12-29",
     "ko": {
       "title": "Do the needful",
       "summary": "할 수 있는 일이 늘어날 때, 권한이 주어지기를 기다리는 대신 필요한 일을 찾아보는 태도.",
@@ -1837,7 +1823,6 @@
     "date": "2025-05-13",
     "cover": "staff-engineer-friction.svg",
     "dateKind": "note",
-    "adapted": "2026-12-29",
     "ko": {
       "title": "Staff Engineer가 줄여야 할 것은 팀의 인지 부하일 수도 있다",
       "summary": "개별적으로 일을 잘하는 팀이 매일 인터럽트에 시달린다면, 무엇을 바꿔야 할까.",
@@ -1947,7 +1932,6 @@
     "date": "2026-03-07",
     "cover": "principal-engineer-reframe.svg",
     "dateKind": "note",
-    "adapted": "2026-12-29",
     "ko": {
       "title": "성능 개선에서 조직이 알아야 할 문제로",
       "summary": "같은 기술 작업도 어떤 위험을 해결하려는지 설명하면 다른 이야기가 된다.",
@@ -2057,7 +2041,6 @@
     "date": "2026-11-20",
     "cover": "risk-outside-authority.svg",
     "dateKind": "note",
-    "adapted": "2026-12-29",
     "ko": {
       "title": "내가 본 위험을 내 권한 밖에서 다루는 법",
       "summary": "문제를 발견한 사람이 모든 결정을 내리는 사람일 필요는 없다. 무엇을 봤는지, 왜 중요한지, 누가 판단해야 하는지를 나누기.",
@@ -2167,7 +2150,6 @@
     "date": "2026-12-18",
     "cover": "rule-and-case-law.svg",
     "dateKind": "conversation",
-    "adapted": "2026-12-29",
     "ko": {
       "title": "관행은 규칙이고, 경험은 판례다",
       "summary": "AX가 단순히 데이터를 더 모으는 것이라면 왜 여전히 중요한 맥락이 빠질까. 일하는 사람의 판단 이유를 남겨야 하는 이유.",

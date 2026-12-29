@@ -148,5 +148,4 @@ details pre{white-space:pre-wrap;font:12px/1.6 var(--mono);overflow-wrap:anywher
 .no-results{color:var(--muted);padding:10px 0 20px}
 .record-date{white-space:nowrap}
 .meta{flex-wrap:wrap}
-.article-byline .draft-date{white-space:nowrap}
 @media(max-width:560px){.post-filters{gap:10px}.post-filters .search-wrap{flex-basis:100%}.post-filters label:not(.search-wrap){flex:1;min-width:130px}.post-filters input,.post-filters select{width:100%}}

@@ -63,14 +63,10 @@ def kind(article, lang):
 def date_label(article,lang):
     if article.get("dateKind")=="conversation":
         return "대화 기록" if lang=="ko" else "Conversation"
-    return "원기록" if lang=="ko" else "Original note"
+    return "작성일" if lang=="ko" else "Written"
 def meta(article,lang):
     c=TRANSLATIONS[lang]["categories"][article["category"]]
     return f'<div class="meta"><span class="kind {article["kind"]}">{e(kind(article,lang))}</span><span>·</span><span>{e(c)}</span><span>·</span><span class="record-date">{date_label(article,lang)} <time datetime="{e(article["date"])}">{e(article["date"])}</time></span></div>'
-def article_dates(article,lang):
-    adapted=article.get("adapted")
-    label="초안 정리" if lang=="ko" else "Draft adaptation"
-    return f'<span class="draft-date">{label} <time datetime="{e(adapted)}">{e(adapted)}</time></span>' if adapted else ""
 def card(current,article,lang):
     t=TRANSLATIONS[lang]; d=article[lang]; href=url(current,lang,"article",article["slug"])
     search=" ".join([d["title"],d["summary"],t["categories"][article["category"]],kind(article,lang),article["date"]])
@@ -123,7 +119,7 @@ def render_article(article,lang):
     body=f'''<main id="main" class="wrap article">
 <a class="breadcrumb" href="{url(current,lang)}">← {e(t["back"])}</a>
 <article>
-<header class="article-head">{meta(article,lang)}<h1>{e(d["title"])}</h1><p class="dek">{e(d["summary"])}</p><p class="article-byline">{e(t["by"])} <span aria-hidden="true">·</span> {article_dates(article,lang)}</p></header>
+<header class="article-head">{meta(article,lang)}<h1>{e(d["title"])}</h1><p class="dek">{e(d["summary"])}</p><p class="article-byline">{e(t["by"])}</p></header>
 {cover}
 <nav class="toc" aria-label="{e(t["toc"])}"><span class="toc-title">{e(t["toc"])}</span>{toc}</nav>
 <div class="prose">{''.join(sections)}<blockquote>{e(d["quote"])}</blockquote>

@@ -12,11 +12,12 @@ articles=json.loads((root/"content/articles.json").read_text(encoding="utf-8"))
 errors=[]
 class Page(HTMLParser):
     def __init__(self):
-        super().__init__();self.refs=[];self.ids=set();self.lang=None;self.h1=0;self.alts={};self.images=[]
+        super().__init__();self.refs=[];self.ids=set();self.lang=None;self.h1=0;self.alts={};self.images=[];self.dates=[]
     def handle_starttag(self,tag,attributes):
         a=dict(attributes)
         if tag=="html":self.lang=a.get("lang")
         if tag=="h1":self.h1+=1
+        if tag=="time":self.dates.append(a.get("datetime"))
         if "id" in a:
             if a["id"] in self.ids:errors.append(f"duplicate id: {a['id']}")
             self.ids.add(a["id"])
@@ -55,7 +56,13 @@ for p, parsed in pages.items():
         target=(p.parent/href).resolve()
         if target not in pages or pages[target].lang!=lang:
             errors.append(f"{p}: alternate {lang} mismatch")
+expected_dates=[a["date"] for a in sorted(articles,key=lambda a:(a["date"],a["slug"]),reverse=True)]
+for loc in ("", "en/"):
+    if pages[(docs/loc/"index.html").resolve()].dates!=expected_dates:errors.append(f"{loc}index: dates/order differ from original dates")
 for a in articles:
+    for loc in ("", "en/"):
+        page=pages[(docs/loc/"posts"/a["slug"]/"index.html").resolve()]
+        if page.dates!=[a["date"]]:errors.append(f"{a['slug']} {loc}: expected exactly the original date")
     ko,en=a["ko"],a["en"]
     if set(ko)!=set(en):errors.append(f"{a['slug']}: locale fields differ")
     if len(ko["sections"])!=len(en["sections"]):errors.append(f"{a['slug']}: section count differs")

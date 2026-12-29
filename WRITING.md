@@ -53,8 +53,8 @@ A good review asks whether the author actually said or observed the claim, wheth
 the decision/context were preserved, whether the text sounds like the author, whether
 the examples expose private work or people, and whether both languages say the same thing.
 The user reviews the draft and visuals privately before public publication.
-Keep the original note date (or explicitly labelled conversation date) distinct
-from the adaptation date; never invent a publication date.
+Display only the original writing date (or explicitly labelled conversation date).
+Adaptation and revision dates belong in Git history; never invent a publication date.
 
 ## Explain or reflect
 
