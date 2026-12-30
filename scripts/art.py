@@ -471,3 +471,47 @@ panel("partial-visibility",1,turtle(124,106,.73,"happy",pose="point")+scribble_n
 panel("partial-visibility",2,turtle(126,106,.73,"worried",pose="think")+sketch_clock(252,149,.98)+scribble_doc(292,143,.8)+sketch_alert(311,135,.56)+ground(123,198,84),"The fixed consumer schedule can beat the data",thought=True)
 panel("partial-visibility",3,turtle(118,106,.73,"neutral",pose="point")+sketch_flow(229,155,.70)+ink("M250 132V183 M292 132V183",1.4)+sketch_eye(269,184,.64)+ground(115,198,85),"Visibility stops at the ownership boundary")
 panel("partial-visibility",4,turtle(130,106,.73,"neutral",pose="point")+sketch_clock(254,152,.9)+ink("M242 181H276 M242 175V187 M276 175V187",1.5)+scribble_check(302,155,.8)+ground(127,198,85),"Turtle adjusts the timing constraint he owns")
+
+# Wiki chat: one shared conversation, two places to enter it.
+a=coverbase()+r(82,99,219,150,PAPER,INK,8,2.1)+r(399,99,219,150,PAPER,INK,8,2.1)
+a+=r(82,99,219,25,MINT,INK,7,1.5)+r(399,99,219,25,MINT,INK,7,1.5)
+# Wiki itself: search-based dialogue and attached references.
+a+=r(98,137,112,30,MINT,JADE,6,1.6)+line(111,149,179,149,JADE,2)+line(111,157,163,157,JADE,2)
+a+=r(120,181,162,29,LIGHT,INK,6,1.7)+line(132,191,249,191,INK,2)+line(132,201,210,201,INK,2)
+a+=r(102,225,54,12,PAPER,JADE,3,1.3)+r(162,225,57,12,PAPER,JADE,3,1.3)
+# Task details: main task and narrow chat pane side by side.
+a+=line(531,125,531,249,INK,1.7)+line(413,138,503,138,JADE,3)+line(413,149,516,149,JADE,2)
+for yy in (165,182,199):
+    a+=r(413,yy,10,10,PAPER,INK,2,1.4)+line(432,yy+5,514,yy+5,JADE,2)
+a+=r(542,139,62,27,MINT,JADE,4,1.5)+line(551,149,591,149,JADE,1.5)
+a+=r(548,179,56,25,LIGHT,INK,4,1.5)+line(555,189,594,189,INK,1.5)
+a+=line(542,223,603,223,LINE,2)
+a+=r(311,145,78,46,MINT,JADE,15,2.3)+c(333,168,4,JADE)+c(350,168,4,JADE)+c(367,168,4,JADE)
+a+=arrow(311,168,301,168,JADE,2)+arrow(389,168,399,168,JADE,2)
+svg("a-chat-where-work-happens.svg",700,350,a,"Shared AI conversation appears in a full Wiki and beside the active task")
+
+# The ordinary workflow is the starting point, not an invented measurement.
+def sketch_chat_screen(x,y,mode):
+    body=ink("M1 1 L126 0 L127 75 L0 74 Z",1.65,WHITE)+ink("M3 12 L124 12 M52 75 L52 85 M72 75 L72 85 M40 85 L84 85",1.25)
+    if mode=="wiki":
+        body+=ink("M13 20 L77 20 L77 33 L13 33 Z M24 38 L113 38 L113 55 L24 55 Z M14 62 H111",1.15,WHITE)
+        body+=ink("M20 26 H60 M31 44 H99 M31 49 H85",.95)
+    elif mode=="switch":
+        body+=ink("M11 21 H48 V62 H11 Z M79 21 H114 V62 H79 Z M15 29 H39 M15 36 H35 M83 29 H108 M83 36 H103",1.1,WHITE)
+        body+=sketch_switch_arrows()
+    elif mode=="board":
+        body+=ink("M85 13 V72 M5 32 H82 M5 51 H82",1.15)
+        for xx in (9,32,55):
+            for yy in (16,35,54):
+                body+=ink(f"M{xx} {yy} h18 v12 h-18 z",.9,WHITE)
+        body+=ink("M90 23 H121 V35 H90 Z M93 44 H121 V56 H93 Z",.95,WHITE)
+    else:
+        body+=ink("M76 13 V72 M10 21 H65 M10 30 H58 M10 44 H63 M10 53 H51 M82 24 H119 V35 H82 Z M86 43 H119 V57 H86 Z M83 66 H119",1.15,WHITE)
+        body+=ink("M11 39 l3 3 6 -6 M11 48 l3 3 6 -6",.9)
+    return group(body,x,y,.94)
+def sketch_switch_arrows():
+    return ink("M49 35 H76 M69 30 L76 35 L69 40 M78 51 H51 M58 46 L51 51 L58 56",1.3)
+panel("wiki-chat-workflow",1,turtle(101,113,.73,"happy",pose="point")+sketch_chat_screen(226,112,"wiki")+ground(98,205,88),"Turtle consults the accumulated Wiki",thought=True)
+panel("wiki-chat-workflow",2,turtle(100,111,.74,"worried",pose="think")+sketch_chat_screen(226,112,"switch")+ground(97,205,88),"Turtle switches between the conversation and work log",thought=True)
+panel("wiki-chat-workflow",3,turtle(103,111,.74,"worried",pose="point")+sketch_chat_screen(226,112,"board")+ground(100,205,88),"The Workbench cards compete with a chat panel")
+panel("wiki-chat-workflow",4,turtle(105,111,.74,"happy",pose="point")+sketch_chat_screen(226,112,"task")+ground(102,205,88),"The shared chat is kept beside the active task")

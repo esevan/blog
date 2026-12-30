@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 채팅은 어디에 있어야 할까 | Evan’s blog</title>
+<meta name="description" content="완료한 Task 문서가 78개쯤 쌓이자 Wiki에 AI를 붙였다. 실제 업무에 써보고 나서 채팅을 넣을 곳과 빼야 할 곳을 다시 정했다."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="index.html">
+<link rel="alternate" hreflang="en" href="../../en/posts/a-chat-where-work-happens/index.html">
+
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 이동</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">글 목록</a></li><li><a href="../../design/index.html">디자인 시스템</a></li></ul>
+<div class="lang" aria-label="Language"><a href="index.html" lang="ko" hreflang="ko" aria-current="true">KO</a><a href="../../en/posts/a-chat-where-work-happens/index.html" lang="en" hreflang="en">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← 글 목록으로</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind essay">에세이</span><span>·</span><span>아키텍처</span><span>·</span><span class="record-date">대화 기록 <time datetime="2026-12-30">2026-12-30</time></span></div><h1>AI 채팅은 어디에 있어야 할까</h1><p class="dek">완료한 Task 문서가 78개쯤 쌓이자 Wiki에 AI를 붙였다. 실제 업무에 써보고 나서 채팅을 넣을 곳과 빼야 할 곳을 다시 정했다.</p><p class="article-byline">박은수 (Evan Park)</p></header>
+<figure class="cover"><img src="../../assets/art/a-chat-where-work-happens.svg" alt="일반 Wiki 대화와 Task 상세에 붙는 채팅 패널의 두 진입점" loading="eager"><figcaption>일반 질문은 Wiki에서. 일하는 중에는 Task 옆에서. 같은 채팅, 다른 진입점.</figcaption></figure>
+<nav class="toc" aria-label="목차"><span class="toc-title">목차</span><a href="#s1">01 · 문서가 78개쯤 쌓였다</a><a href="#s2">02 · 채팅은 좋은데, 로그를 남기려면?</a><a href="#s3">03 · 워크벤치에도 꼭 있어야 하나?</a><a href="#s4">04 · 내가 궁극적으로 원하는 것</a></nav>
+<div class="prose"><section id="s1"><h2>문서가 78개쯤 쌓였다</h2><p>LLM Wiki에서 완료한 Task의 문서가 78개쯤 쌓였다. 내가 왜 일을 시작했고, 중간에 무슨 결정을 했고, 어떻게 끝냈는지가 남아 있었다. 이제는 이 정도 문서가 쌓였으니 검색창보다 채팅창이 더 유용하지 않을까 싶었다.</p><p>Vault 검색을 Wiki 탭으로 바꾸고 AI 대화를 붙였다. 질문에 따라 필요한 문서를 검색하고, 근거로 사용한 문서를 클릭하면 내용을 바로 볼 수 있게 했다. 채팅하다가 새로운 지식이 생기면 기존 문서를 덮어쓰기보다는 별도 문서로 연결해서 다음 답변에 쓸 수 있게 했다.</p><p>직접 사용해 보니 꽤 만족스러웠다. 특히 완료한 문서뿐 아니라 지금 진행 중인 Task와 작업로그까지 함께 검색하게 한 뒤부터 달라졌다. 과거에 뭘 했는지 찾아보는 데서 그치지 않고, 지금 어디까지 왔고 이어서 뭘 해야 하는지 파악하기 편해졌다. 업무 속도도 빨라졌다는 느낌을 받았다.</p></section><aside class="comic" aria-label="거북이 · 네 컷"><p class="eyebrow">COMIC STRIP</p><h3>거북이 · 네 컷</h3><p class="comic-intro">Wiki의 AI 대화가 생각보다 쓸 만했다. 그런데 채팅이 모든 화면에 있어야 하는 건 아니었다.</p><div class="comic-grid"><figure class="panel"><img src="../../assets/art/wiki-chat-workflow-1-ko.svg" alt="문서가 꽤 쌓였다. “다음엔 뭘 하지?”" loading="lazy"><figcaption><span class="panel-number">01</span><span>거북이가 쌓인 지식을 통해 다음 할 일을 찾는다.</span></figcaption></figure><figure class="panel"><img src="../../assets/art/wiki-chat-workflow-2-ko.svg" alt="일하고 나면 로그를 또 써야 했다. “왔다 갔다 하네.”" loading="lazy"><figcaption><span class="panel-number">02</span><span>작업과 기록 화면을 오가는 것이 번거롭다.</span></figcaption></figure><figure class="panel"><img src="../../assets/art/wiki-chat-workflow-3-ko.svg" alt="워크벤치에도 채팅을 붙였다. “카드가 비좁은데?”" loading="lazy"><figcaption><span class="panel-number">03</span><span>워크벤치의 카드와 채팅이 공간을 나눠 쓰게 된다.</span></figcaption></figure><figure class="panel"><img src="../../assets/art/wiki-chat-workflow-4-ko.svg" alt="작업 중에만 옆에 두기로 했다. “여기에만 있으면 되겠네.”" loading="lazy"><figcaption><span class="panel-number">04</span><span>일반 대화는 Wiki, 작업 중에는 Task 상세에 채팅을 둔다.</span></figcaption></figure></div></aside><section id="s2"><h2>채팅은 좋은데, 로그를 남기려면?</h2><p>나는 특정 Task에 대해 다음 할 일을 물어보고, 실제로 작업하고, 다시 추천을 받는 식으로 썼다. 문제는 로그를 남길 때였다. 대화에서 작업로그 화면으로 넘어가서 내용을 다시 붙여 넣어야 했다.</p><p>그래서 어디서나 AI 채팅을 열 수 있는 작은 팝업을 만들었다. 그런데 생각해 보니 Task 상세와 채팅이 같이 보이는 게 훨씬 자연스러웠다. 채팅을 오른쪽 패널로 옮기고, 작업 화면을 줄여서 둘을 나란히 보게 했다. 다른 Task로 이동하면 맥락에 새 Task가 추가되고, 작업을 닫아도 대화에서 사라지지 않게 하는 쪽으로 정했다. 대화 중 나온 작업 결과는 내가 확인한 뒤 작업로그에 남길 수 있다.</p><p>기존에 Codex 세션을 여는 방식도 여전히 유용하다. 내가 설치한 skill과 실행 환경은 거기가 훨씬 강력하다. 다만 내가 지금 뭘 하고 있는지 알아보고 다음 일을 정할 때는 굳이 매번 세션을 열 필요가 없었다.</p></section><section id="s3"><h2>워크벤치에도 꼭 있어야 하나?</h2><p>처음에는 어디서나 열 수 있는 오른쪽 패널을 생각했다. 워크벤치에 붙여 놓고 보니 카드가 차지할 공간이 줄었다. 폭이 좁을 때에는 레인을 세로로 바꾸고 카드를 가로로 스크롤하도록 했다. 자주 보는 정제된 Task부터 위에 나오도록 순서도 바꿨다.</p><p>한참 고치다 보니 정작 워크벤치에서 이 패널을 열어야 하는 일이 지금 있나 싶었다. 일반적인 질문이야 Wiki 탭을 열면 된다. 작업에 대해 이야기하면서 로그를 쓰고 싶은 건 Task 상세 화면이다.</p><p>결국 워크벤치에서는 채팅 패널을 빼기로 했다. 나중에 AI에게 워크벤치의 여러 Task를 정리해 달라고 할 수 있으면 그때 다시 붙이면 된다. 이미 만든 기능이라는 건 지금 그 자리에 있어야 할 이유가 아니었다.</p></section><section id="s4"><h2>내가 궁극적으로 원하는 것</h2><p>처음엔 검색을 편하게 하려고 만든 기능이었다. 그런데 쌓인 문서에 살아 있는 Task의 맥락을 더하니, 나 대신 다음 할 일을 생각해 줄 수 있겠다는 생각이 들었다.</p><p>궁극적으로는 LLM Wiki가 내 매니저가 되어서 할 일을 주고 시킬 것 같다. 지금은 내가 먼저 질문하고 다음 일을 고른다. 나중에는 내 작업과 판단 이력을 보고 무엇부터 하는 게 좋을지 먼저 알려줄 수도 있겠지.</p><p>그렇게 되려면 우선 일이 어디에서 벌어지는지부터 잘 알아야 한다. 오늘 채팅 패널을 붙였다 떼면서 배운 것도 그거였다.</p></section><blockquote>이미 만든 기능이라는 건 지금 그 자리에 있어야 할 이유가 아니다.</blockquote>
+</div>
+</article>
+<aside class="related"><h3>함께 읽으면 좋은 글</h3><ul><li><a href="../rule-and-case-law/index.html">관행은 규칙이고, 경험은 판례다</a></li><li><a href="../design-and-experiment-cost/index.html">건축과 소프트웨어는 실험 비용이 다르다</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>박은수 (Evan Park)</div><div>개발하고 일하면서 배운 것들.</div></div></footer>
+</body></html>

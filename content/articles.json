@@ -2899,5 +2899,134 @@
       ],
       "comicIntro": "Three pipelines are connected, but Turtle is responsible for just one."
     }
+  },
+  {
+    "slug": "a-chat-where-work-happens",
+    "kind": "essay",
+    "category": "architecture",
+    "date": "2026-12-30",
+    "dateKind": "conversation",
+    "cover": "a-chat-where-work-happens.svg",
+    "comic": "wiki-chat-workflow",
+    "ko": {
+      "title": "AI 채팅은 어디에 있어야 할까",
+      "summary": "완료한 Task 문서가 78개쯤 쌓이자 Wiki에 AI를 붙였다. 실제 업무에 써보고 나서 채팅을 넣을 곳과 빼야 할 곳을 다시 정했다.",
+      "alt": "일반 Wiki 대화와 Task 상세에 붙는 채팅 패널의 두 진입점",
+      "caption": "일반 질문은 Wiki에서. 일하는 중에는 Task 옆에서. 같은 채팅, 다른 진입점.",
+      "sections": [
+        {
+          "title": "문서가 78개쯤 쌓였다",
+          "paragraphs": [
+            "LLM Wiki에서 완료한 Task의 문서가 78개쯤 쌓였다. 내가 왜 일을 시작했고, 중간에 무슨 결정을 했고, 어떻게 끝냈는지가 남아 있었다. 이제는 이 정도 문서가 쌓였으니 검색창보다 채팅창이 더 유용하지 않을까 싶었다.",
+            "Vault 검색을 Wiki 탭으로 바꾸고 AI 대화를 붙였다. 질문에 따라 필요한 문서를 검색하고, 근거로 사용한 문서를 클릭하면 내용을 바로 볼 수 있게 했다. 채팅하다가 새로운 지식이 생기면 기존 문서를 덮어쓰기보다는 별도 문서로 연결해서 다음 답변에 쓸 수 있게 했다.",
+            "직접 사용해 보니 꽤 만족스러웠다. 특히 완료한 문서뿐 아니라 지금 진행 중인 Task와 작업로그까지 함께 검색하게 한 뒤부터 달라졌다. 과거에 뭘 했는지 찾아보는 데서 그치지 않고, 지금 어디까지 왔고 이어서 뭘 해야 하는지 파악하기 편해졌다. 업무 속도도 빨라졌다는 느낌을 받았다."
+          ]
+        },
+        {
+          "title": "채팅은 좋은데, 로그를 남기려면?",
+          "paragraphs": [
+            "나는 특정 Task에 대해 다음 할 일을 물어보고, 실제로 작업하고, 다시 추천을 받는 식으로 썼다. 문제는 로그를 남길 때였다. 대화에서 작업로그 화면으로 넘어가서 내용을 다시 붙여 넣어야 했다.",
+            "그래서 어디서나 AI 채팅을 열 수 있는 작은 팝업을 만들었다. 그런데 생각해 보니 Task 상세와 채팅이 같이 보이는 게 훨씬 자연스러웠다. 채팅을 오른쪽 패널로 옮기고, 작업 화면을 줄여서 둘을 나란히 보게 했다. 다른 Task로 이동하면 맥락에 새 Task가 추가되고, 작업을 닫아도 대화에서 사라지지 않게 하는 쪽으로 정했다. 대화 중 나온 작업 결과는 내가 확인한 뒤 작업로그에 남길 수 있다.",
+            "기존에 Codex 세션을 여는 방식도 여전히 유용하다. 내가 설치한 skill과 실행 환경은 거기가 훨씬 강력하다. 다만 내가 지금 뭘 하고 있는지 알아보고 다음 일을 정할 때는 굳이 매번 세션을 열 필요가 없었다."
+          ]
+        },
+        {
+          "title": "워크벤치에도 꼭 있어야 하나?",
+          "paragraphs": [
+            "처음에는 어디서나 열 수 있는 오른쪽 패널을 생각했다. 워크벤치에 붙여 놓고 보니 카드가 차지할 공간이 줄었다. 폭이 좁을 때에는 레인을 세로로 바꾸고 카드를 가로로 스크롤하도록 했다. 자주 보는 정제된 Task부터 위에 나오도록 순서도 바꿨다.",
+            "한참 고치다 보니 정작 워크벤치에서 이 패널을 열어야 하는 일이 지금 있나 싶었다. 일반적인 질문이야 Wiki 탭을 열면 된다. 작업에 대해 이야기하면서 로그를 쓰고 싶은 건 Task 상세 화면이다.",
+            "결국 워크벤치에서는 채팅 패널을 빼기로 했다. 나중에 AI에게 워크벤치의 여러 Task를 정리해 달라고 할 수 있으면 그때 다시 붙이면 된다. 이미 만든 기능이라는 건 지금 그 자리에 있어야 할 이유가 아니었다."
+          ]
+        },
+        {
+          "title": "내가 궁극적으로 원하는 것",
+          "paragraphs": [
+            "처음엔 검색을 편하게 하려고 만든 기능이었다. 그런데 쌓인 문서에 살아 있는 Task의 맥락을 더하니, 나 대신 다음 할 일을 생각해 줄 수 있겠다는 생각이 들었다.",
+            "궁극적으로는 LLM Wiki가 내 매니저가 되어서 할 일을 주고 시킬 것 같다. 지금은 내가 먼저 질문하고 다음 일을 고른다. 나중에는 내 작업과 판단 이력을 보고 무엇부터 하는 게 좋을지 먼저 알려줄 수도 있겠지.",
+            "그렇게 되려면 우선 일이 어디에서 벌어지는지부터 잘 알아야 한다. 오늘 채팅 패널을 붙였다 떼면서 배운 것도 그거였다."
+          ]
+        }
+      ],
+      "quote": "이미 만든 기능이라는 건 지금 그 자리에 있어야 할 이유가 아니다.",
+      "comicNarration": [
+        "문서가 꽤 쌓였다.",
+        "일하고 나면 로그를 또 써야 했다.",
+        "워크벤치에도 채팅을 붙였다.",
+        "작업 중에만 옆에 두기로 했다."
+      ],
+      "comicDialogue": [
+        "다음엔 뭘 하지?",
+        "왔다 갔다 하네.",
+        "카드가 비좁은데?",
+        "여기에만 있으면 되겠네."
+      ],
+      "comicCaptions": [
+        "거북이가 쌓인 지식을 통해 다음 할 일을 찾는다.",
+        "작업과 기록 화면을 오가는 것이 번거롭다.",
+        "워크벤치의 카드와 채팅이 공간을 나눠 쓰게 된다.",
+        "일반 대화는 Wiki, 작업 중에는 Task 상세에 채팅을 둔다."
+      ],
+      "comicIntro": "Wiki의 AI 대화가 생각보다 쓸 만했다. 그런데 채팅이 모든 화면에 있어야 하는 건 아니었다."
+    },
+    "en": {
+      "title": "Where should the AI chat live?",
+      "summary": "Once I had about 78 completed Task documents, I added AI chat to my Wiki. Actually using it changed my mind about where the chat belonged.",
+      "alt": "Two entry points: the full Wiki chat and a chat panel alongside a task",
+      "caption": "General questions in the Wiki. A chat beside the task while working. Same conversation, different entry points.",
+      "sections": [
+        {
+          "title": "About 78 documents later",
+          "paragraphs": [
+            "I had accumulated about 78 documents from completed tasks in LLM Wiki. They contained why I started the work, the decisions I made along the way, and how it ended. With that much material around, I thought a chat box might be more useful than a search box.",
+            "I turned the Vault search into a Wiki tab with AI chat. It could search for relevant documents and let me open the ones it used as references. When a conversation produced new knowledge, it could save a separate, linked document rather than overwrite the original, making the addition available to future answers.",
+            "I was pretty happy with it. The difference became especially noticeable when I let it search my active tasks and work logs as well as completed documents. I could understand not just what I had done before, but where I was now and what to do next. I felt like I was getting through my work faster."
+          ]
+        },
+        {
+          "title": "The chat was useful. Then came the logging.",
+          "paragraphs": [
+            "I started asking what to do next on a particular task, doing the work, and coming back for recommendations. The nuisance came when I wanted to leave a work log. I'd switch out of the conversation and paste the details into the log screen.",
+            "So I made a little chat popup I could open anywhere. Then I realized it made more sense to see the task and the chat together. I moved it into a panel on the right, letting the task area shrink to fit. Moving to a different task would add that task to the conversation's context, and closing a task wouldn't remove it. I could review work results from the conversation before adding them to my log.",
+            "Opening a Codex session is still useful. The skills I've installed and its execution harness are far more powerful. But when I just wanted to understand my current work and decide what to do next, I didn't need a new session every time."
+          ]
+        },
+        {
+          "title": "Did the Workbench need one too?",
+          "paragraphs": [
+            "At first, I imagined a right-hand panel I could open anywhere. Once I put it on the Workbench, there was less room for the cards. At narrower widths, I changed the lanes to sit vertically, with horizontally scrolling cards. I also moved the refined tasks to the top, since those were the ones I cared about most.",
+            "After all that, I stopped to wonder what I'd actually do with the chat on the Workbench. For general questions I could just open Wiki. If I wanted to discuss a task while working on it and recording the result, I was in the task details.",
+            "I decided to take the panel out of the Workbench. If I later want AI to organize tasks across the board, I can bring it back. The fact that I'd already built it wasn't a reason for it to live there now."
+          ]
+        },
+        {
+          "title": "What I ultimately want",
+          "paragraphs": [
+            "I'd started out just trying to make search easier. But combining the accumulated documents with the context of active tasks made me think it could help decide what I should work on next.",
+            "Eventually, LLM Wiki might become my own manager, giving me things to do and keeping me moving. Right now, I ask the questions and choose the next task. Later, it might look at my work and decision history and tell me what to tackle first.",
+            "For that to work, first it needs to understand where work actually happens. That's what I learned from putting a chat panel in and taking it back out today."
+          ]
+        }
+      ],
+      "quote": "The fact that I'd already built it wasn't a reason for it to live there now.",
+      "comicNarration": [
+        "The documents had piled up.",
+        "After working, I had to log it again.",
+        "I added chat to the Workbench.",
+        "Only keep it beside the task."
+      ],
+      "comicDialogue": [
+        "What should I do next?",
+        "Back and forth again.",
+        "Not much room left.",
+        "Right here is enough."
+      ],
+      "comicCaptions": [
+        "Turtle uses accumulated knowledge to find the next action.",
+        "Switching between work and logging screens is cumbersome.",
+        "Workbench cards and chat compete for screen space.",
+        "General questions stay in Wiki; chat sits beside the task while working."
+      ],
+      "comicIntro": "The Wiki's AI chat was more useful than I expected. But it didn't need to be on every screen."
+    }
   }
 ]
