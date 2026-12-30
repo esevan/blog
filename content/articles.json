@@ -2788,5 +2788,116 @@
     },
     "dateKind": "note",
     "comic": "agent-loop"
+  },
+  {
+    "slug": "design-for-partial-visibility",
+    "kind": "essay",
+    "category": "leadership",
+    "date": "2026-12-29",
+    "dateKind": "conversation",
+    "cover": "design-for-partial-visibility.svg",
+    "comic": "partial-visibility",
+    "ko": {
+      "title": "다 볼 수 없다는 것도 설계 조건이다",
+      "summary": "동기화 실행 빈도를 줄인 작은 결정 때문에 다운스트림의 시간 여유를 다시 생각하게 됐다. 모든 조직의 로그를 볼 수 없다면 내가 맡은 경계부터 안전하게 만들자.",
+      "alt": "세 개의 독립된 데이터 처리 구간과 가운데 구간의 조정 가능한 시간 여유",
+      "caption": "세 구간을 다 볼 수 없어도 내가 맡은 구간의 제약은 바꿀 수 있다.",
+      "sections": [
+        {
+          "title": "동기화 횟수를 줄였을 뿐인데",
+          "paragraphs": [
+            "데이터 누락의 원인을 다른 팀에서 파악하고 있었다. 나도 내가 맡은 동기화 파이프라인에 문제가 될 만한 게 없나 들여다봤다. 얼마 전 반복 동기화를 줄이려고, 변경이 있더라도 일정 시간 안에 이미 동기화한 데이터는 건너뛰도록 바꿨던 게 생각났다.",
+            "일일 배치 위주라고 생각했는데, 매일 기존 데이터를 지우고 새로 만드는 Full Refresh 테이블이 있었다. 원천에서 데이터를 만드는 시간은 일정하지 않았고, 다운스트림은 정해진 시각에 실행된다. 동기화 자체는 오래 걸리지 않지만, 재실행 제한에 걸린 순간부터 다운스트림까지 남는 시간이 꽤 짧을 수 있었다.",
+            "그날 데이터를 받지 못한 채 다음 날의 리프레시가 시작되면 어떨까? 다음 동기화가 성공해도 전날 데이터는 이미 없어졌을 수 있다. 동기화 성공 기록과 매일 필요한 데이터를 받았다는 것은 같은 이야기가 아니었다."
+          ]
+        },
+        {
+          "title": "내가 할 수 있는 결정",
+          "paragraphs": [
+            "원천 파이프라인, 동기화 파이프라인, 그리고 다운스트림. 세 개를 각각 다른 조직이 관리한다. 같은 회사라고 세 파이프라인의 로그와 완료 시각을 모두 볼 수 있는 건 아니다. 프로젝트도 다르고 각 조직의 이해관계와 우선순위도 다르다.",
+            "내가 발견한 시간 제약이 이번 문제의 원인인지는 조사 중이다. 그래도 해당 테이블의 동기화 제한만 줄이기로 했다. 다른 테이블까지 원래 정책으로 돌릴 필요는 없고, 이 테이블에 한해서 원천 처리시간의 변동을 흡수할 여유를 주면 된다. 동기화 횟수가 조금 늘어나는 비용은 감수할 수 있다."
+          ]
+        },
+        {
+          "title": "잘 보이는 시스템만 있는 게 아니다",
+          "paragraphs": [
+            "모니터링을 통합하면 좋은데, 큰 조직에서 늘 그렇게 할 수 있는 건 아니다. 그렇다고 다른 팀의 조사 결과가 나오기 전까지 내가 손댈 수 있는 문제를 놔두는 것도 이상하다. 각자가 자기 자리에서 찾은 구체적인 실패 경로를 줄이는 것부터 시작할 수 있다.",
+            "앞으로는 파이프라인을 설계할 때 실행 시점뿐 아니라 데이터를 누가 언제 소비하는지도 더 챙기고 싶다. 다른 조직의 내부 로그를 다 보는 대신, 경계에서 어느 데이터가 언제 준비됐고 소비됐는지를 알 수 있다면 좋겠지.",
+            "참, 모든 결정에는 영향이 발생한다. 다 볼 수 없다는 것도 처음부터 설계 조건으로 생각해야겠다."
+          ]
+        }
+      ],
+      "quote": "전체 시스템을 볼 수 없다는 사실 자체를 설계 조건으로 받아들인다.",
+      "comicNarration": [
+        "동기화 횟수를 줄인 거북이.",
+        "원천이 늦으면 소비 시각을 놓친다.",
+        "세 팀의 로그를 다 볼 수는 없다.",
+        "거북이는 자기 구간의 제한을 줄인다."
+      ],
+      "comicDialogue": [
+        "매번 보낼 필요는 없잖아.",
+        "어? 오늘 데이터는?",
+        "내가 볼 수 있는 건 여기까지.",
+        "일단 내가 맡은 곳부터."
+      ],
+      "comicCaptions": [
+        "동기화 빈도를 제한한다.",
+        "변동하는 원천 완료와 고정된 소비 시각 사이에서 여유가 부족해진다.",
+        "세 시스템의 모니터링 경계가 분리돼 있다.",
+        "해당 데이터의 동기화 제한을 줄이는 결정을 한다."
+      ],
+      "comicIntro": "세 파이프라인이 연결돼 있지만 거북이가 직접 관리하는 곳은 하나뿐이다."
+    },
+    "en": {
+      "title": "Designing for what I can't see",
+      "summary": "A small change to sync frequency made me rethink the time available to downstream jobs. When I can't see every team's logs, I can still make my own boundary safer.",
+      "alt": "Three independently managed data processing stages, with adjustable timing slack in the middle",
+      "caption": "I can't see all three stages, but I can change the constraints on the one I own.",
+      "sections": [
+        {
+          "title": "All I did was reduce the number of syncs",
+          "paragraphs": [
+            "Another team was investigating missing data, so I took a look at the sync pipeline I own to see whether it could contribute to the problem. I remembered a recent change: to avoid repeated syncs, we would skip a changed dataset if it had been synchronized within a certain time window.",
+            "I had been thinking mainly about daily batches, but one table was rebuilt from scratch every day. How long the source took to produce its data varied, while the downstream job ran on a fixed schedule. The sync itself was quick, but the cooldown could leave very little time before the downstream job started.",
+            "What if the next day's refresh began before we had received the previous day's data? Even a successful sync the next day couldn't bring back a snapshot that was already gone. A successful sync and receiving every day's data are two different things."
+          ]
+        },
+        {
+          "title": "The decision I can make",
+          "paragraphs": [
+            "There are three pipelines: the source, the sync, and the downstream consumer. Three teams own them. Being at the same company doesn't mean I can see every pipeline's logs and completion times. The projects are separate, and each team has its own interests and priorities.",
+            "Whether the timing constraint I found caused this incident is still being investigated. But I decided to shorten the cooldown for that particular table. There's no need to roll back the policy everywhere. I can give this table more room to absorb variation in source processing time. A few extra syncs are a cost I can live with."
+          ]
+        },
+        {
+          "title": "Not every system is fully visible",
+          "paragraphs": [
+            "Unified monitoring would help, but it isn't always feasible in a large organization. It also doesn't make much sense to leave a problem I can address untouched until another team's investigation is complete. Each team can start by eliminating the concrete failure paths it finds in its own area.",
+            "Next time I design a pipeline, I want to pay more attention to who consumes the data and when, not just when the jobs run. Instead of seeing every team's internal logs, it would be useful to know at the boundary which version of the data was ready, and when it was consumed.",
+            "Every decision has consequences. I should design for the fact that I can't see everything in the first place."
+          ]
+        }
+      ],
+      "quote": "Treat incomplete visibility into the whole system as a design constraint.",
+      "comicNarration": [
+        "Turtle cuts back on repeated syncs.",
+        "A late source can miss the consumer's deadline.",
+        "He can't see all three teams' logs.",
+        "Turtle shortens his own cooldown."
+      ],
+      "comicDialogue": [
+        "No need to send it every time.",
+        "Wait, where's today's data?",
+        "This is all I can see.",
+        "Start with the part I own."
+      ],
+      "comicCaptions": [
+        "Turtle limits sync frequency.",
+        "Variable source completion and a fixed consumer schedule can leave too little time.",
+        "Monitoring is split across three systems.",
+        "Turtle decides to shorten the cooldown for the dataset."
+      ],
+      "comicIntro": "Three pipelines are connected, but Turtle is responsible for just one."
+    }
   }
 ]

@@ -458,3 +458,16 @@ def graded_exam_paper(x,y):
     return group(paper,x,y,1)
 panel("agent-loop",3,turtle(129,107,.75,"happy",pose="point")+graded_exam_paper(246,125)+ground(126,200,87),"Turtle points to a graded exam sheet as a metaphor for scoring each agent",(166,65))
 panel("agent-loop",4,turtle(55,111,.76,"happy",pose="sit")+progress_monitor(.73)+ground(52,204,85),"AI independently evaluates the whole set of features and iterates toward the target score",(181,71))
+
+# Independently owned stages: a short timing window and the middle boundary that can change.
+a=coverbase()+r(85,112,145,100,MINT,INK,7,2.3)+r(275,112,150,100,LIGHT,INK,7,2.3)+r(470,112,145,100,MINT,INK,7,2.3)
+for x in (85,275,470):
+    a+=line(x+20,138,x+120,138,JADE,2.4)+line(x+20,164,x+96,164,JADE,2.4)
+a+=arrow(230,162,275,162)+arrow(425,162,470,162)+path("M253 88V243 M447 88V243",RUST,sw=2,dash="5 6")
+a+=line(296,235,404,235,JADE,3)+path("M296 227V243 M404 227V243",JADE,sw=2.6)+c(350,235,9,GOLD,INK,1.8)
+svg("design-for-partial-visibility.svg",700,350,a,"Three separate stages and the adjustable timing allowance in the middle")
+# A diary about data handoff across ownership boundaries.
+panel("partial-visibility",1,turtle(124,106,.73,"happy",pose="point")+scribble_node(241,149,.85)+scribble_arrow(252,150,288,150)+scribble_node(300,149,.85)+sketch_clock(272,180,.66)+ground(122,198,85),"Turtle limits repeated syncs")
+panel("partial-visibility",2,turtle(126,106,.73,"worried",pose="think")+sketch_clock(252,149,.98)+scribble_doc(292,143,.8)+sketch_alert(311,135,.56)+ground(123,198,84),"The fixed consumer schedule can beat the data",thought=True)
+panel("partial-visibility",3,turtle(118,106,.73,"neutral",pose="point")+sketch_flow(229,155,.70)+ink("M250 132V183 M292 132V183",1.4)+sketch_eye(269,184,.64)+ground(115,198,85),"Visibility stops at the ownership boundary")
+panel("partial-visibility",4,turtle(130,106,.73,"neutral",pose="point")+sketch_clock(254,152,.9)+ink("M242 181H276 M242 175V187 M276 175V187",1.5)+scribble_check(302,155,.8)+ground(127,198,85),"Turtle adjusts the timing constraint he owns")
