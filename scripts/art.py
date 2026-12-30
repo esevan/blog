@@ -143,8 +143,8 @@ def narration(label,lang):
     size=16.5;lines=wrap_caption(label,lang,378,size)
     if len(lines)>2:raise ValueError(f"Narration too long for two readable lines: {label}")
     return "".join(handwriting(v,21,17+i*21,lang,size) for i,v in enumerate(lines))
-def caption(label,lang,x,y,thought=False):
-    size=16.5;lines=wrap_caption(label,lang,205,size)
+def caption(label,lang,x,y,thought=False,max_width=205):
+    size=16.5;lines=wrap_caption(label,lang,max_width,size)
     if len(lines)>2:raise ValueError(f"Dialogue too long for two readable lines: {label}")
     w=max(caption_width(v,lang,size) for v in lines)+27
     h=35+21*(len(lines)-1)
@@ -316,7 +316,7 @@ svg("characters.svg",750,280,sheet,"Original hand-ink diary turtle: standing, th
 # summaries remain as HTML figcaptions. Each new scene is drawn from the essays.
 articles=json.loads((ROOT/"content/articles.json").read_text(encoding="utf-8"))
 comic_data={a["comic"]:a for a in articles if "comic" in a}
-def panel(story,index,body,desc,position=(178,65),thought=False):
+def panel(story,index,body,desc,position=(178,65),thought=False,dialog_width=205):
     # Slightly irregular border, fixed whitespace and one little narrative.
     frames=[
         "M5 5 Q202 3 414 6 L415 127 L413 260 Q208 262 5 260 L6 132 Z",
@@ -329,7 +329,7 @@ def panel(story,index,body,desc,position=(178,65),thought=False):
         narrative=entry["comicNarration"][index-1]
         dialogue=entry["comicDialogue"][index-1]
         frame=r(0,0,420,266,WHITE,rx=0)+ink(frames[index-1],1.35)
-        svg(f"{story}-{index}-{lang}.svg",420,266,frame+group(body,0,20)+narration(narrative,lang)+caption(dialogue,lang,*position,thought),f"{desc}. {narrative} {dialogue}")
+        svg(f"{story}-{index}-{lang}.svg",420,266,frame+group(body,0,20)+narration(narrative,lang)+caption(dialogue,lang,*position,thought,dialog_width),f"{desc}. {narrative} {dialogue}")
 
 # SDD: tiny office scenes, a quiet joke about the work that actually waits.
 panel("sdd",1,turtle(137,104,.76,"happy",pose="sit")+scribble_table(205,179,96)+scribble_laptop(226,143,.80)+scribble_check(276,130,.75)+ground(134,199,83),
@@ -490,28 +490,46 @@ a+=r(311,145,78,46,MINT,JADE,15,2.3)+c(333,168,4,JADE)+c(350,168,4,JADE)+c(367,1
 a+=arrow(311,168,301,168,JADE,2)+arrow(389,168,399,168,JADE,2)
 svg("a-chat-where-work-happens.svg",700,350,a,"Shared AI conversation appears in a full Wiki and beside the active task")
 
-# The ordinary workflow is the starting point, not an invented measurement.
+# A diary about the search burden, the tool loop, useful chat, and the
+# imagined reversal when the AI starts assigning work to its owner.
 def sketch_chat_screen(x,y,mode):
     body=ink("M1 1 L126 0 L127 75 L0 74 Z",1.65,WHITE)+ink("M3 12 L124 12 M52 75 L52 85 M72 75 L72 85 M40 85 L84 85",1.25)
-    if mode=="wiki":
-        body+=ink("M13 20 L77 20 L77 33 L13 33 Z M24 38 L113 38 L113 55 L24 55 Z M14 62 H111",1.15,WHITE)
-        body+=ink("M20 26 H60 M31 44 H99 M31 49 H85",.95)
-    elif mode=="switch":
-        body+=ink("M11 21 H48 V62 H11 Z M79 21 H114 V62 H79 Z M15 29 H39 M15 36 H35 M83 29 H108 M83 36 H103",1.1,WHITE)
-        body+=sketch_switch_arrows()
-    elif mode=="board":
-        body+=ink("M85 13 V72 M5 32 H82 M5 51 H82",1.15)
-        for xx in (9,32,55):
-            for yy in (16,35,54):
-                body+=ink(f"M{xx} {yy} h18 v12 h-18 z",.9,WHITE)
-        body+=ink("M90 23 H121 V35 H90 Z M93 44 H121 V56 H93 Z",.95,WHITE)
-    else:
-        body+=ink("M76 13 V72 M10 21 H65 M10 30 H58 M10 44 H63 M10 53 H51 M82 24 H119 V35 H82 Z M86 43 H119 V57 H86 Z M83 66 H119",1.15,WHITE)
-        body+=ink("M11 39 l3 3 6 -6 M11 48 l3 3 6 -6",.9)
+    if mode=="search":
+        body+=ink("M12 18 H114 V29 H12 Z M13 40 H58 M13 48 H94 M13 58 H69 M13 65 H85",1.05,WHITE)
+        body+=c(103,23,3.7,WHITE,BLACK,1.1)+ink("M106 26 L111 30",1.15)
+    elif mode=="loop":
+        # Generic cyclic tool-use diagram: ask, execute, return/result.
+        body+=r(13,34,19,16,WHITE,BLACK,2,1.15)+r(55,17,19,16,WHITE,BLACK,2,1.15)+r(97,34,19,16,WHITE,BLACK,2,1.15)
+        body+=ink("M32 42 Q40 24 55 25 M50 21 L55 25 L50 29 M74 25 Q89 24 97 42 M91 38 L97 42 L97 36 M97 52 Q64 73 32 52 M37 51 L32 52 L37 58",1.45)
+        body+=ink("M18 40 H27 M18 44 H25 M60 23 H69 M60 27 H66 M102 40 H111 M102 44 H108",.8)
+    elif mode=="chat":
+        body+=ink("M85 13 V73 M11 20 H67 V31 H11 Z M32 36 H77 V47 H32 Z M11 52 H65 V64 H11 Z",1.05,WHITE)
+        body+=ink("M18 25 H59 M39 41 H69 M18 57 H56 M94 22 H117 M94 34 H117 M94 46 H117 M94 58 H117",.85)
+        body+=ink("M90 32 l2 2 3 -4 M90 44 l2 2 3 -4 M90 56 l2 2 3 -4",.9)
     return group(body,x,y,.94)
-def sketch_switch_arrows():
-    return ink("M49 35 H76 M69 30 L76 35 L69 40 M78 51 H51 M58 46 L51 51 L58 56",1.3)
-panel("wiki-chat-workflow",1,turtle(101,113,.73,"happy",pose="point")+sketch_chat_screen(226,112,"wiki")+ground(98,205,88),"Turtle consults the accumulated Wiki",thought=True)
-panel("wiki-chat-workflow",2,turtle(100,111,.74,"worried",pose="think")+sketch_chat_screen(226,112,"switch")+ground(97,205,88),"Turtle switches between the conversation and work log",thought=True)
-panel("wiki-chat-workflow",3,turtle(103,111,.74,"worried",pose="point")+sketch_chat_screen(226,112,"board")+ground(100,205,88),"The Workbench cards compete with a chat panel")
-panel("wiki-chat-workflow",4,turtle(105,111,.74,"happy",pose="point")+sketch_chat_screen(226,112,"task")+ground(102,205,88),"The shared chat is kept beside the active task")
+def task_manager_screen():
+    # The fourth panel's speech balloon is drawn on the AI's portion
+    # of the screen, rather than over the turtle's head.
+    body=ink("M172 38 L404 37 L404 171 L171 170 Z",1.8,WHITE)+ink("M179 46 L396 45 L396 161 L179 162 Z M252 64 V160 M181 63 H396 M270 171 V186 M301 171 V186 M246 186 H326",1.15)
+    body+=ink("M189 74 H242 M189 86 H233 M189 98 H241 M189 125 H241 M189 137 H230 M189 149 H239",1)
+    body+=ink("M188 106 l3 3 5 -6 M188 116 l3 3 5 -6",1.25)
+    return body
+panel("wiki-chat-workflow",1,turtle(82,118,.74,"worried",pose="think")+scribble_stack(187,152,.86,6)+scribble_stack(222,166,.54,4)+sketch_chat_screen(268,116,"search")+ground(80,205,88),"Turtle tires of searching and reading a pile of task reports",(133,58),True,255)
+panel("wiki-chat-workflow",2,turtle(95,116,.74,"neutral",pose="think")+sketch_chat_screen(245,108,"loop")+scribble_mug(206,182,.70)+ground(92,205,88),"Turtle designs a repeating tool-call loop for chat",(168,58),True,235)
+panel("wiki-chat-workflow",3,turtle(91,124,.73,"happy",pose="point")+sketch_chat_screen(238,128,"chat")+scribble_check(365,119,.75)+ground(88,213,88),"Turtle gets work done in the finished Wiki chat",(112,59),True,265)
+panel("wiki-chat-workflow",4,turtle(65,118,.76,"worried",pose="rest")+task_manager_screen()+ground(63,208,86),"The AI in the task panel gives orders to Turtle",(239,85),False,155)
+
+# A reusable tool-call loop. Labels remain short and readable on mobile.
+loop=r(0,0,760,402,PAPER,LINE,12,1)
+loop+=r(32,25,696,42,LIGHT,None,10)+txt(380,51,"Workflow DSL  |  profile → agent → limits",18)
+loop+=r(42,115,145,74,MINT,JADE,10)+txt(114,143,"Agent / LLM",17)+txt(114,167,"decides",13)
+loop+=r(300,115,160,74,PAPER,JADE,10)+txt(380,143,"Controller",17)+txt(380,167,"validates",13)
+loop+=r(570,115,148,74,MINT,JADE,10)+txt(644,143,"Tools",17)+txt(644,167,"search / read",13)
+loop+=arrow(187,145,300,145)+txt(243,131,"tool call",13)
+loop+=arrow(460,145,570,145)+txt(515,131,"execute",13)
+loop+=arrow(570,176,460,176)+txt(515,200,"result",13)
+loop+=path("M380 189 V237 H114 V189",JADE,sw=3)+arrow(114,212,114,189)+txt(241,257,"result → next round",15,JADE)
+loop+=path("M380 237 V290",INK,sw=3)+arrow(380,276,380,301,INK)
+loop+=r(244,301,272,67,MINT,JADE,10)+txt(380,327,"Final answer",18)+txt(380,349,"or declared limit",13)
+loop+=txt(644,241,"Wiki / Task / Image",12)+txt(644,264,"allowed scopes only",12,JADE)
+svg("wiki-chat-agent-loop.svg",760,402,loop,"Reusable controller tool-call loop with declared limits")

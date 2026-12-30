@@ -145,6 +145,9 @@ def render_article(article,lang):
         for example in (section.get("contractExample"),section.get("codeExample"),section.get("profileExample")):
             if not example:continue
             s+=f'<figure class="visual code-example"><div class="visual-head"><h3>{e(example["heading"])}</h3><span class="badge">{e(example["language"].upper())}</span></div><pre><code class="language-{e(example["language"])}">{e(example["code"])}</code></pre><figcaption>{e(example["caption"])}</figcaption></figure>'
+        if section.get("illustration"):
+            v=section["illustration"]
+            s+=f'<figure class="visual"><div class="visual-head"><h3>{e(v["heading"])}</h3></div>{image(current,v["asset"],v["heading"])}<figcaption>{e(v["caption"])}</figcaption></figure>'
         s+='</section>'
         sections.append(s)
         if article["kind"]=="explainer":
