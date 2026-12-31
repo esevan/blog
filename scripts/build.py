@@ -140,6 +140,8 @@ def render_article(article,lang):
     sections=[]
     for i,section in enumerate(d["sections"]):
         s=f'<section id="s{i+1}"><h2>{e(section["title"])}</h2>'+''.join(f'<p>{e(p)}</p>' for p in section["paragraphs"])
+        if section.get("entries"):
+            s+=''.join(f'<p><strong>{e(entry["title"])}</strong><br>{e(entry["text"])}</p>' for entry in section["entries"])
         if section.get("bullets"):s+='<ul>'+''.join('<li>'+e(b)+'</li>' for b in section["bullets"])+'</ul>'
         if section.get("contractExample") and d.get("architecture"):s+=declaration_architecture(current,lang,d["architecture"])
         for example in (section.get("contractExample"),section.get("codeExample"),section.get("profileExample")):

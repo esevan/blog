@@ -583,3 +583,17 @@ for lang in ("ko","en"):
         b+=r(x,306,200,102,PAPER,LINE,8,1.5)+txt(x+100,337,label,20,INK)
         b+=txt(x+62,385,"15",29,RUST)+arrow(x+88,374,x+121,374,JADE,2.7)+txt(x+150,385,"0",29,JADE)
     svg(f"pit-of-success-input-boundary-{lang}.svg",680,430,b,"Shared input behavior and measured before-after React commits for work log, comment and refinement fields")
+
+# Year-end reflection: small notes converge on a plan beside a computer.
+a=coverbase()
+a+=r(66,53,248,242,PAPER,INK,11,2.2)+line(92,94,287,94,JADE,2)
+for yy in (115,148,181,214,247):
+    a+=r(91,yy,14,14,MINT,JADE,3,1.5)+line(119,yy+7,268-(yy%3)*18,yy+7,INK,2)
+a+=monitor(438,89,1.85)+r(421,242,200,47,PAPER,INK,7,2)
+a+=line(440,257,601,257,JADE,2)+line(440,274,564,274,INK,2)
+a+=arrow(316,173,416,173,JADE,3)+c(365,173,15,GOLD,INK,1.7)
+svg("what-i-valued-in-ai-era-2026.svg",700,350,a,"A year of notes turns into a plan for building with AI")
+panel("year-end-ai-value",1,turtle(83,119,.74,"worried",pose="think")+scribble_stack(215,170,.85,5)+typing_screen(266,131)+ground(81,208,86),"Turtle worries about keeping up with new tools",(145,57),True,240)
+panel("year-end-ai-value",2,turtle(84,123,.74,"neutral",pose="sit")+scribble_doc(226,151,1.1)+scribble_stack(294,174,.75,3)+scribble_table(205,203,140)+ground(81,211,86),"Turtle revisits his engineering notes",(149,57),True,240)
+panel("year-end-ai-value",3,turtle(83,123,.74,"happy",pose="point")+sketch_chat_screen(228,125,"loop")+scribble_check(367,143,.75)+ground(81,211,86),"Turtle builds a system and its evaluation loop",(135,57),True,250)
+panel("year-end-ai-value",4,turtle(85,123,.74,"happy",pose="think")+scribble_doc(234,149,1.06)+scribble_laptop(300,161,1.04)+scribble_mug(208,186,.62)+ground(83,211,86),"At the end of the year Turtle considers what to build next",(143,57),True,245)

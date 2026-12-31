@@ -3303,5 +3303,288 @@
         }
       ]
     }
+  },
+  {
+    "slug": "what-i-valued-in-ai-era-2026",
+    "kind": "essay",
+    "category": "career",
+    "date": "2026-12-31",
+    "dateKind": "conversation",
+    "cover": "what-i-valued-in-ai-era-2026.svg",
+    "comic": "year-end-ai-value",
+    "relatedSlugs": [
+      "ai-career-pivot",
+      "problem-driven-engineering",
+      "llm-wiki-agent-workflow-latency",
+      "experience-in-the-pit-of-success"
+    ],
+    "ko": {
+      "title": "2026년, AI 시대에 내 가치를 고민하다",
+      "summary": "AI 때문에 초조할 때마다 내가 해왔던 일과 앞으로 할 일을 돌아봤다. 한 해 동안 쌓인 17가지 생각.",
+      "alt": "노트와 컴퓨터 사이로 이어지는 길을 따라 여러 생각이 하나의 설계로 모이는 그림",
+      "caption": "한 해 동안 고민한 것들을 다시 펼쳐봤다.",
+      "sections": [
+        {
+          "title": "2월, 너무 초조해하지 말자",
+          "paragraphs": [
+            "올해 AI 때문에 초조해질 때마다 내가 어떤 가치를 가진 사람인지, 앞으로 어떤 가치를 만들어야 할지 생각했다. 작년 아키텍처 설계를 하다가 AI가 거의 다 한 것 같아 현타가 왔던 게 시작이었다.",
+            "2월에 적어둔 문장 중에 '너무 초조해하지 말자'라는 말이 있다. 그 뒤로 어떻게 생각이 바뀌었는지 올해 적어둔 것들을 다시 읽어봤다."
+          ]
+        },
+        {
+          "title": "2~3월 · 나의 방향",
+          "paragraphs": [],
+          "entries": [
+            {
+              "title": "1. (2월) 모든 AI 도구를 알 필요는 없다.",
+              "text": "AI가 접목되지 않는 분야가 점점 줄어든다고 해서 모든 도구를 공부할 필요는 없다. 필요한 곳에 귀를 기울이고, 필요할 때 배워 쓰면 된다. 다만 내가 익숙한 방식만 고집하지 말고 충분히 써보자."
+            },
+            {
+              "title": "2. (2~3월) 조직과 커리어의 방향을 맞추자.",
+              "text": "내 커리어를 키우는 일과 조직이 원하는 일을 꼭 따로 볼 필요는 없다. 지금 내가 가진 경험이 조직의 새로운 요구와 만나는 지점을 찾아 피벗하는 게 내게는 더 나은 기회일 수 있다."
+            },
+            {
+              "title": "3. (3월) 아키텍트는 결정을 내리는 사람이다.",
+              "text": "AI에게 방향을 주지 않았더니 열심히 이상한 코드를 만들기도 했다. 요구사항의 우선순위와 대안의 트레이드오프를 정하고 ADR에 남기자. 어떤 코드를 만들 것인가를 결정하는 일이 달라진 건 아니다."
+            },
+            {
+              "title": "4. (3월) 풀 문제를 잘 고르는 것도 실력이다.",
+              "text": "성능 개선이라는 말만으로 설명되던 문제가 실제로는 데이터 보호 범위를 넓힐 수 있는 문제였다. 조직에 어떤 문제가 중요한지 정의하는 능력도 시니어 엔지니어의 몫이다."
+            },
+            {
+              "title": "5. (3월) 매니저는 일이 흐르게 하는 사람이다.",
+              "text": "얼마나 많은 일이 나를 거치지 않고 정상적으로 진행되는지 생각해봤다. 내가 열심히 처리하는 것보다 의사결정을 빠르게 하고, 팀이 스스로 일할 수 있는 구조를 만드는 게 중요하다."
+            }
+          ]
+        },
+        {
+          "title": "7~9월 · 어떤 가치를 만드는가",
+          "paragraphs": [],
+          "entries": [
+            {
+              "title": "6. (7~8월) 기술 이름보다 해결하는 문제로 나를 정의하자.",
+              "text": "내가 어떤 기술을 얼마나 잘 쓰는지보다 어떤 문제를 해결하는 사람인지, 그 문제가 얼마나 시장에 닿아 있는지가 중요해졌다. 나는 비효율을 발견하고 정보와 업무가 흐르도록 만드는 일을 해왔다."
+            },
+            {
+              "title": "7. (9월) AI의 풍요를 어떻게 성과로 보여줄까.",
+              "text": "같은 인력으로 얼마나 더 많은 일을 할 수 있을까? 인건비를 줄이거나 티켓 수를 늘리는 것만으로는 부족하다. 늘어난 생산능력이 새로운 가치를 만들었는지 측정하고 싶다."
+            }
+          ]
+        },
+        {
+          "title": "9~11월 · 만드는 방식의 변화",
+          "paragraphs": [],
+          "entries": [
+            {
+              "title": "8. (9~11월) 도구를 만드는 비용이 달라졌다.",
+              "text": "비효율을 찾아 도구를 만드는 속도가 기존 도구를 사용하는 속도를 앞선다면, 일회성 작업에도 소프트웨어를 만들어 볼 만하다. 실험 비용이 낮아진 만큼 무엇을 만들지 판단하는 기준도 바뀐다."
+            },
+            {
+              "title": "9. (11월) AI를 활용하는 데도 설계 패턴이 있다.",
+              "text": "BigQuery MCP 에이전트에 검색 범위와 쿼리 실행 방식을 정리했더니 20분 걸리던 응답이 2~3분으로 줄었다. 프롬프트만이 아니라 도구의 책임과 실행 순서도 설계해야 한다."
+            },
+            {
+              "title": "10. (11월) Do the needful.",
+              "text": "AI 덕에 할 수 있는 일의 범위가 커졌는데 기존 역할에 스스로를 가둘 필요가 있을까. 필요한 일을 발견하면 내 책임 범위에서 먼저 시작하고, 기회가 왔을 때 더 큰 일을 맡을 수 있도록 준비하자."
+            },
+            {
+              "title": "11. (11월) 팀의 기본기는 여전히 필요하다.",
+              "text": "코드는 AI가 만들어도 결국 사람이 운영한다. 기술 표준, 보안, 성능, 운영성과 책임 소재는 여전히 중요하다. 좋은 방법론도 스펙과 프로세스만 쌓다가 배포를 늦추면 의미가 없다."
+            }
+          ]
+        },
+        {
+          "title": "12월 · AI와 함께 일하는 구조",
+          "paragraphs": [],
+          "entries": [
+            {
+              "title": "12. (12월) 모델이 똑똑해져도 정보가 저절로 생기지는 않는다.",
+              "text": "암묵지, 흩어진 자료, 권한 밖의 데이터는 모델 성능만으로 해결되지 않는다. 사람이 일할 때 지식과 결정이 자연스럽게 쌓이는 구조를 만들고 싶어진 이유다."
+            },
+            {
+              "title": "13. (12월) AX와 AI Native를 함께 생각하자.",
+              "text": "기존 업무에서 비효율을 덜어내는 AX는 기업의 수명을 연장할 수 있다. 새 기술을 전제로 전에 없던 제품을 만드는 AI Native는 시장을 바꿀 수 있다. 개인도 두 방향을 함께 고민할 필요가 있다."
+            },
+            {
+              "title": "14. (12월) 사람의 판단과 책임은 어디에 필요한가.",
+              "text": "고객이 사과나 신뢰 회복을 원하는 상황에서는 내용만큼 누가 말하는지도 중요하다. 조직 간 업무에서도 모든 정보를 알 수는 없으니, 내가 발견한 위험부터 내 권한 안에서 줄여 보자."
+            },
+            {
+              "title": "15. (12월) Testability는 사람만을 위한 것이 아니었다.",
+              "text": "LLM Wiki의 Agent, Workflow, Contract를 선언형으로 분리하고 평가셋을 만들었다. AI가 넓은 범위에서 결과를 검증하며 스스로 개선할 수 있게 되니, 예전보다 개선 루프를 짜기가 훨씬 편해졌다."
+            },
+            {
+              "title": "16. (12월) 기능은 풍부하게, UI는 단순하게.",
+              "text": "누구나 소프트웨어를 만들 수 있다면 아이디어와 그것을 수용할 아키텍처의 감, 그리고 실제 사용자 경험에서 오는 결정이 차이를 만들 것 같다. LLM Wiki를 써보며 UI를 여러 번 바꾼 이유다."
+            },
+            {
+              "title": "17. (12월) Pit of Success.",
+              "text": "AI가 만든 기능에서 비슷한 버그가 반복됐다. 공통 구조를 만들어 애초에 같은 실수를 하기 어렵게 했다. 느리게 개발하던 시대에 배운 패턴과 설계 원칙은 지금도 쓸모가 있다."
+            }
+          ]
+        },
+        {
+          "title": "내년에도 일단 만들어 보자",
+          "paragraphs": [
+            "아직 답을 못 찾은 것도 있다. 늘어난 생산능력이 실제 사업 성과로 이어지는 걸 어떻게 측정할지, 내가 중요하게 여기는 판단을 다른 사람과 AI가 할 수 있도록 어떻게 시스템에 남길지.",
+            "올해 초에는 내 경험이 여전히 가치 있어야 한다는 생각에 초조했다. 연말에는 그 경험을 가지고 AI와 함께 무엇을 더 만들어 볼 수 있을지가 궁금해졌다. 내년에도 일단 만들어 보려고 한다."
+          ]
+        }
+      ],
+      "quote": "내가 잘 만드는 것에서, AI와 팀이 잘 만들도록 설계하는 것으로.",
+      "comicNarration": [
+        "2월, 새로운 AI 도구가 계속 나왔다.",
+        "그동안 하던 일을 돌아봤다.",
+        "직접 AI와 소프트웨어를 만들었다.",
+        "12월, 한 해의 기록을 펼쳤다."
+      ],
+      "comicDialogue": [
+        "이걸 다 배워야 하나?",
+        "내가 잘하던 건 뭘까?",
+        "다음엔 더 잘 만들게 해보자.",
+        "내년엔 뭘 만들어볼까?"
+      ],
+      "comicCaptions": [
+        "거북이가 AI 도구 앞에서 고민한다.",
+        "그동안의 업무 경험을 노트에서 찾아본다.",
+        "AI와 함께 시스템을 설계하고 검증한다.",
+        "연말에 기록을 읽고 다음 작업을 생각한다."
+      ],
+      "comicIntro": "올해의 거북이는 생각보다 많이 만들었다."
+    },
+    "en": {
+      "title": "2026: Figuring out my value in the AI era",
+      "summary": "Whenever AI made me anxious, I returned to the work I'd done and the work I wanted to do. Seventeen reflections from the year.",
+      "alt": "Notes and a computer connected by a path, with ideas converging into a design",
+      "caption": "Looking back through a year's worth of questions.",
+      "sections": [
+        {
+          "title": "February: Don't get too anxious",
+          "paragraphs": [
+            "Whenever AI made me anxious this year, I found myself thinking about what I bring to the table and what kind of value I should create next. It started last year, when I looked at an architecture design and wondered whether AI had done most of the work.",
+            "In a note from February, I told myself not to get too anxious. Looking back through the rest of the year's notes, here's how my thinking evolved."
+          ]
+        },
+        {
+          "title": "February–March · Finding my direction",
+          "paragraphs": [],
+          "entries": [
+            {
+              "title": "1. (February) I don't need to know every AI tool.",
+              "text": "AI is finding its way into almost every field. I can learn the tools when I need them, as long as I keep experimenting instead of clinging to the way I've always worked."
+            },
+            {
+              "title": "2. (February–March) Align my career with the organization.",
+              "text": "Building my career and helping the organization don't have to be separate goals. I can find new opportunities where my existing experience meets what the organization needs next."
+            },
+            {
+              "title": "3. (March) An architect makes decisions.",
+              "text": "Without direction, AI can work tirelessly on the wrong design. Prioritize requirements, choose between trade-offs, and record the decision in an ADR. Someone still needs to decide what code ought to be written."
+            },
+            {
+              "title": "4. (March) Choosing the right problem is a skill.",
+              "text": "What looked like an extractor performance problem was also a question of expanding data protection coverage. A senior engineer needs to identify which problems actually matter to the organization."
+            },
+            {
+              "title": "5. (March) A manager keeps work flowing.",
+              "text": "I started asking how much work could move forward without passing through me. It's more valuable to reduce decision latency and help the team work independently than to personally handle every task."
+            }
+          ]
+        },
+        {
+          "title": "July–September · What value am I creating?",
+          "paragraphs": [],
+          "entries": [
+            {
+              "title": "6. (July–August) Define myself by the problems I solve.",
+              "text": "The tools I know and how well I use them matter less than which problems I solve and how close those problems are to the market. Looking back, I've spent much of my career finding inefficiencies and helping information and work flow."
+            },
+            {
+              "title": "7. (September) How do I measure AI-enabled abundance?",
+              "text": "How far can we go with the capacity we already have? Lower payroll and more closed tickets don't tell the whole story. I want to measure whether our increased capacity creates new value."
+            }
+          ]
+        },
+        {
+          "title": "September–November · Changing how I build",
+          "paragraphs": [],
+          "entries": [
+            {
+              "title": "8. (September–November) The economics of building tools have changed.",
+              "text": "If I can spot an inefficiency and build a tool faster than I can get the job done with existing tools, even a one-off tool makes sense. Cheaper experiments change what is worth building."
+            },
+            {
+              "title": "9. (November) AI applications need design patterns too.",
+              "text": "Redesigning query execution and search scope in a BigQuery MCP agent brought a roughly 20-minute response down to two or three minutes. Beyond prompts, I need to design tool responsibilities and execution order."
+            },
+            {
+              "title": "10. (November) Do the needful.",
+              "text": "AI has expanded the scope of what I can handle. Why box myself into my old role? I can start with the work that needs doing within my responsibility and prepare for a bigger role when the opportunity comes."
+            },
+            {
+              "title": "11. (November) Teams still need engineering fundamentals.",
+              "text": "AI may write the code, but people still run the system. Standards, security, performance, operability and ownership matter. Even a good methodology loses its point if specs and processes pile up and slow down delivery."
+            }
+          ]
+        },
+        {
+          "title": "December · Designing how I work with AI",
+          "paragraphs": [],
+          "entries": [
+            {
+              "title": "12. (December) Better models don't magically create information.",
+              "text": "Tacit knowledge, scattered information and inaccessible data aren't solved by a more intelligent model alone. I want systems that capture knowledge and decisions naturally as people work."
+            },
+            {
+              "title": "13. (December) Think about both AX and AI-native products.",
+              "text": "AI transformation can extend the life of an existing business by removing inefficiencies. AI-native products can create markets that didn't exist before. I want to consider both paths in my career too."
+            },
+            {
+              "title": "14. (December) Where do human judgment and responsibility matter?",
+              "text": "When a customer wants an apology or their trust restored, who speaks matters as well as what they say. Across organizational boundaries, I can't see everything either. I can still address the risks I've discovered within my own responsibility."
+            },
+            {
+              "title": "15. (December) Testability was not just for humans.",
+              "text": "I separated LLM Wiki's agents, workflows and contracts into declarative definitions and built evaluation sets. Once AI could validate its output over a broader scope, it was much easier to run an improvement loop."
+            },
+            {
+              "title": "16. (December) Rich capabilities, simple UI.",
+              "text": "If anyone can build software, ideas, architectural judgment and decisions informed by real usage may make the difference. It's why I kept changing LLM Wiki's UI while using it myself."
+            },
+            {
+              "title": "17. (December) Pit of Success.",
+              "text": "Similar bugs kept cropping up in AI-built features. I built a shared structure that makes those mistakes harder to repeat. The patterns and design principles I learned when development was slower still matter."
+            }
+          ]
+        },
+        {
+          "title": "Next year, keep building",
+          "paragraphs": [
+            "Some questions are still open. How do I measure the business value of increased capacity? How do I carry the judgment I care about into systems where other people and AI can use it?",
+            "Early in the year, I was anxious about whether my experience would still matter. Now I'm curious about what else I can build with AI using that experience. Next year, I'll keep building."
+          ]
+        }
+      ],
+      "quote": "From building well myself to designing for AI and teams to build well.",
+      "comicNarration": [
+        "February: New AI tools kept coming.",
+        "I looked back at the work I'd done.",
+        "I built software with AI.",
+        "December: I opened the year's notes."
+      ],
+      "comicDialogue": [
+        "Do I need to learn all of this?",
+        "What have I been good at?",
+        "Let's make the next one better.",
+        "What should I build next year?"
+      ],
+      "comicCaptions": [
+        "Turtle wonders how to keep up with new AI tools.",
+        "He looks through notes of past engineering work.",
+        "He designs and tests a system with AI.",
+        "At year's end he rereads his notes and thinks about the next project."
+      ],
+      "comicIntro": "Turtle did quite a bit of building this year."
+    }
   }
 ]

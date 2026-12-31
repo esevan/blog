@@ -86,6 +86,8 @@ for a in articles:
     for ks,es in zip(ko["sections"],en["sections"]):
         if len(ks["paragraphs"])!=len(es["paragraphs"]) or len(ks.get("bullets",[]))!=len(es.get("bullets",[])):
             errors.append(f"{a['slug']}: paragraph or bullet parity")
+        if len(ks.get("entries",[]))!=len(es.get("entries",[])) or any(not all(entry.get(k,"").strip() for k in ("title","text")) for section in (ks,es) for entry in section.get("entries",[])):
+            errors.append(f"{a['slug']}: reflection entries incomplete or differ across languages")
         for example_key in ("codeExample","contractExample","profileExample"):
             if not (ks.get(example_key) or es.get(example_key)):continue
             kex,eex=ks.get(example_key,{}),es.get(example_key,{})
