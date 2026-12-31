@@ -3130,5 +3130,178 @@
       ],
       "comicIntro": "I started with a search box and ended up in a chat box. Now I'm not sure who's giving orders to whom."
     }
+  },
+  {
+    "slug": "experience-in-the-pit-of-success",
+    "kind": "essay",
+    "category": "architecture",
+    "date": "2026-12-31",
+    "dateKind": "conversation",
+    "cover": "experience-in-the-pit-of-success.svg",
+    "comic": "pit-of-success",
+    "relatedSlugs": [
+      "llm-wiki-agent-workflow-latency",
+      "a-chat-where-work-happens"
+    ],
+    "ko": {
+      "title": "Pit of Success",
+      "summary": "예전 장애 회고에서 들었던 질문이 생각났다. AI가 만들어 주는 기능마다 비슷한 버그가 반복되니, 경험으로 익힌 설계 원칙이 왜 여전히 필요한지 조금 더 알 것 같다.",
+      "alt": "서로 다른 입력 화면이 하나의 공통 입력 구조를 통과하고 검증을 거치는 그림",
+      "caption": "화면이 다르다고 입력 처리까지 매번 새로 만들 필요는 없었다.",
+      "sections": [
+        {
+          "title": "또 입력창이 느려졌다",
+          "paragraphs": [
+            "LLM Wiki에서 타이핑을 하는데 또 글자가 버벅댔다. 얼마 전 Wiki 대화에서도 비슷한 문제가 있었다. 기존 대화에 Markdown, 다이어그램, 참조 문서가 많이 쌓여 있으면 입력 한 글자가 화면의 다른 부분까지 갱신하고 있었다.",
+            "그때는 입력 상태를 분리해서 해결했는데, 비슷한 입력창을 만들 때마다 다시 걱정해야 했다. 작업로그, 댓글, 작업 세션, 다듬기 대화. 하나씩 수정하는 것도 일이지만 새 입력창이 생길 때마다 이걸 기억해서 리뷰해야 한다는 게 더 신경 쓰였다.",
+            "그러다 예전에 장애를 냈을 때의 포스트모텀이 떠올랐다. 당시 한 임원분이 이런 버그를 경험해 본 시니어 개발자가 리뷰했다면 나았을지 물으셨다. 그때는 속으로 '엥?' 싶었다. 지금 와서 생각하니 그 질문에는 버그를 보고 원인을 떠올리는 능력, 비슷한 위험을 예상하는 경험 얘기가 있었던 것 같다."
+          ]
+        },
+        {
+          "title": "입력창이 다르다고 입력 방식까지 달라야 하나",
+          "paragraphs": [
+            "채팅에는 전송 버튼과 첨부파일이 필요하고, 검색에는 입력창 하나면 된다. 작업로그에도 이미지를 붙일 수 있어야 한다. 모든 입력폼을 한 컴포넌트에 몰아넣으면 결국 안 쓰는 버튼과 옵션까지 달고 다닐 것 같았다.",
+            "그래서 동작만 공통화했다. 브라우저가 입력 중인 문장을 관리하고, React에는 비어 있는지 같은 필요한 상태만 전달한다. Enter로 전송하는 화면은 한글 조합 입력을 구분하고, 편집 중인 문장은 실제 제출할 때 읽는다. 이미지와 파일을 붙여넣는 처리도 공통 코어를 쓴다. 무슨 파일을 허용하는지, 어떻게 보여주고 저장하는지는 기존 화면이 결정한다.",
+            "Wiki 채팅과 Capture, 작업로그, 댓글, 다듬기와 Knowledge 수정 대화, Codex 작업 세션에 이 구조를 적용했다. 새 입력창은 TextInput 또는 TextEditor로 시작하면 된다. 기존의 화면 배치와 버튼은 그대로 놔뒀다.",
+            "작업로그 20개와 다듬기 대화 20개를 놓은 동일한 테스트에서 첫 입력 후 15자를 더 쳐 봤다. 변경 전에는 작업로그, 댓글, 다듬기 대화에서 각각 React 커밋이 15회씩 발생했다. 공통 코어를 적용한 후에는 세 경우 모두 0회였다. 한 번 잘 돌아가는 것보다 다음 기능을 만들 때도 이 결과를 유지하는 게 중요했다.",
+            "이번에는 공통 입력 코어를 만들고 끝내지 않았다. 새 소스에서 직접 input이나 textarea를 만들면 ESLint가 오류를 내도록 했다. 기존 입력들을 단번에 갈아엎는 대신 이전 대상 목록을 두고 그 목록이 늘어나지 않게 했다. 새 화면은 좋은 경로가 더 쉽도록 하고, 실수할 경로는 검사로 막았다."
+          ],
+          "illustration": {
+            "heading": "입력 구조의 공통화",
+            "asset": "pit-of-success-input-boundary-ko.svg",
+            "caption": "첫 입력 후 15자를 추가한 동일한 테스트. 작업로그·댓글·다듬기 입력 각각 React 커밋 15회 → 0회. 이때 전송이나 저장은 하지 않았다."
+          }
+        },
+        {
+          "title": "문제를 대하는 네 가지 방식",
+          "paragraphs": [
+            "예전부터 문제를 대하는 방식에 몇 가지 유형이 있다고 생각했다. 같은 이슈가 나도 어디까지 바꿀지는 사람마다 다르다.",
+            "1. Quick Fix. 이슈가 났네? 바로 고친다. 지금 발생한 문제는 해결됐다.",
+            "2. Documentation-Driven. 자주 발생하는 이슈니까 문서화를 잘해서 규칙을 지키게 하자. 혹시 모르니 컨플루언스에도, 코드에도, README에도 써놔야지.",
+            "3. Defensive Coding. 아, 이거 또 이슈 나겠군. 방어 코드를 넣어 놓자.",
+            "4. Pit of Success. 공통 프레임워크를 만들어서 이슈를 일으킬 만한 공통 제약은 프레임워크 레벨에서 처리하는 게 낫겠군.",
+            "번외. 이슈가 났어? 그럼 어떻게 고칠지 논의해 보자. × 100. 미팅은 아직 끝나지 않았다.",
+            "Microsoft에서 CLR 성능을 다뤘던 Rico Mariani가 2003년 무렵 소개한 표현이 있다. Pit of Success. 직역하면 성공의 구덩이다. 개발자가 높은 산을 올라가야 좋은 결과를 얻는 게 아니라, 플랫폼을 그냥 자연스럽게 쓰다 보면 올바른 구현에 도달하도록 만들자는 뜻이다. Framework Design Guidelines에도 이 원칙이 나온다.",
+            "첫 번째 방식으로 충분한 이슈도 있다. 두 번째, 세 번째 방식이 맞는 이슈도 있고 모든 버그마다 프레임워크를 만드는 건 또 다른 문제다. 다만 동일한 문제가 여러 화면에서 반복된다면 나는 그때부터는 버그보다 개발 방식을 고치는 쪽으로 생각이 기운다.",
+            "클린 코드나 공통 모듈, 아키텍처의 의존성 제약도 원래 여러 개발자가 함께 좋은 시스템을 만들기 위한 방법이었다. 소프트웨어 회사가 몸집을 키우면서 코드가 대량 생산되던 시절에 이미 필요한 것들이었다. 지금은 한 사람이 AI로 훨씬 많은 코드를 만들어 낼 수 있다. 그래서 오히려 이런 원칙이 더 절실해졌다.",
+            "같은 종류의 버그를 경험해 본 사람이라면 한 화면의 버그를 고친 다음 다른 화면도 살펴볼 수 있다. 더 나아가 다음 개발자가 그 문제를 다시 만들지 않도록 공통 구조나 검사로 남길 수도 있다. 코드를 잘 짜는 것과 이런 징후를 알아보는 건 조금 다른 능력이다.",
+            "물론 AI도 반복되는 원인을 찾아내고 컴포넌트를 설계하고 테스트를 만들 수 있다. 나 역시 이번 작업에서 도움을 받았다. 기능 구현 경험의 가치가 없어졌다는 말은 아니다. 다만 기능 하나를 구현하는 데 걸리는 시간이 줄어들수록, 무엇이 반복되는 실패인지 알아차리고 어디에 제약을 걸지 결정하는 경험이 상대적으로 더 중요해지는 것 같다.",
+            "며칠 전에는 Testability가 사람만을 위한 것이 아니었다는 생각을 글로 적었다. 이번에는 좋은 설계에 대해서도 같은 생각이 들었다. AI가 버그를 안 만들게 되는 날이 온다면 모르겠지만, 지금은 내가 겪었던 삽질을 코드 리뷰에서만 꺼내 쓰기에는 좀 아깝다.",
+            "굉장히 빠른 연산을 최적화할 때는 시뮬레이션을 돌리며 일부러 속도를 늦추기도 한다. 초고속 카메라로 촬영한 영상을 천천히 돌려 보면 눈으로는 보이지 않던 문제가 보인다. 패턴을 발견하고 나서야 무엇을 고쳐야 할지 알 수 있다.",
+            "AI로 모든 것이 빨라지는 지금, 우리는 이미 개발이 느리게 돌아가던 시대를 살아봤다. 굳이 다시 속도를 늦춰 들여다보지 않아도 알아볼 수 있는 패턴들이 있다. 그때 쌓은 경험과 익힌 설계 원칙이 지금도 가치 있는 이유라고 생각한다."
+          ]
+        }
+      ],
+      "quote": "경험을 새 코드가 만들어지는 길에 남겨두고 싶다.",
+      "comicNarration": [
+        "채팅창의 입력 렉을 발견했다.",
+        "이번에는 같은 이슈가 작업로그에도 났다.",
+        "또 문제가 날 것 같아 입력 코드를 살펴봤다.",
+        "입력창이 늘어날 때마다 고치기는 싫었다."
+      ],
+      "comicDialogue": [
+        "일단 이 화면 고치자.",
+        "컨플, 코드, README에도 써놔야지.",
+        "여기 방어 코드 넣어 놓자.",
+        "공통 코어로 만들고 검사까지 걸자."
+      ],
+      "comicCaptions": [
+        "거북이가 당장 입력 오류가 난 화면을 고친다.",
+        "반복되는 이슈를 문서와 규칙으로 설명한다.",
+        "발생 가능성을 예상하고 코드에 방어 장치를 넣는다.",
+        "여러 화면에 공통으로 사용하는 코어와 검사로 실수를 방지한다."
+      ],
+      "comicIntro": "같은 입력 렉을 두고도 해결하는 범위는 제각각이다.",
+      "sourceLinks": [
+        {
+          "url": "https://ricomariani.medium.com/the-pit-of-success-cfefc6cb64c8",
+          "label": "Rico Mariani · The Pit of Success"
+        },
+        {
+          "url": "https://api.pageplace.de/preview/DT0400.9780135896501_A41640626/preview-9780135896501_A41640626.pdf#page=60",
+          "label": "Framework Design Guidelines (3판) · 2.2절"
+        }
+      ]
+    },
+    "en": {
+      "title": "Pit of Success",
+      "summary": "A question from an old incident postmortem came back to me. As similar bugs kept turning up in AI-built features, I began to appreciate why design principles learned through experience still matter.",
+      "alt": "Different input screens share one input core and a common validation gate",
+      "caption": "Different screens didn't need different input-handling implementations.",
+      "sections": [
+        {
+          "title": "The input field was lagging again",
+          "paragraphs": [
+            "I was typing in LLM Wiki, and the characters were lagging again. I'd had a similar problem in Wiki chat recently. With enough Markdown, diagrams and references in the conversation, typing one character could trigger updates elsewhere on the screen.",
+            "I'd fixed it by isolating the input state, but I still had to worry about each new input field. Work logs, comments, work sessions, refinement chat. Fixing them one by one was tedious enough. I was more bothered by the thought of having to remember this issue whenever I reviewed another input field.",
+            "It reminded me of an old incident postmortem. An executive asked whether a review from a senior developer who'd encountered this kind of bug would have helped. At the time, my reaction was basically, 'Huh?' Looking back, I think he was talking about experience in recognizing a familiar pattern and anticipating the risk."
+          ]
+        },
+        {
+          "title": "Different screens don't need different input mechanics",
+          "paragraphs": [
+            "Chat needs a send button and attachments. Search needs just a text field. Work logs need image attachments too. Putting every input form into one big component sounded like a good way to end up with buttons and options that some screens didn't need.",
+            "So I shared the behavior, not the presentation. The browser owns the text while I'm typing, and React only receives the state it needs, such as whether the field is empty. Screens that submit on Enter respect Korean IME composition; the draft is read when I actually submit it. Pasting images and files uses common mechanics, while each screen still determines allowed files, presentation and how to save.",
+            "I applied this to Wiki chat, Capture, work logs, comments, refinement and Knowledge revision chat, and Codex work sessions. A new field can start with TextInput or TextEditor. I left the layout and existing buttons alone.",
+            "In the same fixtures with 20 work logs and 20 refinement conversation messages, I typed 15 more characters after starting the input. Before the change, work-log input, comment input and refinement chat each triggered 15 React commits. After applying the shared core, all three triggered zero. I wanted to lock in that behavior for the next feature, not just make today's screen work.",
+            "I didn't stop at the shared input core. I made ESLint reject new source code that creates a raw input or textarea. Instead of replacing every existing field at once, I inventoried the legacy controls and made sure the list couldn't grow through new use. Make the good path easier for new screens, and catch the wrong path with a check."
+          ],
+          "illustration": {
+            "heading": "The shared input boundary",
+            "asset": "pit-of-success-input-boundary-en.svg",
+            "caption": "Same fixture, 15 characters after the first input. React commits for work-log, comment and refinement input: 15 → 0 each. No submission or save during the measurement."
+          }
+        },
+        {
+          "title": "Four ways of approaching a problem",
+          "paragraphs": [
+            "I've thought for a while that there are a few different ways of approaching problems. Given the same issue, people differ in how much they decide to change.",
+            "1. Quick Fix. An issue? Fix it now. The immediate problem is gone.",
+            "2. Documentation-Driven. This keeps happening. Let's document it properly and make sure everyone follows the rules. Better put it in Confluence, the code, and the README, just in case.",
+            "3. Defensive Coding. Ah, this is going to happen again. Let's put some defensive code in.",
+            "4. Pit of Success. Let's build a common framework and handle the constraints behind this class of issues at the framework level.",
+            "Bonus: An issue? Let's have a meeting about how to fix it. × 100. The meeting still isn't over.",
+            "There's a term Rico Mariani, who worked on performance for Microsoft's CLR, introduced around 2003: the Pit of Success. Rather than making developers climb a mountain to get things right, design the platform so they reach a good implementation by using it the natural way. The principle also appears in Framework Design Guidelines.",
+            "The first approach is plenty for some issues. The second or third suits others, and building a framework for every bug would be a problem of its own. But when the same issue shows up across screens, I start thinking about fixing the way we develop the feature, rather than the bug.",
+            "Clean code, shared modules and dependency constraints were always about helping multiple developers build a good system together. They already mattered when software companies got bigger and produced code at scale. Now one person can produce a lot more code with AI. That makes those principles feel more necessary, not less.",
+            "Someone who has encountered a particular kind of bug might fix it on one screen and then look for it elsewhere. They might go further and leave a shared structure or check in place so the next developer doesn't create it again. Writing good code and recognizing that sort of signal are slightly different skills.",
+            "Of course, AI can help identify recurring causes, design components and write tests. I had help doing it this time too. It's not that experience implementing features has stopped being valuable. But as the time it takes to implement one feature goes down, the experience of recognizing repeated failures and knowing where to put constraints seems to matter more.",
+            "A few days ago I wrote about realizing that testability wasn't just for humans. I find myself thinking the same thing about good design now. Maybe things will change when AI stops making bugs. For now, it seems a bit of a waste to keep what I've learned the hard way only in the comments I leave during code reviews.",
+            "When optimizing extremely fast computations, we sometimes deliberately slow things down in a simulation. Play back footage from a high-speed camera in slow motion, and problems you could not see with the naked eye become visible. Once you spot the pattern, you know what to fix.",
+            "Now that AI is speeding everything up, we've already lived through a much slower era of software development. There are patterns we can recognize without having to slow things down and study them all over again. I think that's why the experience and design principles we gained back then still matter."
+          ]
+        }
+      ],
+      "quote": "I want to leave that experience in the path new code takes.",
+      "comicNarration": [
+        "I find lag in the chat input.",
+        "The work log has the same issue.",
+        "I spot where another failure could happen.",
+        "I don’t want to fix every new input field."
+      ],
+      "comicDialogue": [
+        "Fix this screen for now.",
+        "Put it in Confluence, code and the README.",
+        "Add a defensive check here.",
+        "One shared core, with a guardrail."
+      ],
+      "comicCaptions": [
+        "Turtle fixes the screen that has the issue.",
+        "The recurring issue becomes a documented rule.",
+        "Turtle adds a defensive check to the code.",
+        "A shared core and guardrail protect multiple input fields."
+      ],
+      "comicIntro": "The same typing lag can lead to fixes of very different scope.",
+      "sourceLinks": [
+        {
+          "url": "https://ricomariani.medium.com/the-pit-of-success-cfefc6cb64c8",
+          "label": "Rico Mariani · The Pit of Success"
+        },
+        {
+          "url": "https://api.pageplace.de/preview/DT0400.9780135896501_A41640626/preview-9780135896501_A41640626.pdf#page=60",
+          "label": "Framework Design Guidelines (3rd ed.) · Section 2.2"
+        }
+      ]
+    }
   }
 ]

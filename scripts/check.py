@@ -47,7 +47,11 @@ for p, parsed in pages.items():
     for ref in parsed.refs:
         u=urlparse(ref)
         if u.scheme or u.netloc:
-            if ref!="https://www.cncf.co.kr/blog/adr-guide/":errors.append(f"{p}: unexpected external resource {ref}")
+            if ref not in {
+                "https://www.cncf.co.kr/blog/adr-guide/",
+                "https://ricomariani.medium.com/the-pit-of-success-cfefc6cb64c8",
+                "https://api.pageplace.de/preview/DT0400.9780135896501_A41640626/preview-9780135896501_A41640626.pdf#page=60",
+            }:errors.append(f"{p}: unexpected external resource {ref}")
             continue
         target=(p.parent / unquote(u.path)).resolve() if u.path else p
         if not target.is_file():

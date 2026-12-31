@@ -158,9 +158,12 @@ def render_article(article,lang):
             elif i==len(d["sections"])-2:sections.extend([info(current,lang,d["info"]),diagram(current,lang,d["diagram"])])
         if i==0 and "comic" in article: sections.append(comic(current,article,lang))
     related=[a for a in A if a["slug"]!=article["slug"]]
-    related=sorted(related,key=lambda a:(a["category"]!=article["category"],a["kind"]!=article["kind"]))[:2]
+    selected=article.get("relatedSlugs",[])
+    related=sorted(related,key=lambda a:(a["slug"] not in selected,selected.index(a["slug"]) if a["slug"] in selected else len(selected),a["category"]!=article["category"],a["kind"]!=article["kind"]))[:2]
     links=''.join(f'<li><a href="{url(current,lang,"article",a["slug"])}">{e(a[lang]["title"])}</a></li>' for a in related)
     source=(f'<p class="article-source"><a href="{e(d["sourceLink"])}" rel="noopener noreferrer">CNCF Korea ADR Guide ↗</a></p>' if d.get("sourceLink") else "")
+    if d.get("sourceLinks"):
+        source += '<ul class="article-source">'+''.join(f'<li><a href="{e(ref["url"])}" rel="noopener noreferrer">{e(ref["label"])} ↗</a></li>' for ref in d["sourceLinks"])+'</ul>'
     cover=(f'<figure class="cover">{image(current,article["cover"],d["alt"],"eager")}<figcaption>{e(d["caption"])}</figcaption></figure>' if article["kind"]=="essay" else "")
     body=f'''<main id="main" class="wrap article">
 <a class="breadcrumb" href="{url(current,lang)}">← {e(t["back"])}</a>

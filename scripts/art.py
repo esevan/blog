@@ -533,3 +533,53 @@ loop+=path("M380 237 V290",INK,sw=3)+arrow(380,276,380,301,INK)
 loop+=r(244,301,272,67,MINT,JADE,10)+txt(380,327,"Final answer",18)+txt(380,349,"or declared limit",13)
 loop+=txt(644,241,"Wiki / Task / Image",12)+txt(644,264,"allowed scopes only",12,JADE)
 svg("wiki-chat-agent-loop.svg",760,402,loop,"Reusable controller tool-call loop with declared limits")
+
+# A shared input boundary: independently composed screens converge on one
+# native-field implementation, rather than multiplying UI and typing mechanics.
+a=coverbase()
+for y in (78,148,218):
+    a+=r(74,y,140,50,PAPER,INK,7,2)+line(89,y+16,158,y+16,JADE,2.4)+r(90,y+27,108,11,MINT,LINE,3,1)
+    a+=path(f"M214 {y+25} H254 V173 H289",JADE,sw=2.4)
+a+=r(290,116,129,114,MINT,INK,10,2.5)+r(310,149,89,30,PAPER,JADE,5,2)+line(319,164,379,164,INK,3)+line(385,153,385,175,JADE,2)
+a+=arrow(419,173,478,173)+r(480,104,139,137,PAPER,INK,10,2.4)
+a+=r(498,126,103,29,MINT,JADE,5,1.6)+line(510,140,585,140,JADE,2.3)
+a+=line(502,181,589,181,INK,2)+line(502,196,574,196,INK,2)+check(600,225,.76)
+a+=r(457,153,7,40,GOLD,INK,2,1.4)
+svg("experience-in-the-pit-of-success.svg",700,350,a,"Three distinct screens share one browser-owned input path with a validation boundary")
+
+# Four levels of response: repair, documentation, defense, shared framework.
+def typing_screen(x,y,lag=False):
+    screen=ink("M0 0 L112 1 L111 63 L1 64 Z M1 11 L111 11 M12 48 L100 48 L100 57 L12 57 Z M46 64 L46 76 M66 64 L66 76 M36 76 L76 76",1.5,WHITE)
+    screen+=ink("M12 19 H82 M12 26 H67 M12 33 H88",1.1)
+    screen+=ink("M16 53 H42 M46 49 L46 56",1.4)
+    if lag: screen+=ink("M99 42 l4 3 m-1 -9 l5 0 m-10 -3 l3 -5",1.1)
+    return group(screen,x,y,.95)
+panel("pit-of-success",1,turtle(89,119,.75,"worried",pose="sit")+typing_screen(231,129,True)+scribble_table(209,206,134)+ground(87,211,87),"The chat lags when Turtle types",(169,62),True,221)
+panel("pit-of-success",2,turtle(84,124,.74,"neutral",pose="think")+scribble_doc(213,145,.78)+scribble_doc(264,163,.78)+scribble_doc(303,134,.78)+ground(82,212,86),"Turtle documents the recurring problem in several places",(155,57),True,231)
+panel("pit-of-success",3,turtle(86,123,.73,"neutral",pose="point")+typing_screen(230,132)+scribble_check(337,139,.94)+ground(84,211,84),"Turtle places a defensive check in one screen",(164,61),False,226)
+panel("pit-of-success",4,turtle(83,124,.74,"happy",pose="point")+scribble_node(221,132,.73)+scribble_node(221,189,.73)+scribble_arrow(237,132,274,162)+scribble_arrow(237,189,274,166)+scribble_node(292,164,1.05)+scribble_check(337,186,.75)+ground(82,212,86),"Several screens share one guarded input core",(131,57),True,252)
+
+# Vertical-friendly evidence: before/after layout with explicit per-surface
+# commit counts, not an aggregate or a latency measurement.
+for lang in ("ko","en"):
+    labels={
+        "ko": ("기존 입력 처리","공통 입력 코어","작업로그","댓글","다듬기 대화","React 커밋 / 15자 추가","원문 / 브라우저","화면 갱신 / 필요할 때만","전송 / 제출 시"),
+        "en": ("Previous input path","Shared input core","Work log","Comment","Refinement chat","React commits / 15 more characters","Draft / browser","UI update / when needed","Submit / read text")
+    }[lang]
+    b=r(0,0,680,430,PAPER,LINE,12,1.2)
+    b+=r(20,18,305,239,LIGHT,LINE,10,1.2)+r(355,18,305,239,MINT,LINE,10,1.2)
+    b+=txt(172,48,labels[0],22,RUST)+txt(507,48,labels[1],22,JADE)
+    # Old: each keystroke sends updates into the surrounding view.
+    b+=r(71,65,203,44,PAPER,INK,5,1.6)+txt(172,93,"input / textarea",20)
+    b+=arrow(172,109,172,144,RUST,2.6)+r(55,149,235,80,PAPER,INK,6,1.6)
+    b+=txt(172,179,"React state → view",19,RUST)+line(82,192,261,192,RUST,2.1)+line(82,206,226,206,RUST,2.1)
+    # New: input remains local, necessary state only goes to UI.
+    b+=r(380,65,255,44,PAPER,JADE,5,1.8)+txt(507,93,labels[6],20,JADE)
+    b+=arrow(507,109,507,143,JADE,2.6)+r(380,149,255,80,PAPER,JADE,6,1.8)
+    b+=txt(507,179,labels[7],18,JADE)+txt(507,208,labels[8],19,INK)
+    b+=txt(340,288,labels[5],22,INK)
+    for idx,label in enumerate(labels[2:5]):
+        x=20+idx*220
+        b+=r(x,306,200,102,PAPER,LINE,8,1.5)+txt(x+100,337,label,20,INK)
+        b+=txt(x+62,385,"15",29,RUST)+arrow(x+88,374,x+121,374,JADE,2.7)+txt(x+150,385,"0",29,JADE)
+    svg(f"pit-of-success-input-boundary-{lang}.svg",680,430,b,"Shared input behavior and measured before-after React commits for work log, comment and refinement fields")
