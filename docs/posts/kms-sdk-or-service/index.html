@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SDK가 직접 호출하던 KMS 앞에 서버를 둔 이유 | Evan’s blog</title>
+<meta name="description" content="호출자마다 클라우드 KMS에 직접 연결하는 구조에서 서비스 경계를 하나 추가했다. 성능만큼 중요했던 것은 운영 중 정책을 바꿀 수 있는 위치였다."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="index.html">
+<link rel="alternate" hreflang="en" href="../../en/posts/kms-sdk-or-service/index.html">
+<script defer src="../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 이동</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">글 목록</a></li><li><a href="../../design/index.html">디자인 시스템</a></li></ul>
+<div class="lang" aria-label="Language"><a href="index.html" lang="ko" hreflang="ko" aria-current="true">KO</a><a href="../../en/posts/kms-sdk-or-service/index.html" lang="en" hreflang="en">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← 글 목록으로</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">설명문</span><span>·</span><span>아키텍처</span><span>·</span><span class="record-date">설계 시기 <time datetime="2023">2023</time></span></div><h1>SDK가 직접 호출하던 KMS 앞에 서버를 둔 이유</h1><p class="dek">호출자마다 클라우드 KMS에 직접 연결하는 구조에서 서비스 경계를 하나 추가했다. 성능만큼 중요했던 것은 운영 중 정책을 바꿀 수 있는 위치였다.</p><p class="article-byline">박은수 (Evan Park)</p></header>
+
+<nav class="toc" aria-label="목차"><span class="toc-title">목차</span><a href="#s1">01 · 클라이언트 라이브러리는 배포가 끝나도 살아 있다</a><a href="#s2">02 · 서로의 호출량을 모르는 SDK들</a><a href="#s3">03 · 중앙에서 바꿀 수 있는 동작을 늘린다</a><a href="#s4">04 · 중간 서버를 추가하면 당연히 비용이 생긴다</a></nav>
+<div class="prose"><section id="s1"><h2>클라이언트 라이브러리는 배포가 끝나도 살아 있다</h2><p>여러 서비스가 직접 암호화 기능을 구현하지 않아도 되도록 키 관리 플랫폼을 설계했다. 처음에는 SDK에서 클라우드 KMS를 직접 호출하는 구성이 자연스러워 보였다. 중간 서버가 없으니 통신 경로도 짧고 운영할 컴포넌트도 적다.</p><p>그런데 사용하는 서비스와 언어가 다양해지면 SDK의 호출 방식 하나를 고치는 일에도 조정이 필요해진다. 새 버전이 만들어져도 각 애플리케이션이 배포되기 전에는 이전 로직이 계속 실행된다. 이미 발생한 부하를 줄여야 하는 상황에서는 모든 SDK를 업데이트할 때까지 기다리기 어렵다.</p><p>SDK의 코드가 옳으냐보다 그 동작을 운영 중에 얼마나 빠르게 바꿀 수 있느냐가 문제였다.</p></section><section id="s2"><h2>서로의 호출량을 모르는 SDK들</h2><p>클라우드 KMS API는 요청량에 제약이 있다. 서비스가 독립적으로 호출하면 각 SDK가 자기 부하를 잘 관리하더라도 특정 quota를 공유하는 전체 사용량이 한계를 넘을 수 있다.</p><p>예를 들어 여러 서비스가 한꺼번에 throttling 응답을 받았다고 하자. SDK들이 동시에 재시도하면 요청량을 더 늘리는 결과가 될 수 있다. 개별 사용자가 보는 오류에 대응하는 정책과 전체 시스템의 요청량을 보호하는 정책은 판단에 필요한 정보부터 다르다.</p><p>그래서 SDK와 클라우드 KMS 사이에 자체 키 관리 서비스를 두기로 했다. 요청이 모이는 지점에서 전체 부하를 보고, 서비스별 호출량이나 재시도 정책을 조정할 수 있게 하는 구조였다.</p></section><section id="s3"><h2>중앙에서 바꿀 수 있는 동작을 늘린다</h2><p>중간 서비스가 클라우드 KMS를 호출하면 per-tenant rate limit, 재시도 간격, 일시적 오류 대응 같은 정책을 공통 경로에서 관리할 수 있다. 서버 쪽 변경만으로도 정책을 조정할 수 있으니 모든 애플리케이션의 릴리즈 일정에 매이지 않는다.</p><p>클라우드별 SDK의 인터페이스와 인증 방식이 달라도 애플리케이션에 필요한 계약은 비교적 일정하다. 서비스 인터페이스는 그 계약을 제공하고 실제 클라우드 연동은 서버 내부로 감췄다. 새로운 연동을 추가할 때도 각 언어의 클라이언트 라이브러리가 모든 클라우드 API를 직접 알아야 할 필요가 없어졌다.</p><p>캐시 역시 호출량을 줄이는 데 도움이 될 수 있지만 암호화 키를 다루는 캐시는 보안 정책, 수명, 권한 변경 시의 무효화가 먼저 정의되어야 한다. 중간 서버를 둔다고 모든 KMS 요청을 캐싱하는 것은 아니다.</p></section><figure class="visual"><div class="visual-head"><h3>직접 호출과 중간 서비스의 트레이드오프</h3><span class="badge">한눈에 보기</span></div><div class="info-compare"><table aria-label="직접 호출과 중간 서비스의 트레이드오프"><thead><tr><th scope="col">항목</th><th scope="col">SDK 직접 호출</th><th scope="col">중간 키 관리 서비스</th></tr></thead><tbody><tr><td data-label="항목">통신·운영</td><td data-label="SDK 직접 호출">경로와 컴포넌트가 적다</td><td data-label="중간 키 관리 서비스">네트워크 단계 및 운영 책임 증가</td></tr><tr><td data-label="항목">Quota 보호</td><td data-label="SDK 직접 호출">호출자 간 조정 필요</td><td data-label="중간 키 관리 서비스">공유 정책으로 전체 부하 조정 가능</td></tr><tr><td data-label="항목">정책 변경</td><td data-label="SDK 직접 호출">SDK 업데이트와 애플리케이션 배포</td><td data-label="중간 키 관리 서비스">서버 정책 변경으로 대응</td></tr><tr><td data-label="항목">클라우드 연동</td><td data-label="SDK 직접 호출">클라이언트별로 구현</td><td data-label="중간 키 관리 서비스">서버에서 공통 계약과 어댑터 관리</td></tr></tbody></table></div><figcaption>중간 계층은 부하와 변경을 관리할 지점을 확보하지만 자체 서비스의 안정성을 책임져야 한다.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>키 관리 호출의 경계를 바꾸기</h3><span class="badge">Mermaid · 흐름</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+  subgraph D[직접 호출]
+    A[SDK A] --&gt; C[Cloud KMS]
+    B[SDK B] --&gt; C
+  end
+  subgraph M[중간 서비스]
+    E[SDK A] --&gt; G[공통 키 관리 API]
+    F[SDK B] --&gt; G
+    G --&gt; H[부하 제어 · 재시도 정책]
+    H --&gt; I[Cloud KMS 어댑터 A]
+    H --&gt; J[Cloud KMS 어댑터 B]
+  end</pre></div><details class="diagram-code"><summary>Mermaid 원본 보기</summary><pre>flowchart TD
+  subgraph D[직접 호출]
+    A[SDK A] --&gt; C[Cloud KMS]
+    B[SDK B] --&gt; C
+  end
+  subgraph M[중간 서비스]
+    E[SDK A] --&gt; G[공통 키 관리 API]
+    F[SDK B] --&gt; G
+    G --&gt; H[부하 제어 · 재시도 정책]
+    H --&gt; I[Cloud KMS 어댑터 A]
+    H --&gt; J[Cloud KMS 어댑터 B]
+  end</pre></details><figcaption>호출자의 SDK를 변경하지 않고도 서버에 배치된 연동 정책을 조정할 수 있다.</figcaption></figure><section id="s4"><h2>중간 서버를 추가하면 당연히 비용이 생긴다</h2><p>이 구조는 통신 단계가 늘고, 장애 지점도 하나 더 생긴다. 중앙에서 정책을 관리한다고 해서 단일 서버에 요청을 집중시킬 이유는 없다. 서비스 인스턴스를 수평 확장하고 공유 quota에 맞춰 제한량을 조정해야 한다. 인스턴스별 제한만 독립적으로 두면 서비스 전체의 상한을 관리하지 못한다.</p><p>클라이언트와 서버가 각각 무제한으로 재시도하지 않도록 요청의 시간 예산과 재시도 횟수도 정해야 한다. 어떤 요청은 재시도에 안전하지만 키 발급처럼 부수 효과가 있는 작업은 이미 처리됐을 가능성까지 고려해야 한다. 이런 운영 책임이 늘어나는 만큼 인증과 접근 제어, 감사, 장애 대응 역시 서비스 경계에 포함된다.</p><p>단일 애플리케이션에서 직접 호출하는 쪽이 더 좋은 선택일 수도 있다. 여러 서비스와 여러 SDK가 하나의 플랫폼을 함께 사용할 때 나는 서버를 별도 운영하는 비용보다 변경을 빠르게 배포하고 전체 요청량을 제어하는 가치에 더 무게를 두었다.</p></section><blockquote>SDK의 코드가 옳으냐보다 그 동작을 운영 중에 얼마나 빠르게 바꿀 수 있느냐가 문제였다.</blockquote>
+<ul class="article-source"><li><a href="https://docs.aws.amazon.com/kms/latest/developerguide/requests-per-second.html" rel="noopener noreferrer">AWS KMS: API 요청 quota ↗</a></li><li><a href="https://docs.aws.amazon.com/kms/latest/developerguide/throttling.html" rel="noopener noreferrer">AWS KMS: throttling 대응 ↗</a></li><li><a href="https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/" rel="noopener noreferrer">Amazon Builders&#x27; Library: Timeouts, retries, and backoff with jitter ↗</a></li></ul></div>
+</article>
+<aside class="related"><h3>함께 읽으면 좋은 글</h3><ul><li><a href="../keyless-multicloud-authentication/index.html">멀티 클라우드에서 인증키 없이 연동하기</a></li><li><a href="../choosing-a-database-for-distributed-key-management/index.html">글로벌 키 관리 시스템에서 DB를 고른 기준</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>박은수 (Evan Park)</div><div>개발하고 일하면서 배운 것들.</div></div></footer>
+</body></html>

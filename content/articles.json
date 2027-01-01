@@ -4466,7 +4466,7 @@
     "cover": "archive-rotation.svg",
     "ko": {
       "title": "멀티 리전에서 키를 바꾸는 순서",
-      "summary": "분산 키 관리 시스템을 설계하면서 키 발급과 활성화를 구분했다. 복제는 늦어도 되지만 새 암호문을 읽을 수 없는 순간을 만들고 싶지는 않았다.",
+      "summary": "글로벌 키 관리 시스템에서는 복제 경계와 키 활성화 순서를 따로 설계했다. 필요한 곳에만 복제하고 준비된 뒤 새 버전을 썼다.",
       "alt": "키 발급 허브와 여러 리전 사이에서 새 키의 준비 상태를 확인한 뒤 암호화에 사용하도록 전환하는 흐름",
       "caption": "서로 다른 리전에서 새 키를 사용할 수 있는 상태를 먼저 만든 뒤 암호화에 사용할 키 버전을 변경한다.",
       "sections": [
@@ -4485,6 +4485,20 @@
             "모든 키를 모든 리전에 복제할 필요는 없다. 어떤 서비스를 어느 리전에서 제공하는지에 따라 키가 필요한 범위도 다를 수 있다. 여기서 기다려야 하는 대상은 그 키를 사용할 수 있도록 정해진 리전이다.",
             "준비 여부를 확인할 때는 단순히 복제 요청이 접수됐는지가 아니라 실제로 허용된 리전에서 해당 버전을 읽고 사용할 수 있는 상태인지가 중요하다. 준비가 지연된 리전이 있으면 활성화도 미룬다. 키 발급을 성공시켰다고 해서 암호화 트래픽까지 새 버전으로 넘길 이유는 없었다."
           ]
+        },
+        {
+          "title": "복제 경계를 먼저 나눈다",
+          "paragraphs": [
+            "리전이 여러 개라고 해서 모두를 하나의 키 복제 그룹에 넣을 필요는 없었다. 중국 본토처럼 별도의 환경을 고려해야 하는 경우라면 더욱 그랬다. 본토에서 인터넷 정보 서비스를 제공할 경우에는 ICP 신고나 허가 절차, 도메인 정보 검증 등도 고려해야 하는데, 나는 공개 범위와 서로 연결하는 영역을 가능한 한 작게 유지하고 싶었다.",
+            "글로벌 영역과 분리된 지역 영역을 각각 독립된 키 관리·복제 경계로 두기로 했다. 글로벌과 중국 사이에서 실제 데이터를 교환하고 상대 영역에서 복호화해야 하는 경우에만, 그 교환에 필요하고 허용된 키를 선별해 배포하는 구조다. 그 외의 키까지 반대쪽 영역으로 복제할 이유는 없었다.",
+            "키를 사용한다는 것은 곧 그 키로 보호된 데이터에 접근할 수 있는 범위와 연결된다. 한 영역의 장애나 침해가 다른 영역에 미치는 영향을 줄이려면 복제 대상도 제한되어야 한다. 데이터 교환 승인과 키 복제 허용은 서로 다른 판단이다.",
+            "이렇게 경계를 나누면 새 키를 활성화하기 전에 확인할 리전의 집합도 자연스럽게 달라진다. 한 영역에서만 쓰는 키는 그 영역의 필요한 리전만 준비하면 된다. 두 영역에서 사용하도록 승인된 키라면 양쪽의 필요한 리전이 준비됐는지 확인한 뒤 암호화에 사용한다. 신뢰 경계를 줄이는 선택이 로테이션의 조정 범위도 줄였다."
+          ],
+          "diagram": {
+            "heading": "기본 격리, 필요한 키만 선별적으로 배포",
+            "code": "flowchart TD\n  subgraph GL[글로벌 영역]\n    GH[키 관리 허브] --> GA[글로벌 리전 A]\n    GH --> GB[글로벌 리전 B]\n  end\n  subgraph IS[별도 지역 영역]\n    IH[별도 키 관리] --> IA[지역 클러스터]\n  end\n  GH --> P{승인된 데이터 교환에 필요한 키?}\n  P -- 예 --> IH\n  P -- 아니오 --> X[영역 간 복제 안 함]",
+            "caption": "두 키 관리·복제 영역은 기본적으로 분리한다. 승인된 교환에 필요한 키만 반대 영역의 준비 대상에 포함한다."
+          }
         },
         {
           "title": "암호화와 복호화의 조건을 따로 본다",
@@ -4548,12 +4562,20 @@
         {
           "label": "Google Cloud KMS: 키 버전의 상태",
           "url": "https://docs.cloud.google.com/kms/docs/key-states"
+        },
+        {
+          "label": "Alibaba Cloud: ICP 신고 절차와 도메인 검증",
+          "url": "https://www.alibabacloud.com/help/en/icp-filing/basic-icp-service/user-guide/icp-filing-application-overview"
+        },
+        {
+          "label": "Alibaba Cloud: ICP 신고 및 DNS",
+          "url": "https://www.alibabacloud.com/help/en/dns/icp-and-dns"
         }
       ]
     },
     "en": {
       "title": "The order of key rotation across regions",
-      "summary": "While designing a distributed key management system, I separated issuing a key from activating it. Replication can take time; newly encrypted data should not become unreadable while it catches up.",
+      "summary": "In a global key management system I designed replication boundaries separately from key activation. Distribute only where needed, then activate when ready.",
       "alt": "A key issuance hub distributes a new key version and checks readiness across regions before activation for encryption",
       "caption": "Make the new key usable in every required region before changing the version selected for encryption.",
       "sections": [
@@ -4572,6 +4594,20 @@
             "Not every key needs to be replicated into every region. The regions that need a key may vary with where a service is offered. The set I need to wait for is the one in which that key is intended to be used.",
             "The readiness check should establish that the relevant version can actually be retrieved and used in an authorized region, rather than merely that a replication request was accepted. If one of those regions is late, activation waits. Successfully issuing the key is not a reason to move encryption traffic to the new version yet."
           ]
+        },
+        {
+          "title": "Draw the replication boundaries first",
+          "paragraphs": [
+            "Having multiple regions does not mean all of them must belong to one key replication group. That mattered especially when considering a separate environment such as mainland China. Internet information services hosted there may involve ICP filing or licensing procedures and verification of domain information. I wanted to minimize public exposure and the scope of interconnection.",
+            "I chose to treat the global environment and the separate regional environment as independent key management and replication boundaries. Only when data genuinely needed to be exchanged between the global and China environments, and decrypted on the other side, would the authorized keys necessary for that exchange be selectively distributed. There was no reason to replicate the remaining keys across the boundary.",
+            "The ability to use a key is connected to the scope of access to the data it protects. Limiting replication also helps constrain the impact of an outage or compromise in one trust domain on another. Authorizing cross-border data transfer and authorizing key replication are separate decisions.",
+            "Once the boundaries are defined, the set of regions I need to verify before activating a new key follows naturally. A key used only within one domain needs readiness only in that domain's required regions. A key approved for use across both domains needs readiness in the required regions on both sides before it is selected for encryption. Reducing the trust boundary also reduces the scope of rotation coordination."
+          ],
+          "diagram": {
+            "heading": "Isolate by default, distribute only the necessary keys",
+            "code": "flowchart TD\n  subgraph GL[Global domain]\n    GH[Key management hub] --> GA[Global region A]\n    GH --> GB[Global region B]\n  end\n  subgraph IS[Separate regional domain]\n    IH[Separate key management] --> IA[Regional cluster]\n  end\n  GH --> P{Key needed for authorized data exchange?}\n  P -- Yes --> IH\n  P -- No --> X[No cross-domain replication]",
+            "caption": "Keep key replication domains separate by default. Add the other domain to the readiness set only for keys needed for authorized exchange."
+          }
         },
         {
           "title": "Give encryption and decryption different conditions",
@@ -4635,6 +4671,14 @@
         {
           "label": "Google Cloud KMS: Key version states",
           "url": "https://docs.cloud.google.com/kms/docs/key-states"
+        },
+        {
+          "label": "Alibaba Cloud: ICP filing process and domain verification",
+          "url": "https://www.alibabacloud.com/help/en/icp-filing/basic-icp-service/user-guide/icp-filing-application-overview"
+        },
+        {
+          "label": "Alibaba Cloud: ICP filing and DNS",
+          "url": "https://www.alibabacloud.com/help/en/dns/icp-and-dns"
         }
       ]
     },
@@ -4837,6 +4881,2932 @@
     "relatedSlugs": [
       "multi-region-key-rotation",
       "jupyter-gateway-session-recovery"
+    ]
+  },
+  {
+    "slug": "jupyter-kubernetes-kernel-templates",
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2019-01-01",
+    "dateKind": "historical",
+    "cover": "archive-k8s-kernel.svg",
+    "ko": {
+      "title": "Jupyter 커널을 띄우는 코드와 Pod 설정을 분리하기",
+      "summary": "Kubernetes에서 커널별 실행 환경을 정의하고, 재시작 시 Pod와 Namespace의 생명주기를 구분하는 방법.",
+      "alt": "커널 설정과 실행 요청을 템플릿으로 결합해 Kubernetes Pod를 생성하고 재시작 때는 기존 Namespace를 유지하는 흐름",
+      "caption": "커널 실행 규칙을 설정으로 옮기고 생성·재시작·종료는 실행 엔진이 관리한다.",
+      "sections": [
+        {
+          "title": "커널을 늘릴수록 설정도 늘어난다",
+          "paragraphs": [
+            "2019년 Jupyter Enterprise Gateway를 Kubernetes에서 운영하면서 커널마다 다른 실행 환경을 제공해야 했다. 커널에 어떤 이미지를 쓸지, 볼륨을 어떻게 연결할지, 어느 정도의 CPU와 메모리를 할당할지 같은 설정이다.",
+            "4월에 공개 이슈 #640을 올렸을 때 내가 쓰던 방식은 TensorFlow 커널에 small, medium 같은 자원 구성을 붙여 각각 별도의 kernelspec을 만드는 것이었다. 커널 종류가 M개이고 자원 크기가 N가지이면 최대 M×N개의 구성을 관리해야 한다. 하드웨어 요구 사항을 소프트웨어 환경의 이름과 묶어 두니 두 설정이 불필요하게 결합됐다."
+          ]
+        },
+        {
+          "title": "Pod 템플릿에 계산 책임을 주지 않는다",
+          "paragraphs": [
+            "당시 커널 Pod를 생성하는 코드는 고정된 YAML에 매개변수를 넣는 방식이었다. 가변적인 볼륨 목록이나 작업 디렉터리처럼 선택적인 구성을 다루려면 실행 코드까지 변경해야 하는 경우가 있었다.",
+            "나는 Jinja2 기반으로 Pod 템플릿을 바꾸는 PR #629를 제출했다. 관리자가 kernel-pod.yaml.j2를 작성하고 KERNEL_ 접두사의 환경 변수로 필요한 값을 전달하면, Launcher가 YAML을 렌더링해 Kubernetes 객체를 생성하는 구조였다. 조건에 따라 필드를 포함하거나 목록을 펼칠 수 있어 볼륨 설정을 다루기 편해졌다. 이 변경은 2019년 4월 6일 커밋 993fc6b로 반영됐다.",
+            "템플릿이 유연하다고 해서 실행 요청이 임의의 Pod 명세를 직접 정하게 할 이유는 없다. 운영자가 통제하는 템플릿, 허용된 매개변수와 자원 한도, 렌더링 결과 검증을 함께 설계해야 한다. 템플릿의 조건문과 자원 생성 책임은 구분하는 편이 좋다."
+          ]
+        },
+        {
+          "title": "재시작과 종료는 다르다",
+          "paragraphs": [
+            "또 한 가지 기억에 남는 문제는 Kubernetes 커널 재시작이었다. Gateway가 커널 전용 Namespace까지 생성하는 경우, 기존 구현은 재시작 과정에서 Namespace 삭제를 요청한 뒤 새 Namespace를 만들려고 했다. Kubernetes의 삭제는 비동기이므로 기존 Namespace가 아직 종료 중이면 새로 생성할 수 없어 충돌이 발생했다.",
+            "2월 28일 반영된 Kevin Bates의 수정 PR #583에서는 재시작 때 커널 Pod만 제거하고 Namespace를 유지하도록 했다. 재시작 과정에서 동일 Namespace가 이미 존재하면 이를 허용하되, 외부에서 삭제된 경우까지 고려해 생성 시도 자체는 남겼다. 나는 이 변경의 리뷰에도 참여했다.",
+            "커널을 정말 종료할 때는 Gateway가 생성하고 관리한 Namespace도 정리할 수 있어야 한다. 하지만 재시작은 계산 프로세스를 교체하는 요청이지 그 실행 환경 전체를 삭제하라는 요청은 아니다."
+          ]
+        },
+        {
+          "title": "실행 환경을 정의하는 단위",
+          "paragraphs": [
+            "Pod YAML 개선과 재시작 수정은 서로 다른 작업이었지만 내게는 같은 설계 문제였다. 실행 환경을 어떻게 선언할 것인지, 그리고 생성과 제거를 담당하는 실행 코드가 어느 자원까지 책임져야 하는지 경계를 분명히 하는 일이다.",
+            "6월 26일 오픈소스 커뮤니티에서 Jupyter Enterprise Gateway의 새 Committer로 나를 소개할 때도 이 두 작업을 언급했다. 실제 운영하며 부딪힌 문제를 작은 단위로 나눠 커뮤니티와 논의할 수 있었던 게 큰 경험이었다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "커널 환경의 정의와 생명주기",
+        "columns": [
+          "관심사",
+          "관리 단위",
+          "기대 효과"
+        ],
+        "rows": [
+          [
+            "이미지·언어",
+            "kernelspec",
+            "소프트웨어 실행 환경 선택"
+          ],
+          [
+            "볼륨·요청 자원",
+            "정책이 적용된 Pod 템플릿과 입력값",
+            "환경 조합을 코드에서 분리"
+          ],
+          [
+            "커널 재시작",
+            "기존 Namespace의 Pod 교체",
+            "재생성 과정의 Namespace 충돌 회피"
+          ]
+        ],
+        "caption": "설정과 실행을 분리하고 생성·재시작·종료를 구별한다."
+      },
+      "diagram": {
+        "heading": "커널 생성과 재시작",
+        "code": "flowchart TD\n  A[커널 실행 요청] --> B[kernelspec 선택]\n  B --> C[Pod 템플릿 렌더링]\n  D[허용된 실행 매개변수] --> C\n  C --> E[Kubernetes Pod 생성]\n  E --> F{사용자 요청}\n  F -->|재시작| G[기존 Pod 제거]\n  G -->|Namespace 유지| C\n  F -->|종료| H[관리 중인 실행 자원 정리]",
+        "caption": "재시작 때는 Pod 생명주기만큼만 정리하고 종료 때는 소유한 자원까지 정리한다."
+      },
+      "quote": "실행 환경은 선언하고, 실행 엔진은 그 생명주기를 관리한다.",
+      "sourceLinks": [
+        {
+          "label": "커널 Pod 템플릿 변경 PR #629",
+          "url": "https://github.com/jupyter-server/enterprise_gateway/pull/629"
+        },
+        {
+          "label": "적용 커밋 993fc6b",
+          "url": "https://github.com/jupyter-server/enterprise_gateway/commit/993fc6b"
+        },
+        {
+          "label": "커널 자원 설정 논의 #640",
+          "url": "https://github.com/jupyter-server/enterprise_gateway/issues/640"
+        },
+        {
+          "label": "Kubernetes 커널 재시작 수정 #583",
+          "url": "https://github.com/jupyter-server/enterprise_gateway/pull/583"
+        },
+        {
+          "label": "Jupyter 커뮤니티 Committer 소개",
+          "url": "https://discourse.jupyter.org/t/welcoming-our-new-jupyter-enterprise-gateway-team-member/1470"
+        }
+      ]
+    },
+    "en": {
+      "title": "Separating Jupyter kernel launching from Kubernetes pod configuration",
+      "summary": "Defining distinct kernel environments and keeping pod and namespace lifecycles separate during restarts.",
+      "alt": "A kernel request and execution parameters render a Kubernetes pod template, while restarts preserve the existing namespace",
+      "caption": "Define kernel environments in configuration and let the execution engine manage creation, restart, and shutdown.",
+      "sections": [
+        {
+          "title": "More kernels meant more configurations",
+          "paragraphs": [
+            "While operating Jupyter Enterprise Gateway on Kubernetes in 2019, I needed to provide different execution environments for different kernels. That meant choosing images, attaching volumes, and specifying CPU and memory requirements.",
+            "When I opened issue #640 in April, my approach was to create separate kernelspecs for combinations such as small and medium TensorFlow kernels. With M kernel types and N resource sizes, I could end up maintaining M×N configurations. Hardware requirements were unnecessarily coupled to the names of software environments."
+          ]
+        },
+        {
+          "title": "Let the pod template describe the environment",
+          "paragraphs": [
+            "The original kernel launcher filled in parameters in a fixed YAML definition. Optional configuration such as a variable-length volume list or working directory could require changing the execution code as well.",
+            "I submitted PR #629 to convert the pod configuration into a Jinja2 template. An administrator could define kernel-pod.yaml.j2 and supply values through environment variables prefixed with KERNEL_. The launcher rendered the YAML and created Kubernetes objects. Template conditions and list generation made volume configurations easier to handle. The change landed in commit 993fc6b on April 6, 2019.",
+            "Flexible templating is not a reason to let every execution request supply an arbitrary pod spec. I would keep templates under administrator control, constrain parameters and resource limits, and validate the rendered manifest. The conditional logic in a template and responsibility for creating resources belong at different boundaries."
+          ]
+        },
+        {
+          "title": "Restart and shutdown are not the same",
+          "paragraphs": [
+            "Another memorable problem was restarting kernels on Kubernetes. When the Gateway created a namespace for a kernel, the old restart procedure requested deletion of that namespace before attempting to create a new one. Kubernetes deletion is asynchronous, so creation could conflict with the namespace that was still terminating.",
+            "Kevin Bates's fix, PR #583, merged on February 28. It removed only the kernel pod during restart and preserved the namespace. An existing namespace was accepted during restart, while the creation attempt remained in case the namespace had been deleted externally. I participated in reviewing that change.",
+            "A full kernel shutdown should still be able to clean up a namespace the Gateway created and owns. Restarting the kernel, however, means replacing the running process, not removing its entire execution environment."
+          ]
+        },
+        {
+          "title": "The right unit of an execution environment",
+          "paragraphs": [
+            "The pod YAML improvement and the restart fix tackled different problems, but both came down to how I drew the boundary. What defines the execution environment? Which resources are the responsibility of the code that creates and removes it?",
+            "When the Jupyter community announced me as a new Enterprise Gateway committer on June 26, it mentioned those two contributions. Breaking real operational problems into smaller changes and discussing them with the open-source community was a worthwhile experience."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "Configuration and lifecycle boundaries",
+        "columns": [
+          "Concern",
+          "Unit of management",
+          "Benefit"
+        ],
+        "rows": [
+          [
+            "Image and language",
+            "Kernelspec",
+            "Choose the software environment"
+          ],
+          [
+            "Volumes and resources",
+            "Policy-controlled pod template and parameters",
+            "Separate environment variations from code"
+          ],
+          [
+            "Kernel restart",
+            "Replace pods in the existing namespace",
+            "Avoid namespace creation conflicts"
+          ]
+        ],
+        "caption": "Separate configuration from execution, and distinguish creation, restart, and shutdown."
+      },
+      "diagram": {
+        "heading": "Kernel creation and restart",
+        "code": "flowchart TD\n  A[Kernel request] --> B[Select kernelspec]\n  B --> C[Render pod template]\n  D[Permitted parameters] --> C\n  C --> E[Create Kubernetes pod]\n  E --> F{User request}\n  F -->|Restart| G[Remove old pod]\n  G -->|Keep namespace| C\n  F -->|Shutdown| H[Clean up managed resources]",
+        "caption": "Restart replaces resources at the pod boundary; shutdown can remove the remaining owned resources."
+      },
+      "quote": "Declare the execution environment; let the execution engine manage its lifecycle.",
+      "sourceLinks": [
+        {
+          "label": "Kernel pod templating PR #629",
+          "url": "https://github.com/jupyter-server/enterprise_gateway/pull/629"
+        },
+        {
+          "label": "Applied commit 993fc6b",
+          "url": "https://github.com/jupyter-server/enterprise_gateway/commit/993fc6b"
+        },
+        {
+          "label": "Kernel resource configuration discussion #640",
+          "url": "https://github.com/jupyter-server/enterprise_gateway/issues/640"
+        },
+        {
+          "label": "Kubernetes kernel restart fix #583",
+          "url": "https://github.com/jupyter-server/enterprise_gateway/pull/583"
+        },
+        {
+          "label": "Jupyter community committer announcement",
+          "url": "https://discourse.jupyter.org/t/welcoming-our-new-jupyter-enterprise-gateway-team-member/1470"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "jupyter-gateway-session-recovery",
+      "separating-spark-submit-from-gateway"
+    ]
+  },
+  {
+    "slug": "remote-notebook-gpu-reclamation",
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2020-01-01",
+    "dateKind": "historical",
+    "cover": "archive-gpu.svg",
+    "ko": {
+      "title": "GPU를 공유하는 Notebook 플랫폼, 유휴 자원은 언제 회수할까",
+      "summary": "원격 커널로 실행 위치를 분리하고 GPU 자원 회수를 구현하면서 마주하는 세션 보존과 자원 활용의 균형.",
+      "alt": "Notebook 서버가 원격 GPU 커널에 연결하고 유휴 상태의 정책 판단에 따라 자원을 반환하는 설계",
+      "caption": "GPU를 사용하는 프로세스와 대화형 작업의 세션을 분리해서 생각한다.",
+      "sections": [
+        {
+          "title": "Notebook을 닫았는데 GPU는 계속 할당되어 있다",
+          "paragraphs": [
+            "2019~2020년 AI 플랫폼을 개발할 때 분산 Notebook 실행을 위한 원격 커널 추상화를 설계했다. 사용자가 Notebook에서 코드를 실행하는 경험은 유지하면서, 연산이 실제로 일어나는 곳을 분리하는 것이 핵심이었다.",
+            "원격 커널을 Kubernetes 같은 자원 관리자에 띄울 수 있다면 GPU가 없는 Notebook 서버에서도 GPU 작업을 시작할 수 있다. 여러 사용자가 같은 GPU 노드를 공유할 수 있는 기반이 생긴다. 그런데 자원을 배정하는 것만으로는 충분하지 않다. 나는 공유 가속기 활용을 높이기 위해 GPU 회수 기능도 구현했다."
+          ]
+        },
+        {
+          "title": "GPU의 할당과 사용은 서로 다르다",
+          "paragraphs": [
+            "대화형 환경에서는 짧은 계산을 실행한 뒤 한동안 코드를 작성하거나 결과를 검토하는 일이 많다. GPU를 요청한 커널이 실제 연산을 하지 않는다고 해서 그 GPU가 다른 작업에 곧바로 할당될 수 있는 것은 아니다. 보통 Kubernetes의 GPU 디바이스 리소스는 해당 Pod에 할당되어 있으며, 별도의 공유 방식이 없다면 Pod가 자원을 사용하지 않는 순간에도 예약은 유지된다.",
+            "이를 풀기 위한 대표적인 방법은 유휴 커널을 종료하고 자원을 스케줄러에 돌려주는 것이다. Jupyter Enterprise Gateway에도 유휴 시간과 연결 상태, 실행 중 여부를 고려해 커널을 정리하는 Culling 기능이 있다. 이 방식은 커널에 올라간 메모리 상태를 잃을 수 있기 때문에 일반적인 배치 작업의 종료보다 사용자에게 미치는 영향이 크다."
+          ]
+        },
+        {
+          "title": "회수 정책의 설계 단위",
+          "paragraphs": [
+            "내가 이 문제를 설계할 때 중요하게 보는 것은 GPU 사용률 하나로 종료를 정하지 않는 것이다. GPU 계산이 간헐적인 작업도 있고 CPU에서 전처리 작업을 하는 중일 수도 있다. 브라우저 연결이 끊어져 있어도 실행 중인 커널은 그대로 작업을 진행할 수 있다.",
+            "예를 들어 회수 정책을 만든다면 사용자의 명시적 종료는 즉시 반영하고, 유휴 커널은 마지막 활동과 연결 상태를 함께 확인한 뒤 유예 시간을 적용하겠다. 실행 중인 작업은 기본적으로 유지하고, 회수를 앞두고 상태가 바뀌었는지 한 번 더 판단한다. 자원이 다시 스케줄 가능한 상태가 되었는지도 확인하는 편이 좋다.",
+            "메모리의 Python 상태나 GPU의 모델 상태를 계속 유지하면서 자원을 완전히 반환하는 것은 별개의 문제다. 작업이 지원하는 체크포인트를 이용하거나 새 커널에서 재실행하는 방법을 따로 설계해야 한다."
+          ]
+        },
+        {
+          "title": "할당률과 실제 활용률",
+          "paragraphs": [
+            "같은 GPU 자원으로 더 많은 작업을 실행하고자 한다면 할당되어 있는 시간과 실제 계산에 쓰이는 시간을 나눠 보는 게 좋다. 유휴 할당 시간, 새 작업의 대기 시간, 회수 후 다시 시작하는 비용을 함께 살펴야 한다.",
+            "공유 인프라를 만드는 일은 필요한 사용자가 자원을 받을 수 있게 하는 것에서 끝나지 않는다. 다음 사람이 다시 사용할 수 있는 상태까지 관리해야 한다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "GPU 회수 판단에서 구분할 것",
+        "columns": [
+          "커널 상태",
+          "설계 선택",
+          "고려할 점"
+        ],
+        "rows": [
+          [
+            "실행 중",
+            "기본적으로 유지",
+            "장시간 CPU 작업도 보호"
+          ],
+          [
+            "유휴·연결 중",
+            "유예 및 사용자 알림 고려",
+            "코드 작성 중인 세션 보존"
+          ],
+          [
+            "유휴·미연결",
+            "정책을 확인한 뒤 회수 후보",
+            "동시 재연결 및 상태 변화 확인"
+          ],
+          [
+            "명시적 종료",
+            "소유한 자원 정리",
+            "자원 해제 완료 확인"
+          ]
+        ],
+        "caption": "GPU 계산량, 사용자 활동 및 커널 상태를 서로 구분한 회수 정책 예시다."
+      },
+      "diagram": {
+        "heading": "원격 커널과 회수 정책 예시",
+        "code": "flowchart TD\n  A[Notebook] --> B[원격 커널 실행 경계]\n  B --> C[GPU 커널 Pod]\n  C --> D[GPU 자원 사용]\n  B --> E[커널 상태와 활동 확인]\n  E --> F{회수 정책 충족}\n  F -->|아니오| C\n  F -->|예| G[커널과 할당 자원 정리]\n  G --> H[다음 작업 스케줄링]",
+        "caption": "유휴 커널을 정리하면 스케줄러가 가속기를 다른 작업에 재할당할 수 있다."
+      },
+      "quote": "GPU를 할당하는 것과 GPU를 잘 활용하는 것은 다른 문제다.",
+      "sourceLinks": [
+        {
+          "label": "Jupyter Enterprise Gateway의 초기 유휴 커널 정리 문서",
+          "url": "https://jupyter-enterprise-gateway.readthedocs.io/en/v1.2.0/getting-started-advanced-features.html"
+        },
+        {
+          "label": "Kubernetes GPU 자원 스케줄링",
+          "url": "https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/"
+        },
+        {
+          "label": "TensorFlow GPU 커널 이미지 개선 PR #639",
+          "url": "https://github.com/jupyter-server/enterprise_gateway/pull/639"
+        }
+      ]
+    },
+    "en": {
+      "title": "When should a shared Notebook platform reclaim GPUs?",
+      "summary": "Separating remote kernel execution from the notebook and considering the trade-off between preserving sessions and using shared accelerators efficiently.",
+      "alt": "A Notebook server connects to a remote GPU kernel, with a policy for returning idle resources",
+      "caption": "Treat the GPU-consuming process and the interactive session as distinct concerns.",
+      "sections": [
+        {
+          "title": "The notebook is closed, but the GPU remains allocated",
+          "paragraphs": [
+            "While developing an AI platform in 2019–2020, I designed a remote-kernel abstraction for distributed notebook execution. The point was to preserve the user's interactive notebook experience while separating it from where the computation took place.",
+            "Launching remote kernels through a resource manager such as Kubernetes lets a notebook server without a GPU initiate GPU workloads on shared compute nodes. Allocation alone was not enough, though. I also implemented GPU reclamation to improve utilization of shared accelerators."
+          ]
+        },
+        {
+          "title": "Allocated GPU time is different from computing time",
+          "paragraphs": [
+            "Interactive users often execute a short calculation and then spend time writing code or reviewing results. A kernel that requests a GPU without currently running a computation does not necessarily make that GPU available to another workload. Kubernetes GPU device resources are normally assigned to a pod, and without a separate sharing mechanism the allocation remains even when it is not being used.",
+            "One common way to address this is to terminate idle kernels and return their allocated resources to the scheduler. Jupyter Enterprise Gateway supports idle kernel culling, taking into account idle duration, whether the kernel is busy, and whether clients are connected. The consequences are different from terminating a completed batch job because in-memory kernel state can be lost."
+          ]
+        },
+        {
+          "title": "Choosing a reclamation policy",
+          "paragraphs": [
+            "When designing this kind of policy, I would not use GPU utilization alone as the signal to terminate a process. GPU workloads can be intermittent; a kernel might also be doing CPU-side preprocessing. A running kernel may continue its work even after the browser disconnects.",
+            "For example, I would honor explicit shutdown immediately, while considering last activity, connections, and a grace period for idle kernels. I would preserve busy kernels by default and check for a change in activity before reclamation. I would also verify that the resource became schedulable again.",
+            "Preserving Python objects or a model's GPU memory while fully releasing the accelerator is a separate problem. Application-supported checkpoints or rerunning work in a new kernel need their own design."
+          ]
+        },
+        {
+          "title": "Allocation rate and actual utilization",
+          "paragraphs": [
+            "If I want more work to run on the same set of GPUs, I need to distinguish the time they are allocated from the time they are actually computing. Idle allocation time, queueing time for new workloads, and the cost of restarting reclaimed work all matter.",
+            "Building shared infrastructure does not end at making a resource available to the current user. It includes returning that resource in a state where the next user can use it."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "What a reclamation policy needs to distinguish",
+        "columns": [
+          "Kernel state",
+          "Design choice",
+          "Consideration"
+        ],
+        "rows": [
+          [
+            "Busy",
+            "Keep by default",
+            "Protect long CPU-side work too"
+          ],
+          [
+            "Idle and connected",
+            "Consider a grace period and notification",
+            "Preserve a user who is editing code"
+          ],
+          [
+            "Idle and disconnected",
+            "Consider reclaiming after policy check",
+            "Recheck activity and reconnection"
+          ],
+          [
+            "Explicit shutdown",
+            "Clean up owned resources",
+            "Confirm that allocation is released"
+          ]
+        ],
+        "caption": "An example policy that distinguishes GPU computation, user activity, and kernel state."
+      },
+      "diagram": {
+        "heading": "Example remote-kernel reclamation flow",
+        "code": "flowchart TD\n  A[Notebook] --> B[Remote kernel boundary]\n  B --> C[GPU kernel pod]\n  C --> D[GPU resource use]\n  B --> E[Check kernel state and activity]\n  E --> F{Eligible for reclamation}\n  F -->|No| C\n  F -->|Yes| G[Clean up kernel and allocation]\n  G --> H[Schedule the next workload]",
+        "caption": "Cleaning up an idle kernel lets the scheduler allocate its accelerators to other work."
+      },
+      "quote": "Allocating GPUs and using GPUs efficiently are different problems.",
+      "sourceLinks": [
+        {
+          "label": "Early Enterprise Gateway documentation on idle kernel culling",
+          "url": "https://jupyter-enterprise-gateway.readthedocs.io/en/v1.2.0/getting-started-advanced-features.html"
+        },
+        {
+          "label": "Kubernetes GPU resource scheduling",
+          "url": "https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/"
+        },
+        {
+          "label": "TensorFlow GPU kernel image contribution PR #639",
+          "url": "https://github.com/jupyter-server/enterprise_gateway/pull/639"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "jupyter-kubernetes-kernel-templates",
+      "separating-spark-submit-from-gateway"
+    ]
+  },
+  {
+    "slug": "serverless-sla-aware-scheduling",
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2018-01-01",
+    "dateKind": "historical",
+    "cover": "archive-serverless.svg",
+    "ko": {
+      "title": "Serverless에서 실행 순서를 정하는 기준, SLA와 함수 의존 관계",
+      "summary": "같은 함수 요청이라도 허용된 응답 시간과 뒤이어 실행될 함수에 따라 우선순위를 다르게 정하는 설계.",
+      "alt": "함수별 SLA와 호출 토폴로지를 함께 읽고 남은 시간 여유를 계산해 우선순위 큐에 배정하는 구조",
+      "caption": "요청이 들어온 순서와 응답이 필요한 순서는 다를 수 있다.",
+      "sections": [
+        {
+          "title": "함수를 실행하는 데 필요한 시간은 모두 다르다",
+          "paragraphs": [
+            "2018년에 Serverless 환경에서 함수 실행 요청의 우선순위를 결정하는 방법을 고민했다. 사용자가 인프라를 직접 할당하지 않고 함수를 등록하면 플랫폼이 그 실행을 관리하는 모델이다. 인프라 관리가 사용자에게서 사라진 만큼, 플랫폼이 어떤 순서로 요청을 처리할지가 중요해진다.",
+            "요청을 먼저 도착한 순서대로 처리하는 것은 이해하기 쉽다. 하지만 함수마다 허용 가능한 응답 시간이 다르고, 실행 도중에 다른 함수까지 호출할 수 있다. 하나의 호출을 빨리 실행하는 것과 전체 요청을 시간 내에 완료하는 것은 같은 목표가 아니다."
+          ]
+        },
+        {
+          "title": "함수 토폴로지를 스케줄링에 활용한다",
+          "paragraphs": [
+            "이 문제를 다룬 공동 발명의 핵심은 함수별 SLA와 함수 호출 토폴로지를 함께 고려해 우선순위를 정하는 것이다. 특정 함수가 다른 함수를 연속으로 실행시키는 관계가 있다면 그 연결 정보를 통해 예상 실행 시간을 계산할 수 있다.",
+            "허용된 지연 시간에서 토폴로지에 기반한 예상 실행 시간을 뺀 값을 여유 시간으로 두고, 여유가 적은 요청을 먼저 실행하는 설계다. 상대적으로 긴 SLA를 받은 함수라도 뒤따르는 작업이 많으면 더 급한 요청이 될 수 있다.",
+            "가령 A 요청의 SLA가 100ms이고 예상 실행 시간이 70ms라면 처음의 여유는 30ms다. B 요청은 SLA가 150ms로 더 길어도 예상 실행 시간이 140ms이면 여유는 10ms다. 이 기준에서는 B가 우선이다. 숫자보다 중요한 것은 시간 제한뿐 아니라 그 시간 안에 필요한 작업량을 함께 계산한다는 점이다."
+          ]
+        },
+        {
+          "title": "SLA 등급과 실행 큐",
+          "paragraphs": [
+            "공개 특허에는 우선순위에 따라 요청 메시지를 서로 다른 큐에 넣어 처리하는 방식도 제안돼 있다. 우선순위가 높은 큐를 먼저 선택하면 긴급도가 서로 다른 요청이 동일한 실행 자원을 놓고 경쟁할 때 쉽게 적용할 수 있다.",
+            "또 새로운 함수가 등록됐을 때 일정 기간 실행 시간을 관측하고, 그 결과로 선택할 수 있는 여러 SLA 등급을 제안하는 설계도 포함됐다. 처음부터 모든 함수에 같은 지연 시간 약속을 적용하기보다 실제 함수 특성을 바탕으로 목표를 설정하려는 접근이다."
+          ]
+        },
+        {
+          "title": "예측과 우선순위만으로 보장되지는 않는다",
+          "paragraphs": [
+            "함수 토폴로지를 고려한다고 해도 실제 실행 시간이 예측과 항상 일치하지는 않는다. Cold start, 자원 경합, 외부 호출의 지연처럼 변화가 큰 요인이 있다. 예측보다 오래 걸리면 남은 시간도 달라진다. 일반적인 구현에서는 이미 기다린 시간도 반영하고, 지속적으로 밀리는 낮은 우선순위 요청을 보호하는 장치를 고려할 필요가 있다.",
+            "이 설계는 2018년 11월 5일 한국 출원에 우선권을 둔 공동 발명으로, 2021년 8월 17일 미국 특허 US11095531B2로 공개됐다. Serverless의 편의성 뒤에는 결국 자원과 시간을 어떤 기준으로 배분할지에 대한 스케줄링 문제가 있다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "요청 우선순위 계산 예시",
+        "columns": [
+          "요청",
+          "SLA / 예상 실행 시간",
+          "여유 및 우선순위"
+        ],
+        "rows": [
+          [
+            "A",
+            "100ms / 70ms",
+            "30ms · 두 번째"
+          ],
+          [
+            "B",
+            "150ms / 140ms",
+            "10ms · 먼저"
+          ],
+          [
+            "실제 운영에서 추가 고려",
+            "대기 시간·실행 시간 변동",
+            "여유 시간 갱신·기아 방지"
+          ]
+        ],
+        "caption": "더 짧은 SLA를 가진 요청이 반드시 더 급한 것은 아니다."
+      },
+      "diagram": {
+        "heading": "함수 호출 관계를 반영한 실행 순서",
+        "code": "flowchart TD\n  A[함수 실행 요청] --> B[함수별 SLA 식별]\n  C[함수 호출 토폴로지] --> D[예상 실행 시간]\n  B --> E[시간 여유 계산]\n  D --> E\n  E --> F{우선순위 결정}\n  F -->|높음| G[우선 큐]\n  F -->|일반| H[일반 큐]\n  G --> I[실행 자원]\n  H --> I",
+        "caption": "SLA와 함수의 후속 실행 관계를 활용하여 실행 대기 순서를 정한다."
+      },
+      "quote": "어떤 요청이 급한지는 지금 함수 하나의 실행 시간만으로 결정할 수 없다.",
+      "sourceLinks": [
+        {
+          "label": "공동 발명: Service-aware serverless cloud computing system (US11095531B2)",
+          "url": "https://patents.google.com/patent/US11095531B2/en"
+        },
+        {
+          "label": "같은 발명의 공개 미국 특허 출원 (US20200145300A1)",
+          "url": "https://patents.google.com/patent/US20200145300A1/en"
+        }
+      ]
+    },
+    "en": {
+      "title": "Scheduling serverless functions using SLAs and call relationships",
+      "summary": "A design that prioritizes function invocations using allowed response time and the work in their downstream calls.",
+      "alt": "Function SLA and call topology feed a time-slack calculation, which assigns requests to priority queues",
+      "caption": "The order in which requests arrive is not always the order in which they need to finish.",
+      "sections": [
+        {
+          "title": "Functions do not all take the same amount of time",
+          "paragraphs": [
+            "In 2018, I explored how to prioritize execution requests in a serverless environment. In this model, a developer registers functions while the platform manages the infrastructure and execution. As users no longer allocate the infrastructure themselves, the platform's scheduling decisions matter more.",
+            "Processing requests in arrival order is easy to understand. But functions may have different response-time requirements and may invoke other functions while executing. Running one function quickly and completing the whole request on time are not the same goal."
+          ]
+        },
+        {
+          "title": "Use function topology in scheduling",
+          "paragraphs": [
+            "The central idea in the invention I co-authored was to combine per-function SLA information with function-call topology when setting priorities. If one function triggers a sequence of further invocations, those relationships can inform the expected execution time.",
+            "The design subtracts topology-based predicted execution time from allowed latency to estimate slack, prioritizing requests with less slack. Even a function with a relatively generous SLA may be urgent if it has substantial downstream work.",
+            "For example, if request A has a 100 ms SLA and an estimated execution time of 70 ms, its initial slack is 30 ms. Request B may have a longer SLA of 150 ms but an estimated execution time of 140 ms, leaving 10 ms. Under this rule, B takes priority. The point is to account for both a time limit and the work that must fit within it."
+          ]
+        },
+        {
+          "title": "SLA tiers and execution queues",
+          "paragraphs": [
+            "The published patent also describes placing request messages in different queues based on priority. Dequeuing higher-priority work first offers a straightforward implementation when requests with different levels of urgency compete for the same execution resources.",
+            "It also proposes observing execution times for a period after a new function is registered and using them to offer a choice of SLA tiers. Rather than attaching the same latency promise to every function from the start, the idea is to use observed behavior to establish the target."
+          ]
+        },
+        {
+          "title": "Prediction and priority alone cannot guarantee the SLA",
+          "paragraphs": [
+            "Accounting for function-call topology does not make execution times perfectly predictable. Cold starts, resource contention, and external calls introduce variance. When work takes longer than expected, its slack changes. In a general implementation, I would also account for elapsed queueing time and protect lower-priority workloads from indefinite starvation.",
+            "This was a joint invention claiming priority from a Korean filing dated November 5, 2018, and published as US patent US11095531B2 on August 17, 2021. Behind the convenience of serverless computing lies a scheduling problem: how should the platform allocate resources and time?"
+          ]
+        }
+      ],
+      "info": {
+        "heading": "Example request priority calculation",
+        "columns": [
+          "Request",
+          "SLA / estimated execution",
+          "Slack and priority"
+        ],
+        "rows": [
+          [
+            "A",
+            "100 ms / 70 ms",
+            "30 ms · second"
+          ],
+          [
+            "B",
+            "150 ms / 140 ms",
+            "10 ms · first"
+          ],
+          [
+            "Further operational considerations",
+            "Waiting time and runtime variance",
+            "Update slack and prevent starvation"
+          ]
+        ],
+        "caption": "A request with a shorter SLA is not necessarily the more urgent one."
+      },
+      "diagram": {
+        "heading": "Scheduling with function-call relationships",
+        "code": "flowchart TD\n  A[Function invocation] --> B[Identify function SLA]\n  C[Function-call topology] --> D[Estimate execution time]\n  B --> E[Calculate slack]\n  D --> E\n  E --> F{Determine priority}\n  F -->|High| G[Priority queue]\n  F -->|Normal| H[Regular queue]\n  G --> I[Execution resources]\n  H --> I",
+        "caption": "Use latency requirements and downstream function relationships to determine execution order."
+      },
+      "quote": "How urgent a request is depends on more than the execution time of a single function.",
+      "sourceLinks": [
+        {
+          "label": "Joint invention: Service-aware serverless cloud computing system (US11095531B2)",
+          "url": "https://patents.google.com/patent/US11095531B2/en"
+        },
+        {
+          "label": "Published US patent application (US20200145300A1)",
+          "url": "https://patents.google.com/patent/US20200145300A1/en"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "remote-notebook-gpu-reclamation",
+      "separating-spark-submit-from-gateway"
+    ]
+  },
+  {
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2025-01-01",
+    "dateKind": "historical",
+    "cover": "archive-template.svg",
+    "slug": "pipeline-templates-and-independent-yaml",
+    "ko": {
+      "title": "파이프라인 정의를 어디까지 공통화할까",
+      "summary": "버전이 있는 공통 템플릿을 기본으로 두되, 복잡한 ETL에는 독립적인 정의를 열어두었다.",
+      "alt": "버전이 있는 공유 템플릿과 독립 YAML이 같은 검증 및 배포 경로를 거치는 구조",
+      "caption": "정의 방식은 둘이지만 실행 환경은 하나다.",
+      "sections": [
+        {
+          "title": "같은 구조를 계속 작성해야 한다면",
+          "paragraphs": [
+            "2025년 3월, 데이터 파이프라인을 정의하는 방식을 정리하면서 두 가지 선택지를 놓고 고민했다. 공통 동작을 템플릿으로 만들어 파라미터만 적게 할 것인지, 아니면 파이프라인마다 독립적인 YAML을 정의하게 할 것인지였다. 둘 다 선언형으로 만들 수 있지만 유지보수의 단위가 달라진다.",
+            "예를 들어 원천에서 데이터를 읽고 변환해 목적지에 적재하는 수집 파이프라인이 반복된다면 매번 전체 작업 구조를 작성할 필요는 없다. 원천과 목적지, 실행 주기 같은 값을 파라미터로 넘기고 템플릿에서 실행 구조를 만든다면 공통 정책을 일관되게 적용하기도 쉽다."
+          ]
+        },
+        {
+          "title": "공통화의 비용",
+          "paragraphs": [
+            "템플릿을 사용하는 사람이 많아지면 템플릿 자체가 제품이 된다. 어느 파라미터가 어떤 작업을 생성하는지 알아야 하고, 생성된 DAG를 보지 않으면 수정의 영향을 직관적으로 이해하기 어려울 수 있다. 무엇보다 공통 템플릿의 오류는 여러 파이프라인으로 전파될 수 있다.",
+            "나는 독립 YAML을 포기할 이유는 없다고 판단했다. 분기와 여러 의존성이 얽힌 ETL처럼 반복하기 어려운 구조는 독립적인 정의가 오히려 이해하기 쉽다. 다만 모든 파이프라인이 저마다 예외를 만들면 시간이 흐를수록 같은 정책을 적용하는 일이 어려워진다."
+          ]
+        },
+        {
+          "title": "기본은 템플릿, 복잡한 작업은 독립 정의",
+          "paragraphs": [
+            "그래서 공통 템플릿과 파라미터를 기본으로 하되, 복잡한 ETL은 독립 YAML로 정의할 수 있도록 결정했다. 템플릿은 버전으로 관리한다. alpha, beta, stable 같은 안정성 수준은 변경을 점진적으로 검증할 때 유용하고, 실제 배포는 변경되지 않는 특정 버전을 참조해야 롤백과 재현이 쉬워진다.",
+            "템플릿을 사용하는 쪽에는 렌더링 결과를 검토하는 Preview와 변경 영향도 분석이 필요하다. 독립 정의에도 린트와 정합성 검사, PR 검증을 적용한다. 두 경로에서 만들어진 최종 DAG는 같은 배포 검증을 거치도록 하는 구조다."
+          ]
+        },
+        {
+          "title": "예외도 설계의 일부다",
+          "paragraphs": [
+            "공통화할 작업과 그렇지 않은 작업을 나누자 적용할 기준이 분명해졌다. 템플릿은 운영이 반복되는 일을 줄이는 방향으로 발전시키고, 개별 정의에서 반복되는 패턴이 나타나면 템플릿의 후보로 삼으면 된다.",
+            "같은 설계를 강제하기보다 좋은 기본값과 명확한 예외 경로를 만드는 쪽이 더 오래 유지할 수 있는 구조라고 생각했다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "두 가지 정의 방식",
+        "columns": [
+          "고려할 점",
+          "Template + Parameter",
+          "독립 YAML"
+        ],
+        "rows": [
+          [
+            "변경의 단위",
+            "공통 구조와 파라미터",
+            "파이프라인 한 개"
+          ],
+          [
+            "유지보수",
+            "공통 정책 반영이 쉬움",
+            "중복된 정의가 늘어날 수 있음"
+          ],
+          [
+            "영향 범위",
+            "공유 버전 변경 시 다수에 영향",
+            "개별 정의 변경 시 국소적"
+          ],
+          [
+            "사용성과 자유도",
+            "템플릿 이해 및 렌더 필요",
+            "정의가 직관적이고 자유로움"
+          ],
+          [
+            "검증",
+            "Preview, 영향도, 버전 관리",
+            "린트, 정합성, PR 검증"
+          ]
+        ],
+        "caption": "정의의 자유도와 운영 일관성 사이의 절충이다."
+      },
+      "diagram": {
+        "heading": "정의부터 배포까지",
+        "code": "flowchart TD\n  D[파이프라인 작성] --> T[파라미터 YAML]\n  D --> Y[독립 YAML]\n  R[버전별 템플릿] --> G[렌더링]\n  T --> G\n  G --> P[Preview 및 영향도 확인]\n  P --> V[CI 검증]\n  Y --> V\n  V --> A[최종 DAG 배포]",
+        "caption": "공통성과 예외를 받아들이되 검증과 배포는 동일한 경로로 통과한다."
+      },
+      "quote": "같은 설계를 강제하기보다 좋은 기본값과 명확한 예외 경로를 만드는 쪽을 택했다.",
+      "sourceLinks": [
+        {
+          "label": "Apache Airflow 2.10.5: Dynamic DAG Generation",
+          "url": "https://airflow.apache.org/docs/apache-airflow/2.10.5/howto/dynamic-dag-generation.html"
+        }
+      ]
+    },
+    "en": {
+      "title": "How far should pipeline definitions share a template?",
+      "summary": "I made versioned shared templates the default while leaving independent definitions available for complex ETL.",
+      "alt": "Versioned shared templates and independent YAML go through the same validation and deployment path",
+      "caption": "Two ways to define a pipeline, one execution environment.",
+      "sections": [
+        {
+          "title": "When the same structure keeps recurring",
+          "paragraphs": [
+            "In March 2025, I weighed two approaches to defining data pipelines. Should we put common behavior into a template and declare only the parameters, or let every pipeline have its own YAML definition? Both can be declarative, but the unit of maintenance is different.",
+            "Suppose a collection pipeline repeatedly reads from a source, transforms the data, and loads a destination. There is little reason to write out the whole structure each time. Passing values such as the source, destination and schedule to a shared template also makes it easier to apply consistent policies."
+          ]
+        },
+        {
+          "title": "The cost of abstraction",
+          "paragraphs": [
+            "As more people use a template, the template itself becomes a product. Users need to understand which parameters create which tasks, and without seeing the generated DAG it can be hard to understand the impact of a change. More importantly, a bug in a shared template can propagate across many pipelines.",
+            "I saw no reason to abandon independent YAML. Uncommon workflows, such as ETL with intricate branches and dependencies, can be easier to understand as standalone definitions. But if every pipeline becomes its own exception, applying consistent policies gets harder over time."
+          ]
+        },
+        {
+          "title": "Templates by default, independent definitions for complex work",
+          "paragraphs": [
+            "I chose a hybrid approach: shared templates with parameters by default, independent YAML for complex ETL. Templates are versioned. Stability channels such as alpha, beta and stable are useful for progressive testing, while deployments should refer to a specific immutable version for reproducibility and rollback.",
+            "Template users need previews of rendered definitions and impact analysis. Standalone definitions need automated linting, consistency checks and PR validation. The final DAG from either path goes through the same deployment checks."
+          ]
+        },
+        {
+          "title": "Exceptions are part of the design",
+          "paragraphs": [
+            "Separating repeatable and uncommon workflows made the selection criteria clear. Templates can evolve to reduce repetitive operational work. If a recurring pattern emerges among independent definitions, it can become a candidate for a template.",
+            "Rather than enforce the same design everywhere, I preferred to provide a good default and a clear exception path. That felt like a more maintainable architecture."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "Two ways to define a pipeline",
+        "columns": [
+          "Consideration",
+          "Template + parameters",
+          "Independent YAML"
+        ],
+        "rows": [
+          [
+            "Unit of change",
+            "Common structure and parameters",
+            "One pipeline"
+          ],
+          [
+            "Maintenance",
+            "Easy to apply common policies",
+            "Definitions may duplicate"
+          ],
+          [
+            "Blast radius",
+            "Shared version can affect many",
+            "Changes are localized"
+          ],
+          [
+            "Usability and flexibility",
+            "Learn template and render output",
+            "Direct and flexible definitions"
+          ],
+          [
+            "Validation",
+            "Preview, impact, versioning",
+            "Lint, consistency, PR checks"
+          ]
+        ],
+        "caption": "A trade-off between definition flexibility and operational consistency."
+      },
+      "diagram": {
+        "heading": "From definition to deployment",
+        "code": "flowchart TD\n  D[Author pipeline] --> T[Parameter YAML]\n  D --> Y[Independent YAML]\n  R[Versioned template] --> G[Render]\n  T --> G\n  G --> P[Preview and impact check]\n  P --> V[CI validation]\n  Y --> V\n  V --> A[Deploy final DAG]",
+        "caption": "Both defaults and exceptions pass through the same validation and deployment path."
+      },
+      "quote": "Rather than enforce the same design everywhere, I chose a good default and a clear exception path.",
+      "sourceLinks": [
+        {
+          "label": "Apache Airflow 2.10.5: Dynamic DAG Generation",
+          "url": "https://airflow.apache.org/docs/apache-airflow/2.10.5/howto/dynamic-dag-generation.html"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "msa-for-etl-pipelines",
+      "gitops-dag-state-reconciliation"
+    ]
+  },
+  {
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2025-01-01",
+    "dateKind": "historical",
+    "cover": "archive-gitops.svg",
+    "slug": "gitops-dag-state-reconciliation",
+    "ko": {
+      "title": "CI가 성공하면 GitOps도 성공한 걸까",
+      "summary": "파이프라인 배포의 성공 여부보다 Git의 정의와 실제 실행 환경의 상태가 계속 일치하는 것이 중요했다.",
+      "alt": "Git의 목표 상태를 전달하고 배포된 DAG의 실제 상태를 폴링하여 차이를 교정하는 구조",
+      "caption": "Git의 목표 상태와 운영 환경의 실제 상태를 계속 비교한다.",
+      "sections": [
+        {
+          "title": "배포가 아니라 동기화가 목표였다",
+          "paragraphs": [
+            "2025년 5월에 데이터 파이프라인의 GitOps 구조를 설계할 때 일관성을 가장 중요한 품질 속성으로 뽑았다. 배포가 빠르고 성공률이 높더라도, Git에 저장된 DAG 정의와 운영 환경의 정의가 다르면 문제가 남은 것이다.",
+            "예를 들어 커밋 직후의 배포가 실패할 수도 있고, 누군가 운영 환경의 파이프라인을 직접 수정하면 Git을 건드리지 않고도 차이가 생길 수 있다. 커밋 이벤트만 처리하는 구조로는 두 번째 문제를 발견하기 어렵다. 그래서 배포 이벤트와 별개로 상태의 차이를 확인하는 과정이 필요했다."
+          ]
+        },
+        {
+          "title": "Push와 Polling을 결합하다",
+          "paragraphs": [
+            "Git 저장소와 실행 환경 사이에 네트워크 경계가 있었다. 운영 쪽에서 저장소에 직접 접근하기 어려운 조건에서는 Git 변경 시 CI가 목표 상태를 전달하고 Reconciler가 접근 가능한 저장소에 정의를 보관하도록 구성하는 편이 나았다.",
+            "Git 이벤트로 전달을 시도하되 실패하면 재시도하고, 이벤트와 별개로 주기적인 동기화도 수행하도록 했다. Reconciler는 전달된 목표 상태와 현재 배포 상태를 폴링해서 차이가 있으면 배포한다. Git의 버전된 정의를 기준으로 운영 상태를 고치는 것이다."
+          ]
+        },
+        {
+          "title": "전체 배포보다 차이를 배포하기",
+          "paragraphs": [
+            "모든 파이프라인을 매번 스냅샷으로 읽고 다시 배포하면 비교 자체는 단순하지만, 대규모 환경에서는 데이터 전송량과 소요 시간이 커진다. 일부 실패로 전체 동기화가 다시 시작되는 것도 피하고 싶었다. 그래서 변경된 정의만 전달하고 배포하는 증분 전략을 선택했다.",
+            "그렇다고 모든 정의를 매 폴링마다 내려받아 비교할 필요는 없다. 정규화한 정의의 해시를 계층별로 관리하면 먼저 요약 해시로 차이를 확인하고, 차이가 있는 그룹만 더 세밀하게 비교할 수 있다. 물론 모든 변경 및 삭제가 정확하게 표현되고, 서로 다른 버전의 파일과 상태 요약이 섞이지 않도록 해야 한다."
+          ]
+        },
+        {
+          "title": "어떻게 제대로 동기화됐는지 알 것인가",
+          "paragraphs": [
+            "재시도와 주기적 교정을 둔다고 저절로 일관성이 보장되는 것은 아니다. Git에서 변경한 시각부터 실제 정의가 일치하기까지의 시간, 목표 상태와 다른 기간, 재시도 및 실패 건수를 함께 살펴봐야 한다. CI 성공 상태만 보는 것으로는 부족하다.",
+            "내가 원했던 것은 Git에 한 번 넣으면 배포되는 파이프라인보다는, 장애나 우회 변경 이후에도 목표 상태로 돌아오는 파이프라인이었다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "변경을 전달하는 일과 상태를 맞추는 일",
+        "columns": [
+          "상황",
+          "이벤트 기반 배포만",
+          "목표 상태 + Reconciler"
+        ],
+        "rows": [
+          [
+            "Git 변경",
+            "빠른 배포 가능",
+            "Push로 목표 상태 전달"
+          ],
+          [
+            "이벤트 누락",
+            "다음 변경까지 차이가 남을 수 있음",
+            "주기적 전달로 차이 교정"
+          ],
+          [
+            "운영 환경 직접 수정",
+            "Git 이벤트가 없음",
+            "실제 상태를 비교해 복구 시도"
+          ],
+          [
+            "일부 배포 실패",
+            "별도 실패 복구 필요",
+            "증분 배포 및 재시도"
+          ],
+          [
+            "상태 확인",
+            "요청 성공 여부",
+            "실제 상태와 목표 상태 비교"
+          ]
+        ],
+        "caption": "빠른 변경 전달과 지속적인 상태 교정은 서로 보완한다."
+      },
+      "diagram": {
+        "heading": "상태 교정의 흐름",
+        "code": "flowchart TD\n  G[Git 목표 상태] -->|변경 이벤트 및 주기| C[CI 전달]\n  C --> S[접근 가능한 상태 저장소]\n  S -->|Polling| R[Reconciler]\n  A[배포된 DAG 상태] -->|Polling| R\n  R --> D{목표와 일치하는가?}\n  D -->|아니오| P[변경된 DAG만 배포]\n  P --> A\n  D -->|예| W[다음 확인]\n  W --> R",
+        "caption": "재시도와 주기적인 상태 비교가 이벤트 누락, 배포 실패, 운영 환경의 drift를 보완한다."
+      },
+      "quote": "내가 원했던 것은 장애나 우회 변경 이후에도 목표 상태로 돌아오는 파이프라인이었다.",
+      "sourceLinks": [
+        {
+          "label": "OpenGitOps Principles",
+          "url": "https://opengitops.dev/"
+        }
+      ]
+    },
+    "en": {
+      "title": "Does a successful CI run mean GitOps has succeeded?",
+      "summary": "What mattered was not just a successful pipeline deployment, but keeping the live definitions aligned with Git.",
+      "alt": "A reconciler polls desired Git-derived state and deployed DAG state to correct differences",
+      "caption": "Continuously compare the desired state with what is actually deployed.",
+      "sections": [
+        {
+          "title": "Synchronization, not deployment, was the goal",
+          "paragraphs": [
+            "When I designed GitOps for data pipelines in May 2025, I picked consistency as the most important quality attribute. Fast, reliable deployments are useful, but a difference between the DAG definitions in Git and those in production is still a problem.",
+            "Suppose deployment fails immediately after a commit, or someone modifies a pipeline directly in production. The latter can introduce drift without any change in Git. A design that only reacts to commit events has a hard time detecting it. We needed to check state independently of deployment events."
+          ]
+        },
+        {
+          "title": "Combine push with polling",
+          "paragraphs": [
+            "There was a network boundary between the Git repository and the execution environment. Given the difficulty of directly accessing the repository from the operating side, I designed the CI path to publish desired state into a store that the reconciler could reach.",
+            "The delivery path responds to Git events, retries failures, and performs periodic synchronization as well. The reconciler polls the delivered desired state and the deployed state, applying changes when they differ. The versioned definition in Git remains authoritative."
+          ]
+        },
+        {
+          "title": "Deploy differences instead of everything",
+          "paragraphs": [
+            "Publishing and deploying a full snapshot of every pipeline would simplify some comparisons, but transfer volume and deployment time become significant at scale. I also wanted to avoid restarting an entire deployment because one pipeline failed. We chose incremental synchronization and deployment of changed definitions.",
+            "There is no need to download and compare every definition on every poll, either. A hierarchy of hashes over canonicalized definitions can let the reconciler compare summaries first, then examine groups with differences. Every update and deletion must be represented correctly, and the system must avoid mixing files and state summaries from different versions."
+          ]
+        },
+        {
+          "title": "How do we know we are in sync?",
+          "paragraphs": [
+            "Periodic checks and retries do not guarantee consistency by themselves. I would look at the time between a Git change and convergence, how long actual state differs from desired state, and the failures and retries along the way. The CI job's success indicator is insufficient.",
+            "I wanted a pipeline that could return to its desired state after failures or out-of-band changes, rather than one that simply deployed every time a commit arrived."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "Delivering a change versus reconciling state",
+        "columns": [
+          "Situation",
+          "Event-driven deployment alone",
+          "Desired state + reconciler"
+        ],
+        "rows": [
+          [
+            "Git changes",
+            "Fast deployment possible",
+            "Push desired state"
+          ],
+          [
+            "Missed event",
+            "Drift can persist until a later change",
+            "Periodic delivery can repair the gap"
+          ],
+          [
+            "Out-of-band modification",
+            "No Git event",
+            "Compare live state and attempt repair"
+          ],
+          [
+            "Partial deployment failure",
+            "Needs separate recovery",
+            "Incremental deployment and retries"
+          ],
+          [
+            "Health check",
+            "Request succeeded or failed",
+            "Actual state versus desired state"
+          ]
+        ],
+        "caption": "Fast change delivery and continuous reconciliation complement each other."
+      },
+      "diagram": {
+        "heading": "The reconciliation flow",
+        "code": "flowchart TD\n  G[Desired state in Git] -->|Events and periodic sync| C[CI publish]\n  C --> S[Accessible state store]\n  S -->|Poll| R[Reconciler]\n  A[Deployed DAG state] -->|Poll| R\n  R --> D{Matches desired state?}\n  D -->|No| P[Deploy changed DAGs]\n  P --> A\n  D -->|Yes| W[Wait for next poll]\n  W --> R",
+        "caption": "Retries and periodic comparisons help recover from missed events, failed deployments and drift."
+      },
+      "quote": "I wanted a pipeline that could return to its desired state after failures or out-of-band changes.",
+      "sourceLinks": [
+        {
+          "label": "OpenGitOps Principles",
+          "url": "https://opengitops.dev/"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "pipeline-templates-and-independent-yaml",
+      "airflow-dag-update-in-flight"
+    ]
+  },
+  {
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2025-01-01",
+    "dateKind": "historical",
+    "cover": "archive-airflow.svg",
+    "slug": "airflow-dag-update-in-flight",
+    "ko": {
+      "title": "Airflow DAG가 실행 중인데 파일을 바꿔도 될까",
+      "summary": "DAG 파일이 변경되는 순간과 DAG Run이 완료되는 순간은 다르다. 실행 코드 버전을 함께 생각해야 한다.",
+      "alt": "실행 중 파일을 교체했을 때의 혼합 버전과 버전 고정된 DAG Bundle의 비교",
+      "caption": "같은 Run에서 어떤 코드 버전이 실행되는지 살펴본다.",
+      "sections": [
+        {
+          "title": "파일 하나 바꿨을 뿐인데",
+          "paragraphs": [
+            "2025년 9월, Airflow를 운영하며 DAG 파일을 교체할 때 진행 중인 DAG Run에 어떤 영향을 주는지 정리했다. 배포 후의 다음 Run만 바뀌리라고 예상하기 쉽지만, 기존 Run에도 아직 실행되지 않은 태스크가 있다.",
+            "예를 들어 A, B 두 태스크가 있는 DAG에서 A가 데이터를 가공하고 XCom으로 결과의 위치를 전달한다고 하자. A를 실행한 뒤 B가 시작하기 전에 DAG 파일을 변경해 XCom key나 데이터 형식을 바꾸면 어떻게 될까? A는 예전 계약으로 결과를 남겼는데 B가 새로운 계약을 읽으면 실행 결과가 깨질 수 있다."
+          ]
+        },
+        {
+          "title": "DAG Run과 실행 코드는 따로 생각해야 한다",
+          "paragraphs": [
+            "Airflow 2.x의 일반적인 파일 기반 배포에서는 스케줄러가 DAG 정의를 다시 파싱하고 워커 역시 자신의 DAG 코드를 읽는다. 이 과정이 기존 Run을 항상 시작 시점의 코드에 고정해 주는 것은 아니다. 실제 변경 반영 시점은 파일 배포 방식, 파싱 주기, Executor와 워커의 상태에 따라 달라진다.",
+            "따라서 모든 미실행 태스크가 곧바로 새 코드로 변경된다고 단정할 수는 없지만, 기존 Run에서 버전이 섞일 가능성을 고려해야 한다. 특히 작업 의존성, 태스크 ID, XCom의 입출력 계약을 변경할 때 위험하다."
+          ]
+        },
+        {
+          "title": "파일 교체보다는 전환을 관리한다",
+          "paragraphs": [
+            "기존 파일 기반 환경이라면 호환성을 깨는 변경 전에 새 Run이 시작되지 않게 배포를 조율하고, 진행 중인 Run이 종료될 때까지 해당 코드와 의존성을 유지하는 편이 낫다. 그 후에 교체하고 새 정의가 스케줄러와 실행 환경에 반영되었음을 확인한 다음 재개하는 방식이다.",
+            "기다리기 어려운 장시간 작업이라면 새 DAG ID와 별도의 코드 버전으로 전환하는 방식도 고려할 수 있다. 기존 DAG와 Run을 보존하되 새로운 실행을 새 버전으로 보낸다. 이때 실행 일정이 중복되거나 기존 파티션을 두 번 처리하지 않도록 전환 시점과 데이터 범위도 정해야 한다."
+          ]
+        },
+        {
+          "title": "Airflow 3의 DAG Bundle이 바꾼 것",
+          "paragraphs": [
+            "2025년 8월 29일에 출시된 Airflow 3.0.6 공식 문서를 보면 DAG Bundle을 버저닝하여 Run 전체에서 같은 코드 버전을 사용하도록 할 수 있다. Git 기반 Bundle처럼 버전을 지원하는 공급 방식이라면 파일 교체로 인해 서로 다른 코드가 한 Run 안에서 실행될 위험을 줄일 수 있다.",
+            "다만 Airflow 3으로 업그레이드하기만 하면 모든 것이 해결되는 것은 아니다. 기본 LocalDagBundle과 당시의 S3DagBundle은 코드 버전을 고정하지 못한다. 버저닝을 지원하는 Bundle을 사용하고 실제 실행에서 버전이 유지되는지 확인해야 한다. 외부 패키지와 데이터 계약도 여전히 함께 관리할 대상이다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "실행 중 배포의 선택지",
+        "columns": [
+          "방식",
+          "기존 Run 보호",
+          "운영 고려"
+        ],
+        "rows": [
+          [
+            "파일 덮어쓰기",
+            "코드 버전 혼합 가능",
+            "호환 변경만 허용"
+          ],
+          [
+            "Run 종료 뒤 교체",
+            "진행 Run이 기존 코드로 종료",
+            "새 Run 차단 및 배포 확인"
+          ],
+          [
+            "새 DAG ID",
+            "이전 Run을 분리",
+            "스케줄과 데이터 중복 방지"
+          ],
+          [
+            "버전 지원 DAG Bundle",
+            "Run의 코드 버전을 고정 가능",
+            "Bundle 설정과 의존성 확인"
+          ]
+        ],
+        "caption": "동일한 파일을 바꾼다는 사실보다 Run별 실행 코드가 어떤 버전인지가 중요하다."
+      },
+      "diagram": {
+        "heading": "실행 중 변경과 버전 고정",
+        "code": "flowchart TD\n  subgraph U[파일 기반 배포]\n    A1[A 실행 v1] --> X[파일 교체 v2]\n    X --> B2[B 실행 v2 가능]\n    B2 --> E[입출력 계약 불일치 위험]\n  end\n  subgraph V[버전 지원 Bundle]\n    A2[A 실행 v1] --> N[새 버전 v2 등록]\n    N --> B1[B 실행 v1]\n    N --> R2[새 Run v2]\n  end",
+        "caption": "버전 고정을 지원하는 실행 환경에서는 진행 중인 Run과 새 Run의 코드 버전을 분리할 수 있다."
+      },
+      "quote": "DAG의 배포 버전과 Run의 실행 버전을 함께 관리해야 한다.",
+      "sourceLinks": [
+        {
+          "label": "Apache Airflow 2.10.5: Best Practices",
+          "url": "https://airflow.apache.org/docs/apache-airflow/2.10.5/best-practices.html"
+        },
+        {
+          "label": "Apache Airflow 3.0.6: DAG Bundles",
+          "url": "https://airflow.apache.org/docs/apache-airflow/3.0.6/administration-and-deployment/dag-bundles.html"
+        },
+        {
+          "label": "Apache Airflow 3.0.6: release notes",
+          "url": "https://airflow.apache.org/docs/apache-airflow/3.0.6/release_notes.html"
+        }
+      ]
+    },
+    "en": {
+      "title": "Can I replace an Airflow DAG file while it is running?",
+      "summary": "Updating a DAG file and finishing a DAG Run are separate events. The version of code being executed matters too.",
+      "alt": "A comparison of mixed code versions during file replacement and a version-pinned DAG Bundle",
+      "caption": "Consider which code version each task executes in a run.",
+      "sections": [
+        {
+          "title": "All I did was replace a file",
+          "paragraphs": [
+            "In September 2025, while operating Airflow, I wrote down what happens to running DAGs when their files are updated. It is easy to assume a deployment affects only the next run, but the current run may still have tasks waiting to execute.",
+            "Consider a DAG with tasks A and B. A transforms data and passes its location through XCom. What if I replace the DAG file after A finishes but before B starts, changing the XCom key or the data format? A wrote its result under the old contract. If B expects the new one, the run may fail."
+          ]
+        },
+        {
+          "title": "A DAG Run and its executable code are separate",
+          "paragraphs": [
+            "In a typical file-based Airflow 2.x deployment, the scheduler reparses DAG definitions and the worker reads its copy of the DAG code. This process does not guarantee that an existing run remains bound to the code present when it started. The timing depends on file distribution, parsing intervals, the executor and worker state.",
+            "This does not mean every unexecuted task immediately switches to new code. It means mixed code versions are possible in a run, particularly when the change affects dependencies, task IDs or XCom input/output contracts."
+          ]
+        },
+        {
+          "title": "Manage the cutover, not just the file replacement",
+          "paragraphs": [
+            "In an existing file-based deployment, I would coordinate a breaking change so that new runs do not start, retain the old code and dependencies until in-flight runs finish, then replace the files. Before resuming execution, I would confirm that the scheduler and execution environment have picked up the new definition.",
+            "For long-running jobs where draining is impractical, a new DAG ID and a separate code version can provide an alternative. Retain the old DAG and its runs while routing new executions to the new version. Plan the cutover and data ranges to avoid overlapping schedules or processing the same partitions twice."
+          ]
+        },
+        {
+          "title": "What DAG Bundles changed in Airflow 3",
+          "paragraphs": [
+            "Airflow 3.0.6, released on August 29, 2025, documents DAG Bundles that can be versioned so a run uses the same code throughout its lifetime. A source that supports bundle versioning, such as a Git-backed bundle, can reduce the risk of mixed code versions during file replacement.",
+            "But upgrading to Airflow 3 alone does not solve everything. The default LocalDagBundle and the S3DagBundle at that release do not pin a code version. Use a version-capable bundle and verify that its version is retained in execution. External packages and data contracts still need deliberate management."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "Options when deploying during a run",
+        "columns": [
+          "Approach",
+          "Protection for existing runs",
+          "Operational considerations"
+        ],
+        "rows": [
+          [
+            "Overwrite files",
+            "Mixed code versions possible",
+            "Limit to compatible changes"
+          ],
+          [
+            "Replace after draining",
+            "Existing runs finish with old code",
+            "Block new runs and verify deployment"
+          ],
+          [
+            "New DAG ID",
+            "Separate old runs",
+            "Avoid schedule and data overlap"
+          ],
+          [
+            "Versioned DAG Bundle",
+            "Run code version can be pinned",
+            "Verify bundle setup and dependencies"
+          ]
+        ],
+        "caption": "Which code version each run uses matters more than the act of replacing a file."
+      },
+      "diagram": {
+        "heading": "Updating during a run versus version pinning",
+        "code": "flowchart TD\n  subgraph U[File-based deployment]\n    A1[Run A v1] --> X[Replace files with v2]\n    X --> B2[B may run v2]\n    B2 --> E[Data contract mismatch risk]\n  end\n  subgraph V[Versioned bundle]\n    A2[Run A v1] --> N[Publish new v2]\n    N --> B1[Run B v1]\n    N --> R2[New run v2]\n  end",
+        "caption": "A version-capable execution environment can separate the code version of an in-flight run from new runs."
+      },
+      "quote": "Manage both the DAG deployment version and the code version used by a run.",
+      "sourceLinks": [
+        {
+          "label": "Apache Airflow 2.10.5: Best Practices",
+          "url": "https://airflow.apache.org/docs/apache-airflow/2.10.5/best-practices.html"
+        },
+        {
+          "label": "Apache Airflow 3.0.6: DAG Bundles",
+          "url": "https://airflow.apache.org/docs/apache-airflow/3.0.6/administration-and-deployment/dag-bundles.html"
+        },
+        {
+          "label": "Apache Airflow 3.0.6: release notes",
+          "url": "https://airflow.apache.org/docs/apache-airflow/3.0.6/release_notes.html"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "gitops-dag-state-reconciliation",
+      "pipeline-templates-and-independent-yaml"
+    ]
+  },
+  {
+    "slug": "dataset-centered-data-quality",
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2025-01-01",
+    "dateKind": "historical",
+    "cover": "archive-dataset-quality.svg",
+    "ko": {
+      "title": "파이프라인이 성공했는데 데이터가 틀렸다",
+      "summary": "실행과 품질은 서로 다른 관심사다. 품질 판단을 데이터셋으로 옮기고, 리니지는 검증 규칙을 만드는 데 사용하기로 했다.",
+      "alt": "파이프라인 실행, 리니지 분석, 품질 검증의 책임 분리",
+      "caption": "품질 검증의 기준은 DAG가 아니라 데이터셋과 등록된 어서션이다.",
+      "sections": [
+        {
+          "title": "성공한 작업이 좋은 데이터를 보장할까",
+          "paragraphs": [
+            "데이터 파이프라인 설계를 정리하던 2025년, 나는 품질 검증을 DAG의 Task로 넣는 방식을 다시 고민했다. 파이프라인이 정상 종료했다는 사실과 만들어진 데이터가 요구사항을 만족한다는 사실은 같은 것이 아니다.",
+            "가령 같은 테이블을 두 개의 파이프라인이 사용한다고 해보자. 두 DAG가 같은 품질 규칙을 각각 가지고 있으면, 기준이 바뀔 때마다 둘 다 고쳐야 한다. 정작 데이터를 이용하는 사람은 어느 DAG에서 검사가 이루어졌는지부터 알아야 한다."
+          ]
+        },
+        {
+          "title": "품질 판단의 단위를 바꾸다",
+          "paragraphs": [
+            "품질 규칙의 주인을 파이프라인에서 데이터셋으로 옮기는 설계를 선택했다. 파이프라인은 데이터를 처리하고, 별도 품질 시스템은 데이터셋의 관측 상태와 등록된 규칙을 가지고 검증한다. Null 허용 여부, 데이터 갱신 수준 같은 제약은 데이터셋 기준으로 정의할 수 있다.",
+            "물론 데이터셋 자체만 봐서는 판단할 수 없는 규칙도 있다. 복제 파이프라인이라면 입력 데이터와 출력 데이터를 비교해야 할 수 있고, 필터나 집계가 있는 파이프라인이라면 그 변환을 감안해야 한다. 이런 규칙은 리니지 분석이 도움이 된다."
+          ]
+        },
+        {
+          "title": "리니지는 규칙을 만들되 검사를 실행하지 않는다",
+          "paragraphs": [
+            "여기서도 책임을 나눴다. 리니지 분석기가 입력과 출력의 관계를 해석하고, 비교할 수 있는 조건을 품질 어서션으로 등록하도록 했다. 품질 시스템은 등록된 조건과 실제 데이터를 가지고 검사를 실행한다. 검사를 할 때마다 리니지 저장소에 질의할 필요는 없다.",
+            "리니지에 연결선이 있다고 해서 두 데이터셋의 행 수가 같아야 하는 건 아니다. 입력과 출력의 범위, 변환 조건, 비교 시점이 정의되어야 유효한 규칙이 된다. 리니지는 비교 대상의 관계를 설명하고, 어서션은 그 관계가 어떤 제약을 만족해야 하는지 설명한다."
+          ]
+        },
+        {
+          "title": "결합을 줄이면 다른 책임이 생긴다",
+          "paragraphs": [
+            "이 구조에서는 데이터셋을 처리하는 기술이나 리니지 저장 방식이 달라져도 품질 시스템의 인터페이스를 바꾸지 않아도 된다. 반대로 등록된 규칙을 최신 상태로 유지해야 하고, 부정확한 분석 결과는 부정확한 검증 규칙으로 이어질 수 있다.",
+            "따라서 어서션의 변경 이력과 적용 범위를 추적하고, 변환 정의가 바뀌었을 때 규칙을 갱신하는 길이 필요하다. 그게 내가 이 설계에서 선택한 트레이드오프다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "파이프라인 중심에서 데이터셋 중심으로",
+        "columns": [
+          "구분",
+          "파이프라인 중심",
+          "데이터셋 중심"
+        ],
+        "rows": [
+          [
+            "판단 위치",
+            "DAG 안의 검사 Task",
+            "독립 품질 시스템"
+          ],
+          [
+            "규칙 재사용",
+            "파이프라인마다 정의",
+            "데이터셋의 등록 규칙 공유"
+          ],
+          [
+            "원인 분석",
+            "실행 결과 중심",
+            "데이터 상태와 관계 중심"
+          ],
+          [
+            "운영 부담",
+            "DAG 간 규칙 일관성",
+            "어서션의 최신성·정확성"
+          ]
+        ],
+        "caption": "품질 판단을 재사용할 수 있는 단위로 옮기는 대신, 규칙 등록과 갱신이 필요해진다."
+      },
+      "diagram": {
+        "heading": "리니지와 품질 검증의 책임 분리",
+        "code": "flowchart TD\n  A[파이프라인 실행] --> B[입력과 출력 데이터셋]\n  A --> C[리니지 정보]\n  C --> D[리니지 분석기]\n  D --> E[품질 어서션 등록]\n  E --> F[품질 시스템]\n  B --> F\n  F --> G[검증 결과와 알림]",
+        "caption": "품질 시스템은 등록된 어서션과 데이터셋만으로 검증한다. 리니지 저장소와 실행 시점의 직접 의존성을 만들지 않는다."
+      },
+      "quote": "리니지는 데이터의 관계를 설명하고, 품질 어서션은 그 관계가 만족해야 할 조건을 설명한다.",
+      "sourceLinks": [
+        {
+          "label": "OpenLineage의 Job / Run / Dataset 모델",
+          "url": "https://openlineage.io/docs/spec/object-model/"
+        },
+        {
+          "label": "OpenLineage Data Quality Expectations Facet",
+          "url": "https://openlineage.io/blog/dataquality_expectations_facet/"
+        }
+      ]
+    },
+    "en": {
+      "title": "The pipeline succeeded. The data was still wrong.",
+      "summary": "Execution and quality are separate concerns. I chose to move quality judgments to datasets and use lineage to derive validation rules.",
+      "alt": "Pipeline execution, lineage analysis, and quality validation have distinct responsibilities",
+      "caption": "The basis for a quality judgment is the dataset and its registered assertions, not the DAG.",
+      "sections": [
+        {
+          "title": "Does a successful job guarantee good data?",
+          "paragraphs": [
+            "While designing data pipelines in 2025, I reconsidered placing quality checks inside DAGs. A successful pipeline run is not the same thing as data that meets its requirements.",
+            "Suppose two pipelines consume the same table. If each DAG defines the same quality rule, both must change whenever the rule changes. And a consumer has to find out which DAG performed the check before even knowing where to look."
+          ]
+        },
+        {
+          "title": "Changing the unit of quality",
+          "paragraphs": [
+            "I chose a design that moves responsibility for quality from the pipeline to the dataset. A pipeline processes data; a separate quality system checks the observed state of a dataset against registered rules. Constraints such as nullability and freshness can be defined at the dataset level.",
+            "Of course, some rules cannot be evaluated by looking at just one dataset. A replication pipeline may need to compare source and destination, whereas a pipeline that filters or aggregates must account for those transformations. This is where lineage analysis can help."
+          ]
+        },
+        {
+          "title": "Lineage derives rules, but does not perform checks",
+          "paragraphs": [
+            "I separated those responsibilities too. A lineage analyzer interprets the input-output relationship and registers a quality assertion that can be evaluated. The quality system executes the registered rule against the actual data. It need not query the lineage store each time a check runs.",
+            "An edge in a lineage graph does not imply two datasets should have the same row count. The comparison scope, transformation conditions, and timing must be defined before the rule is useful. Lineage describes the relationship between datasets; an assertion describes the constraint that relationship should satisfy."
+          ]
+        },
+        {
+          "title": "Reducing coupling introduces other responsibilities",
+          "paragraphs": [
+            "With this design, changing the technology that processes a dataset or stores lineage need not change the quality system's interface. The trade-off is keeping registered rules current. Inaccurate lineage analysis can also produce inaccurate validation rules.",
+            "That calls for tracking assertion revisions and scope, and for refreshing rules when the transformation definition changes. This is the trade-off I chose in the design."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "From pipeline-centered to dataset-centered quality",
+        "columns": [
+          "Concern",
+          "Pipeline-centered",
+          "Dataset-centered"
+        ],
+        "rows": [
+          [
+            "Judgment",
+            "Check task within a DAG",
+            "Independent quality system"
+          ],
+          [
+            "Rule reuse",
+            "Defined per pipeline",
+            "Shared rules registered by dataset"
+          ],
+          [
+            "Root-cause analysis",
+            "Execution outcome",
+            "Data state and relationships"
+          ],
+          [
+            "Operational burden",
+            "Consistency between DAG rules",
+            "Assertion freshness and accuracy"
+          ]
+        ],
+        "caption": "Moving quality to a reusable unit creates a responsibility to register and refresh rules."
+      },
+      "diagram": {
+        "heading": "Separate lineage and quality responsibilities",
+        "code": "flowchart TD\n  A[Pipeline execution] --> B[Input and output datasets]\n  A --> C[Lineage information]\n  C --> D[Lineage analyzer]\n  D --> E[Register quality assertions]\n  E --> F[Quality system]\n  B --> F\n  F --> G[Results and alerts]",
+        "caption": "The quality system validates against registered assertions and datasets without a direct runtime dependency on the lineage store."
+      },
+      "quote": "Lineage describes a relationship between datasets. An assertion describes the constraint it should satisfy.",
+      "sourceLinks": [
+        {
+          "label": "OpenLineage Job / Run / Dataset object model",
+          "url": "https://openlineage.io/docs/spec/object-model/"
+        },
+        {
+          "label": "OpenLineage Data Quality Expectations Facet",
+          "url": "https://openlineage.io/blog/dataquality_expectations_facet/"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "minimum-data-contract",
+      "trace-id-vs-data-lineage"
+    ]
+  },
+  {
+    "slug": "minimum-data-contract",
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2025-01-01",
+    "dateKind": "historical",
+    "cover": "archive-data-contract.svg",
+    "ko": {
+      "title": "데이터 계약은 어디까지 정의해야 할까",
+      "summary": "Data Contract를 데이터 공급자와 소비자가 합의한 파이프라인 요구사항으로 쓰되, 도입부터 모든 표준 필드를 채우게 하지는 않기로 했다.",
+      "alt": "데이터 계약을 중심으로 요청, 파이프라인 구현, 품질 검증이 연결되는 흐름",
+      "caption": "요구사항과 구현, 검증에 같은 계약을 사용한다.",
+      "sections": [
+        {
+          "title": "구현은 끝났는데 서로 기대했던 것이 달랐다",
+          "paragraphs": [
+            "데이터 수집 구조의 요구사항을 고민하다 보면 어떤 데이터를, 어떤 형태로, 언제까지 제공할지 여러 사람의 이해가 맞아야 한다. 2025년에도 구현된 파이프라인과 실제 요구사항이 달랐는데, 합의한 내용이 명시적으로 남아 있지 않아 원인을 찾는 데 시간이 걸린 사례가 있었다.",
+            "스키마만 같다고 해결되는 일도 아니다. 하루에 한 번 적재되어야 하는 데이터를 매주 가져오거나, 기본 키가 달라 중복이 생긴다면 소비자에게는 다른 데이터다. 구현 전에 이야기한 요구사항을 실행 이후에도 같은 기준으로 비교할 수 있어야 한다."
+          ]
+        },
+        {
+          "title": "Data Contract를 파이프라인 명세처럼 쓰기",
+          "paragraphs": [
+            "나는 Data Contract를 공급자와 소비자가 데이터 제공 방식에 대해 합의한 명세로 보고, 데이터 수집 요청의 기준으로 삼고자 했다. 요구사항을 코드와 분리한다는 점에서 API Contract와 비슷하지만, 데이터의 의미나 품질, 적재 주기도 명세 대상이다.",
+            "Open Data Contract Standard를 참고했다. 스키마와 데이터 품질, 서비스 수준, 인프라 등에 다양한 필드가 정의되어 있다. 처음부터 전부 도입하는 대신, 실제 요구사항을 구현하고 검증하는 데 필요한 최소 필드부터 정리하는 게 더 좋겠다고 봤다."
+          ]
+        },
+        {
+          "title": "시작할 때 필요한 필드",
+          "paragraphs": [
+            "첫째, 식별자, 이름, 버전, 상태가 필요하다. 제안된 계약인지 승인되었는지, 이미 구현된 버전인지를 구별해야 한다. 둘째, 테이블과 컬럼의 이름, 의미, 타입, 민감도, 기본 키와 파티션 같은 구조적 조건을 명시한다. 셋째, 적재 주기와 원천의 종류, 환경 등 실행에 필요한 정보가 필요하다.",
+            "이것은 ODCS의 전체 스키마를 대체하는 정의가 아니라, 우리 업무에서 도입하려고 정한 범위다. 상황에 따라 데이터 도착의 마감 시각이나 별도의 검증 조건을 추가할 수 있다. Cron 설정은 실행이 예정된 시각이지 데이터가 실제로 도착할 것을 보장하지는 않으니 구분할 필요가 있다."
+          ]
+        },
+        {
+          "title": "명세를 검증에 연결하기",
+          "paragraphs": [
+            "계약은 파이프라인을 작성하는 데 쓰고 끝내는 문서면 아깝다. 키의 유일성, 컬럼 타입, 필요한 시점에 데이터가 준비되었는지 같은 조건을 검증 항목으로도 이용할 수 있다.",
+            "계약 필드를 하나 추가할 때 나는 누가 그 값을 쓸지부터 확인하고 싶다. 구현이나 운영, 검증에 쓰이지 않는 값이라면 첫 단계에서 요구할 이유가 없다. 도입 자체가 목표가 되지 않았으면 한다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "최소 계약에 담을 질문",
+        "columns": [
+          "영역",
+          "기본 명세",
+          "어디에 쓰나"
+        ],
+        "rows": [
+          [
+            "관리",
+            "ID·이름·버전·상태",
+            "합의한 계약 식별"
+          ],
+          [
+            "데이터 구조",
+            "테이블·컬럼·타입·민감도·키",
+            "구현·스키마 검증"
+          ],
+          [
+            "적재 및 원천",
+            "적재 주기·원천 종류·환경",
+            "실행 설정·운영 기준"
+          ],
+          [
+            "검증 조건",
+            "유일성·필요한 품질 조건",
+            "정합성·품질 검사"
+          ]
+        ],
+        "caption": "표준의 전체 범위보다 구현과 검증에 필요한 정보를 기준으로 시작한다."
+      },
+      "diagram": {
+        "heading": "요구사항에서 검증까지 같은 계약으로",
+        "code": "flowchart TD\n  A[공급자와 소비자의 합의] --> B[버전이 있는 Data Contract]\n  B --> C[파이프라인 구현]\n  B --> D[검증 규칙]\n  C --> E[적재 데이터]\n  E --> F[품질 검증]\n  D --> F\n  F --> G[합의와 구현 차이 확인]",
+        "caption": "계약 변경은 파이프라인 코드와 검증 규칙에 함께 반영되어야 한다."
+      },
+      "quote": "계약의 목적은 필드를 채우는 것이 아니라 서로 같은 데이터 요구사항을 바라보게 하는 것이다.",
+      "sourceLinks": [
+        {
+          "label": "Open Data Contract Standard v3.0.2",
+          "url": "https://bitol-io.github.io/open-data-contract-standard/v3.0.2/"
+        }
+      ]
+    },
+    "en": {
+      "title": "How much should a data contract define?",
+      "summary": "I wanted data contracts to describe agreed pipeline requirements without making everyone fill in an entire standard on day one.",
+      "alt": "A data contract connects the request, pipeline implementation, and quality validation",
+      "caption": "Use the same agreement for requirements, implementation, and validation.",
+      "sections": [
+        {
+          "title": "The implementation was done, but expectations differed",
+          "paragraphs": [
+            "A data ingestion design needs people to agree on what data should be supplied, in what form, and when. In 2025, I encountered a case where the implemented pipeline differed from the actual requirements, and identifying the cause took time because the agreement had not been recorded explicitly.",
+            "Matching schemas alone would not solve it. Data fetched weekly when it should be loaded daily, or duplicate records caused by a different primary key, are not equivalent to a consumer. We need a common basis for comparing what was requested before implementation with what happens afterward."
+          ]
+        },
+        {
+          "title": "Use data contracts as pipeline specifications",
+          "paragraphs": [
+            "I see a data contract as a specification of how data providers and consumers agree to supply data, and I wanted it to be the basis for data ingestion requests. It resembles an API contract in separating requirements from implementation, but it also covers the meaning, quality, and expected cadence of the data.",
+            "I referred to the Open Data Contract Standard. It covers schema, quality, service levels, infrastructure, and more. Rather than adopting every field at once, I wanted to begin with the smallest set needed to implement and validate the actual requirements."
+          ]
+        },
+        {
+          "title": "Fields worth starting with",
+          "paragraphs": [
+            "First, I need an identifier, name, version, and status. A proposed contract must be distinguishable from an approved or implemented version. Second, I need structural conditions: table and column names, meaning, types, sensitivity classification, primary keys, and partitions. Third, I need the ingestion cadence and source type and environment.",
+            "This is the scope I considered for adoption, not a replacement for the full ODCS schema. A data-arrival deadline or additional checks can be added as needed. A cron expression describes when execution is scheduled, not when data is guaranteed to be available; those are distinct requirements."
+          ]
+        },
+        {
+          "title": "Connect the specification to validation",
+          "paragraphs": [
+            "It would be a waste to use contracts only while writing pipelines. Key uniqueness, column types, and whether data arrived when expected are conditions a validation system can also use.",
+            "When adding a field to the contract, I want to know who will use it. If a field serves no purpose in implementation, operations, or validation, there is little reason to require it in the first phase. Adoption itself should not become the goal."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "Questions to start a contract",
+        "columns": [
+          "Area",
+          "Basic specification",
+          "Used for"
+        ],
+        "rows": [
+          [
+            "Management",
+            "ID, name, version, status",
+            "Identify the agreed contract"
+          ],
+          [
+            "Data structure",
+            "Tables, columns, types, sensitivity, keys",
+            "Implementation and schema validation"
+          ],
+          [
+            "Loading and source",
+            "Cadence, source type, environment",
+            "Execution and operational expectations"
+          ],
+          [
+            "Validation",
+            "Uniqueness and relevant quality conditions",
+            "Consistency and quality checks"
+          ]
+        ],
+        "caption": "Begin with information needed for implementation and validation, rather than the full breadth of a standard."
+      },
+      "diagram": {
+        "heading": "One contract from requirements to validation",
+        "code": "flowchart TD\n  A[Producer and consumer agreement] --> B[Versioned data contract]\n  B --> C[Pipeline implementation]\n  B --> D[Validation rules]\n  C --> E[Loaded data]\n  E --> F[Quality checks]\n  D --> F\n  F --> G[Identify gaps with agreement]",
+        "caption": "A change to the contract should be reflected in both the pipeline implementation and its validation rules."
+      },
+      "quote": "The point of the contract is not to populate fields. It is to get people to work from the same data requirements.",
+      "sourceLinks": [
+        {
+          "label": "Open Data Contract Standard v3.0.2",
+          "url": "https://bitol-io.github.io/open-data-contract-standard/v3.0.2/"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "dataset-centered-data-quality",
+      "msa-for-etl-pipelines"
+    ]
+  },
+  {
+    "slug": "trace-id-vs-data-lineage",
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2025-01-01",
+    "dateKind": "historical",
+    "cover": "archive-trace-lineage.svg",
+    "ko": {
+      "title": "Trace ID와 Data Lineage는 다른 질문에 답한다",
+      "summary": "데이터 품질의 원인을 추적할 때 실행 요청을 따라가는 방식과 데이터셋의 관계를 따라가는 방식을 비교했다.",
+      "alt": "한 실행 요청의 Span 그래프와 여러 실행에 걸친 데이터셋 그래프를 비교한 다이어그램",
+      "caption": "실행을 찾을 때와 데이터의 경로를 찾을 때 출발점이 달라진다.",
+      "sections": [
+        {
+          "title": "무엇을 따라가야 원인을 찾을 수 있을까",
+          "paragraphs": [
+            "2025년 데이터 품질 모니터링 구조를 설계하면서 Trace ID를 기준으로 추적하는 방식과 데이터셋 이름을 기준으로 리니지를 연결하는 방식을 비교했다. 둘 다 그래프를 만들 수 있지만 내가 찾으려는 원인에 따라 필요한 그래프가 달랐다.",
+            "분산 시스템에서 요청 하나가 여러 서비스를 거칠 때 어디서 지연되거나 실패했는지 궁금하다면 Trace ID가 좋은 출발점이다. 반면 이미 적재된 테이블의 일부 데이터가 잘못되었다면 어떤 작업들이 그 데이터를 만들었는지, 어떤 데이터셋에서 읽었는지부터 궁금해진다."
+          ]
+        },
+        {
+          "title": "실행의 흐름과 데이터의 흐름",
+          "paragraphs": [
+            "OpenTelemetry의 Trace는 한 실행 요청의 여러 Span을 묶어 표현한다. API 호출, DB 쿼리 등 각 작업의 시간과 관계를 관찰하는 데 적합하다.",
+            "OpenLineage는 Job, Run, Dataset을 연결한다. 한 Job이 실행될 때 어떤 데이터셋을 읽고 쓰는지 기록하면 여러 Job의 실행을 통해 데이터가 어떤 경로로 만들어졌는지 연결할 수 있다. 데이터셋 식별자는 이름만이 아니라 네임스페이스까지 포함해서 관리해야 한다."
+          ]
+        },
+        {
+          "title": "여러 실행이 하나의 데이터를 만든다면",
+          "paragraphs": [
+            "예를 들어 분리된 두 작업이 원천 데이터를 읽어 중간 테이블을 만들고, 한 시간 뒤에 또 다른 작업이 이를 읽어 최종 테이블을 만든다고 하자. 이 실행들이 동일한 Trace ID를 공유하도록 구성되어 있지 않아도 논리적으로는 하나의 데이터 흐름이다.",
+            "내가 고려한 품질 원인 분석의 기본 인덱스는 데이터셋 관계였다. 특정 데이터셋에서 문제가 발견되면 선행 데이터셋을 탐색하고 해당 데이터가 만들어진 Run을 확인하는 것이다. 여기서 파티션이나 버전, 데이터의 생성 시점이 중요하다. 단순히 이름만 연결한 그래프로는 잘못된 실행을 원인으로 지목할 수 있다."
+          ]
+        },
+        {
+          "title": "수집 비용도 질문에 맞게 결정하기",
+          "paragraphs": [
+            "추적 데이터가 많아지면 수집량과 저장 비용을 고려해야 한다. Span 수는 계측 범위에 크게 영향을 받고, 리니지 이벤트 수는 Job의 실행 빈도나 이벤트 구성에 영향을 받는다. 실행 수가 같다고 두 방식의 비용이 항상 같은 비율로 차이가 나는 건 아니다.",
+            "데이터 품질 분석에 필요한 구조는 리니지를 기준으로 먼저 만들고, 실행 장애나 지연이 의심될 때는 관련 Run의 Trace를 참조하는 방향이 내가 생각한 설계였다. 그래프를 하나만 고르는 문제로 접근하지 않아도 된다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "어떤 질문에 어떤 관측 단위를 쓸까",
+        "columns": [
+          "질문",
+          "Trace ID 중심",
+          "Data Lineage 중심"
+        ],
+        "rows": [
+          [
+            "출발점",
+            "특정 요청 / 실행",
+            "문제가 된 데이터셋"
+          ],
+          [
+            "연결 대상",
+            "Span 간 관계",
+            "입출력 데이터셋과 Job / Run"
+          ],
+          [
+            "주요 정보",
+            "실행 시간과 예외",
+            "데이터 생성·변환·의존 관계"
+          ],
+          [
+            "주의점",
+            "실행 간 연결과 샘플링",
+            "버전·파티션·관계의 정확도"
+          ]
+        ],
+        "caption": "데이터 품질 원인 분석은 데이터셋에서 시작하되 실행 단위의 증거로 연결할 수 있다."
+      },
+      "diagram": {
+        "heading": "두 가지 추적 관점",
+        "code": "flowchart TD\n  subgraph T[Trace ID 중심]\n    A[요청] --> B[API Span]\n    B --> C[Query Span]\n  end\n  subgraph L[Data Lineage 중심]\n    D[원천 데이터셋] --> E[Job A / Run]\n    E --> F[중간 데이터셋]\n    F --> G[Job B / Run]\n    G --> H[최종 데이터셋]\n  end\n  G -. 실행 증거 참조 .-> B",
+        "caption": "서로 다른 실행을 거쳐 만들어진 데이터는 데이터셋 관계로 연결할 수 있다. 특정 Run의 장애를 더 보려면 실행 추적을 활용한다."
+      },
+      "quote": "데이터가 틀렸다는 사실을 발견한 순간, 내가 찾아야 하는 것은 요청의 ID가 아니라 그 데이터를 만든 과정이다.",
+      "sourceLinks": [
+        {
+          "label": "OpenTelemetry - Traces",
+          "url": "https://opentelemetry.io/docs/concepts/signals/traces/"
+        },
+        {
+          "label": "OpenLineage Object Model",
+          "url": "https://openlineage.io/docs/spec/object-model/"
+        }
+      ]
+    },
+    "en": {
+      "title": "Trace IDs and data lineage answer different questions",
+      "summary": "When designing root-cause analysis for data quality, I compared following a request through execution with following relationships between datasets.",
+      "alt": "A span graph for one request compared with a dataset graph spanning multiple runs",
+      "caption": "Tracing an execution and tracing the path of data begin from different places.",
+      "sections": [
+        {
+          "title": "What should I follow to find the cause?",
+          "paragraphs": [
+            "While designing a data quality monitoring system in 2025, I compared tracing by Trace ID with connecting lineage by dataset identity. Both can produce graphs, but the graph I need depends on the cause I am trying to find.",
+            "A Trace ID is a good starting point for identifying where a single request slowed down or failed across distributed services. If some data in an already loaded table is wrong, however, I want to know which jobs produced it and which datasets they read."
+          ]
+        },
+        {
+          "title": "The path of execution and the path of data",
+          "paragraphs": [
+            "An OpenTelemetry trace groups related spans for a request. This makes it useful for observing the timing and relationships among operations such as API calls and database queries.",
+            "OpenLineage connects jobs, runs, and datasets. Recording the inputs and outputs of a job run lets us link the path by which data was produced across many jobs. A dataset identity needs both a namespace and name, not the name alone."
+          ]
+        },
+        {
+          "title": "What if different executions produce one dataset?",
+          "paragraphs": [
+            "Suppose separate jobs read source data and create an intermediate table, and another job reads it an hour later to produce a final table. Even if those executions do not share a Trace ID, they are part of one logical data flow.",
+            "For quality root-cause analysis, I considered dataset relationships as the primary index. When a problem is found in one dataset, I want to explore its upstream dependencies and identify the run that produced the affected data. Partitions, versions, and the timing of production matter here. Connecting names alone can point us to the wrong run."
+          ]
+        },
+        {
+          "title": "Match collection costs to the question",
+          "paragraphs": [
+            "As telemetry grows, collection and storage costs matter. Span counts depend heavily on instrumentation coverage, while lineage event counts depend on job execution frequency and event configuration. The same number of runs does not imply a fixed ratio between their costs.",
+            "The design I considered builds the relationships needed for data quality analysis around lineage, with links to traces from the relevant run when execution failures or latency are suspected. I do not need to choose only one graph."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "Choose the observation unit to match the question",
+        "columns": [
+          "Question",
+          "Trace ID",
+          "Data lineage"
+        ],
+        "rows": [
+          [
+            "Starting point",
+            "Specific request or execution",
+            "Affected dataset"
+          ],
+          [
+            "Relationships",
+            "Span relationships",
+            "Input/output datasets and jobs/runs"
+          ],
+          [
+            "Main information",
+            "Duration and errors",
+            "Data production and transformation dependencies"
+          ],
+          [
+            "Consideration",
+            "Cross-run correlation and sampling",
+            "Accuracy of versions, partitions and relationships"
+          ]
+        ],
+        "caption": "Start data quality analysis from a dataset and connect to evidence about the relevant execution."
+      },
+      "diagram": {
+        "heading": "Two perspectives on tracing",
+        "code": "flowchart TD\n  subgraph T[Trace ID]\n    A[Request] --> B[API span]\n    B --> C[Query span]\n  end\n  subgraph L[Data lineage]\n    D[Source dataset] --> E[Job A / Run]\n    E --> F[Intermediate dataset]\n    F --> G[Job B / Run]\n    G --> H[Final dataset]\n  end\n  G -. Refer to execution evidence .-> B",
+        "caption": "Dataset relationships connect data produced across separate runs. A trace provides more evidence when investigating a particular run."
+      },
+      "quote": "When I find incorrect data, I want to see the process that produced it, not just the ID of a request.",
+      "sourceLinks": [
+        {
+          "label": "OpenTelemetry - Traces",
+          "url": "https://opentelemetry.io/docs/concepts/signals/traces/"
+        },
+        {
+          "label": "OpenLineage Object Model",
+          "url": "https://openlineage.io/docs/spec/object-model/"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "dataset-centered-data-quality",
+      "gitops-dag-state-reconciliation"
+    ]
+  },
+  {
+    "slug": "update-join-deadlock",
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2026-01-01",
+    "dateKind": "historical",
+    "cover": "archive-deadlock.svg",
+    "ko": {
+      "title": "UPDATE JOIN Deadlock, 잠금을 거는 순서부터 바꾸기",
+      "summary": "반복되던 교착 상태를 해결하기 위해 단일 JOIN 업데이트를 PK 기준의 순차 업데이트로 바꿨다.",
+      "alt": "서로 반대로 잠금을 획득하는 두 트랜잭션과 일관된 PK 순서의 비교",
+      "caption": "수정할 행이 같더라도 접근 순서에 따라 교착 상태가 달라진다.",
+      "sections": [
+        {
+          "title": "같은 쿼리인데 왜 교착 상태가 생길까",
+          "paragraphs": [
+            "레거시 시스템에서 UPDATE JOIN의 deadlock이 반복됐다. 같은 업데이트 쿼리가 동시에 실행되는데, 실행마다 처리할 행 집합이 부분적으로 겹쳤다. 문제는 쿼리가 몇 개냐가 아니라 각 세션이 잠금을 얻는 순서였다.",
+            "예를 들어 세션 A가 PK 1을 잠근 뒤 PK 2를 기다리고, 세션 B는 PK 2를 잠근 뒤 PK 1을 기다린다고 해 보자. 각 세션은 상대가 가진 잠금을 요구하므로 진행할 수 없다. DB가 한 트랜잭션을 롤백하고 나서야 다른 쪽이 진행된다."
+          ]
+        },
+        {
+          "title": "하나의 쿼리로 끝내는 것을 포기했다",
+          "paragraphs": [
+            "기존에는 subselect와 JOIN 조건에 따른 탐색 과정에서 잠금 순서를 직접 정하기 어려웠다. MySQL의 다중 테이블 UPDATE 문법을 보더라도 ORDER BY를 직접 적용할 수 없고, SELECT 결과에 순서를 주는 것과 실제 잠금 획득 순서를 정하는 것은 다른 문제다.",
+            "나는 수정할 PK를 먼저 조회하고 정렬한 뒤, 각 PK에 대해 단순 UPDATE를 순서대로 실행하는 방법을 택했다. 예시는 아래와 같다. 동일한 데이터를 수정하는 경로들이 모두 같은 순서로 잠금을 획득한다면 앞서 본 순서 역전에 따른 순환 대기를 줄일 수 있다."
+          ],
+          "codeExample": {
+            "heading": "PK 목록을 먼저 조회한 뒤 한 행씩 수정",
+            "language": "sql",
+            "code": "SELECT pk\nFROM target_table\nWHERE category = ?\nORDER BY pk;\n\n-- Run the following statement once per PK, in order.\nUPDATE target_table\nSET updated_at = NOW()\nWHERE pk = ?;",
+            "caption": "정렬된 결과 자체가 잠금을 제어하는 것이 아니다. 애플리케이션 실행 순서까지 일치시켜야 한다."
+          }
+        },
+        {
+          "title": "트랜잭션과 데이터의 의미",
+          "paragraphs": [
+            "한 트랜잭션 안에서 순차 UPDATE를 실행하면 여러 행의 변경을 함께 커밋할 수 있지만 잠금은 오래 유지될 수 있다. 반대로 커밋을 나누면 잠금 보유 범위를 줄일 수 있지만 중간 실패에서 일부 결과가 남을 수 있다. 읽은 PK 목록과 실제 UPDATE 시점 사이에 대상 조건이 바뀔 수 있는지도 함께 봐야 한다.",
+            "당시 수정 대상은 최근 수정 시각을 기록하기 위한 값이었다. 감사 이력이나 정산 기준은 아니었고, 동시 실행에서 최종 쓰기 값이 남는 것이 비즈니스적으로 허용됐다. 같은 방식이라도 금액 차감이나 상태 전이처럼 경쟁 요청 모두의 의미를 보존해야 하는 데이터에는 그대로 적용하지 않을 것이다."
+          ]
+        },
+        {
+          "title": "안정성을 위해 쿼리 수를 늘리다",
+          "paragraphs": [
+            "단일 UPDATE에서 여러 UPDATE로 바뀌니 DB 왕복과 쿼리 수는 증가한다. 배치 크기, 트랜잭션 길이, 실제 인덱스 및 실행 계획을 잘 봐야 하는 설계다. 기본키 외에 다른 경로로 획득하는 잠금이 있거나 갱신 대상 보조 인덱스가 있으면 정렬을 해도 교착 상태가 다시 발생할 수 있다.",
+            "그럼에도 이 작업에는 수정 방식을 유지하기로 했다. 업데이트 코드가 단순해졌고, 잠금 획득 순서를 예측하고 관리하기 쉬워졌다. 교착 상태의 재시도 처리도 필요하지만 그 전에 반복해서 발생하는 구조적인 원인을 줄이는 편이 낫다고 판단했다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "한 SQL에 맡길지 실행 순서를 직접 관리할지",
+        "columns": [
+          "관점",
+          "기존 JOIN UPDATE",
+          "PK 순차 UPDATE"
+        ],
+        "rows": [
+          [
+            "쿼리 수",
+            "단일 SQL",
+            "조회 후 다수 수정"
+          ],
+          [
+            "잠금 순서",
+            "탐색 및 실행 계획의 영향",
+            "공통 PK 순서로 실행"
+          ],
+          [
+            "일관성",
+            "단일 문장으로 처리",
+            "트랜잭션 경계와 조건 재검토"
+          ]
+        ],
+        "caption": "안정성의 개선 가능성과 추가 비용을 함께 판단했다."
+      },
+      "diagram": {
+        "heading": "잠금 순서와 순환 대기",
+        "code": "flowchart TD\n  A[세션 A: PK 1 잠금] -->|PK 2 대기| B[세션 B: PK 2 잠금]\n  B -->|PK 1 대기| A\n  C[세션 A와 B: PK 정렬] --> D[공통 순서로 PK 1 잠금 시도]\n  D --> E[획득 후 PK 2 잠금 시도]\n  E --> F[커밋 후 대기 세션 진행]",
+        "caption": "순서가 반대인 두 세션은 순환 대기에 빠질 수 있다. 공통 순서로 잠금을 요청하면 이 형태의 순환 대기를 피할 수 있다."
+      },
+      "quote": "성능을 위해 하나로 묶은 쿼리가 동시성 문제를 만든다면, 다시 나누는 것도 최적화다.",
+      "sourceLinks": [
+        {
+          "label": "MySQL UPDATE 문법 (참고)",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/update.html"
+        },
+        {
+          "label": "InnoDB의 deadlock 처리 가이드 (참고)",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/innodb-deadlocks-handling.html"
+        },
+        {
+          "label": "InnoDB SQL별 잠금 범위 (참고)",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/innodb-locks-set.html"
+        }
+      ]
+    },
+    "en": {
+      "title": "UPDATE JOIN deadlocks: start with the locking order",
+      "summary": "I replaced a single join update with primary-key-ordered row updates to address a recurring deadlock pattern.",
+      "alt": "Two transactions locking rows in opposite orders compared with a consistent primary-key order",
+      "caption": "Even when transactions touch the same rows, the access order changes the deadlock risk.",
+      "sections": [
+        {
+          "title": "How can the same query deadlock?",
+          "paragraphs": [
+            "A legacy system kept encountering deadlocks in an UPDATE JOIN. Concurrent executions of the same query selected partly overlapping sets of rows. The number of queries was not the issue. It was the order in which each session acquired its locks.",
+            "Suppose session A locks primary key 1 and waits for key 2, while session B locks key 2 and waits for key 1. Neither can proceed while waiting for the lock held by the other. The database rolls back one transaction so the other can continue."
+          ]
+        },
+        {
+          "title": "Giving up on the single query",
+          "paragraphs": [
+            "With the original subquery and join conditions, it was difficult to control lock acquisition directly. MySQL's multiple-table UPDATE syntax does not support ORDER BY, and sorting a SELECT result is not the same as controlling actual lock acquisition order.",
+            "I chose to retrieve the target primary keys, sort them, and issue a simple UPDATE for each key in sequence. The example below shows the idea. If all paths modifying the same data acquire locks in that order, we can reduce the circular waits caused by the ordering inversion described above."
+          ],
+          "codeExample": {
+            "heading": "Select the primary keys, then update one row at a time",
+            "language": "sql",
+            "code": "SELECT pk\nFROM target_table\nWHERE category = ?\nORDER BY pk;\n\n-- Run the following statement once per PK, in order.\nUPDATE target_table\nSET updated_at = NOW()\nWHERE pk = ?;",
+            "caption": "Sorting the result alone does not control the locks. Application execution must follow the same order."
+          }
+        },
+        {
+          "title": "Transactions and the meaning of the data",
+          "paragraphs": [
+            "Sequential updates inside one transaction can be committed together, but their locks may remain held for longer. Splitting commits can reduce the set of locks held at once, but a failure can leave partial results. We also need to account for whether the selection conditions could change between reading the keys and running the updates.",
+            "The field in our case was for recording the most recent modification time. It was not an audit or settlement record, and retaining the final write during concurrent execution was acceptable to the business. I wouldn't apply the same reasoning blindly to a balance deduction or a state transition where the effect of each competing request must be preserved."
+          ]
+        },
+        {
+          "title": "More queries in exchange for stability",
+          "paragraphs": [
+            "Going from one UPDATE to many increases round trips and statement count. Batch size, transaction duration, actual indexes, and execution plans need attention. Other locking paths or affected secondary indexes can still introduce deadlocks despite ordering the primary-key updates.",
+            "For this operation I decided to retain the revised approach. The update code became simpler, and the lock order was easier to reason about and control. Deadlock retries remain necessary, but I prefer to reduce the structural cause of recurring failures before relying on recovery."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "A single SQL statement or controlled execution order?",
+        "columns": [
+          "Concern",
+          "Original JOIN UPDATE",
+          "PK-ordered UPDATE"
+        ],
+        "rows": [
+          [
+            "Statements",
+            "One SQL update",
+            "Lookup and multiple updates"
+          ],
+          [
+            "Locking order",
+            "Affected by scans and plans",
+            "Execute in a common PK order"
+          ],
+          [
+            "Consistency",
+            "One statement",
+            "Review transaction boundaries and predicates"
+          ]
+        ],
+        "caption": "I considered the potential stability benefit together with the added cost."
+      },
+      "diagram": {
+        "heading": "Locking order and circular waits",
+        "code": "flowchart TD\n  A[Session A holds PK 1] -->|Wait for PK 2| B[Session B holds PK 2]\n  B -->|Wait for PK 1| A\n  C[Sessions A and B sort keys] --> D[Both try PK 1 first]\n  D --> E[Acquire and then try PK 2]\n  E --> F[Commit and release waiting session]",
+        "caption": "Opposite lock orders can create a circular wait. Requesting locks in a common order avoids this particular form of deadlock."
+      },
+      "quote": "When combining queries for performance creates a concurrency problem, splitting them again can also be an optimization.",
+      "sourceLinks": [
+        {
+          "label": "MySQL UPDATE syntax (reference)",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/update.html"
+        },
+        {
+          "label": "InnoDB deadlock handling (reference)",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/innodb-deadlocks-handling.html"
+        },
+        {
+          "label": "Locks set by SQL statements in InnoDB (reference)",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/innodb-locks-set.html"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "choosing-a-database-for-distributed-key-management",
+      "gitops-dag-state-reconciliation"
+    ]
+  },
+  {
+    "slug": "privacy-platform-discovery",
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2024-01-01",
+    "dateKind": "historical",
+    "cover": "archive-privacy-platform.svg",
+    "ko": {
+      "title": "개인정보가 어디 있는지 알아야 보호할 수 있다",
+      "summary": "서버와 DB에 분산된 개인정보를 발견하고, 분류한 결과를 실제 보호 조치까지 연결하는 플랫폼 설계.",
+      "alt": "데이터의 발견부터 보호 정책과 재점검으로 이어지는 순환 구조",
+      "caption": "개인정보 발견은 출발점이고, 보호 상태의 확인까지 이어져야 한다.",
+      "sections": [
+        {
+          "title": "암호화할 데이터를 어떻게 찾을까",
+          "paragraphs": [
+            "분산 키 관리 시스템을 설계하고 나서 개인정보 보호를 위한 데이터 플랫폼에도 관여하게 됐다. 한 애플리케이션이 특정 값을 암호화하도록 만드는 것과, 많은 시스템에서 보호해야 할 정보가 어디에 있는지 파악하는 것은 다른 문제였다.",
+            "데이터가 어느 DB나 서버에 있는지 모르면 암호화든 접근 제어든 무엇을 적용할지 결정하기 어렵다. 그래서 나는 보호 대상을 발견하고 분류하는 능력 자체를 플랫폼의 기능으로 보는 것이 중요하다고 생각한다."
+          ]
+        },
+        {
+          "title": "원본을 한 곳으로 모으지 않아도 된다",
+          "paragraphs": [
+            "중앙에서 데이터를 관리한다고 해서 모든 원본 데이터를 중앙으로 복제할 필요는 없다. 그렇게 접근하면 원본이 있는 곳 외에 또 하나의 개인정보 저장소가 생긴다. 스캔을 수행하는 곳과 스캔 결과를 관리하는 곳을 나눠 생각할 수 있다.",
+            "예를 들어 데이터가 있는 환경에서 허용된 범위의 데이터를 점검하고, 중앙에는 데이터 자산 식별 정보와 분류 결과, 확인 시각, 처리 상태처럼 후속 판단에 필요한 메타데이터를 전달할 수 있다. 분류 결과 자체도 민감할 수 있으므로 조회 권한과 보존 기간이 필요하다."
+          ]
+        },
+        {
+          "title": "발견한 것과 보호한 것은 다르다",
+          "paragraphs": [
+            "데이터를 발견하는 것, 그것이 개인정보인지 분류하는 것, 그 성격에 맞춰 보호 방법을 정하는 것을 각각 다른 책임으로 보게 됐다. 자동 분류 결과가 언제나 옳을 수는 없으니 애매한 결과를 검토하는 흐름도 있어야 한다.",
+            "예를 들어 분석에 반드시 필요한 정보라면 사용 권한을 제한하거나 목적에 맞게 마스킹하는 방법을 고려할 수 있다. 더 이상 수집할 이유가 없어진 정보라면 불필요한 저장 자체를 줄이는 선택도 있다. 모든 정보를 한 방식으로 암호화하는 것만이 답은 아니다."
+          ]
+        },
+        {
+          "title": "한 번의 진단보다 계속할 수 있는 구조",
+          "paragraphs": [
+            "신규 데이터가 유입되거나 스키마가 바뀌면 예전의 분류 결과가 더 이상 맞지 않을 수 있다. 변경을 반영하고 반복 점검할 수 있어야 한다. 여러 종류의 저장소를 다루는 플랫폼이라면 각 환경별 접근 방식, 작업의 실패와 재시도, 결과의 최신성을 어떻게 관리할지도 함께 고민해야 한다.",
+            "무엇보다 발견량만으로 플랫폼의 효과를 판단하기 힘들다. 우선 확인해야 할 위험이 무엇인지, 현재 보호 상태는 어떤지, 확인된 문제에 어떤 조치가 이뤄졌는지까지 이어져야 한다. 알아냈다는 사실 자체로 정보가 보호되는 건 아니니까."
+          ]
+        },
+        {
+          "title": "2025년 STC에서 발표한 이야기",
+          "paragraphs": [
+            "2025년 11월 20일 Samsung Tech Conference에서 회사 서버의 개인정보 보호 시스템에 관한 주제로 발표했다. 영문 프로그램의 제목은 'Hackers Won’t Wait: Building a System to Protect Personal Data on Company Servers'였다.",
+            "내가 이 일을 데이터 플랫폼의 문제로 생각하는 이유는 데이터가 계속 만들어지고 옮겨지기 때문이다. 데이터를 관리하는 기능과 보호하는 기능을 자연스럽게 연결할 수 있는 구조를 만들고 싶다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "개인정보를 보호할 때 놓치기 쉬운 책임",
+        "columns": [
+          "단계",
+          "확인할 정보",
+          "결정할 일"
+        ],
+        "rows": [
+          [
+            "발견",
+            "어떤 데이터가 있는가",
+            "어디까지 점검할까"
+          ],
+          [
+            "분류",
+            "어떤 성격의 정보인가",
+            "검토가 필요한가"
+          ],
+          [
+            "보호와 재점검",
+            "어떤 정책과 조치가 적용됐는가",
+            "실제로 위험이 줄었는가"
+          ]
+        ],
+        "caption": "발견 결과를 다음 판단의 입력으로 연결한다."
+      },
+      "diagram": {
+        "heading": "발견에서 보호 및 재점검까지",
+        "code": "flowchart TD\n  A[데이터 자산 및 변경] --> B[허용된 범위의 점검]\n  B --> C[분류 결과 및 상태]\n  C --> D{보호 정책 판단}\n  D -->|판단 필요| E[담당자 검토]\n  E --> F[승인된 보호 조치]\n  D -->|정해진 기준| F\n  F --> G[보호 상태 확인]\n  G --> A",
+        "caption": "개별 탐지 기법보다 발견 결과를 운영과 조치로 이어 주는 역할 분리에 초점을 둔 구조다."
+      },
+      "quote": "발견된 개인정보의 수보다, 그 정보를 보호하기 위해 무엇이 달라졌는지가 중요하다.",
+      "sourceLinks": [
+        {
+          "label": "Samsung Tech Conference 2025 공식 프로그램 (11월 20일)",
+          "url": "https://stckorea.com/"
+        },
+        {
+          "label": "NIST SP 800-122 개인정보 기밀성 보호 가이드",
+          "url": "https://csrc.nist.gov/pubs/sp/800/122/final"
+        }
+      ]
+    },
+    "en": {
+      "title": "You cannot protect personal data if you do not know where it is",
+      "summary": "Designing a data platform that discovers distributed personal data, classifies it, and connects the findings to protection measures.",
+      "alt": "A loop from data discovery to protection policies and follow-up checks",
+      "caption": "Finding personal data is the starting point. Confirming its protection status comes next.",
+      "sections": [
+        {
+          "title": "How do we find the data that needs encryption?",
+          "paragraphs": [
+            "After designing a distributed key-management system, I became involved in a data platform for privacy protection as well. Enabling one application to encrypt a particular value was a different problem from locating information that needed protection across many systems.",
+            "If we don't know which databases or servers hold the data, deciding where to apply encryption or access controls is difficult. I see discovery and classification as capabilities of the platform itself."
+          ]
+        },
+        {
+          "title": "The originals do not need to move to one place",
+          "paragraphs": [
+            "Centralized data governance does not require copying every original record to a central location. That approach creates yet another repository of personal data. I find it useful to separate the place that performs an inspection from the place that manages its results.",
+            "For instance, an inspection can run over an authorized scope in the environment holding the data, with the central system receiving asset identity, classification, check time, and processing status. The classification metadata itself can be sensitive, so access controls and retention policies apply to it as well."
+          ]
+        },
+        {
+          "title": "Discovered does not mean protected",
+          "paragraphs": [
+            "Discovering data, classifying its sensitivity, and deciding how to protect it are distinct responsibilities. Automated classification cannot be right every time, so a workflow for reviewing ambiguous findings is also necessary.",
+            "If an analyst genuinely needs particular information, restricted access or purpose-appropriate masking might be the right choice. If there's no reason to collect it anymore, reducing unnecessary storage is another option. Encrypting every kind of information in the same way is not the only answer."
+          ]
+        },
+        {
+          "title": "A repeatable process instead of a one-off assessment",
+          "paragraphs": [
+            "When new data arrives or a schema changes, existing classification results can become stale. The process needs to reflect changes and support repeated checks. On a platform spanning different kinds of storage, that also means thinking through authorized access, failed jobs and retries, and how current the findings are.",
+            "Above all, I find it difficult to judge a platform's effectiveness by discovery counts alone. We need to connect them to which risks warrant attention, what protection is in place, and what actions have been taken. Detecting information does not protect it by itself."
+          ]
+        },
+        {
+          "title": "The talk I gave at STC 2025",
+          "paragraphs": [
+            "On November 20, 2025, I spoke at Samsung Tech Conference about a system for protecting personal data on company servers. The English program listed the topic as 'Hackers Won’t Wait: Building a System to Protect Personal Data on Company Servers.'",
+            "I consider this a data-platform problem because data keeps being created and moved. I want an architecture that connects data management and data protection as part of the same ongoing work."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "Responsibilities that can be overlooked in privacy protection",
+        "columns": [
+          "Phase",
+          "Information to check",
+          "Decision to make"
+        ],
+        "rows": [
+          [
+            "Discovery",
+            "Which data is present?",
+            "What should be inspected?"
+          ],
+          [
+            "Classification",
+            "What kind of data is it?",
+            "Is review required?"
+          ],
+          [
+            "Protection and follow-up",
+            "Which policies and measures apply?",
+            "Has the risk actually decreased?"
+          ]
+        ],
+        "caption": "Use the discovery results as input to the next decision."
+      },
+      "diagram": {
+        "heading": "From discovery to protection and follow-up",
+        "code": "flowchart TD\n  A[Data assets and changes] --> B[Inspection in authorized scope]\n  B --> C[Classification and status]\n  C --> D{Protection policy decision}\n  D -->|Review needed| E[Owner review]\n  E --> F[Approved protection action]\n  D -->|Established policy| F\n  F --> G[Check protection status]\n  G --> A",
+        "caption": "The focus is the separation of responsibilities that connects discovery with operational protection, rather than individual detection techniques."
+      },
+      "quote": "What matters more than the number of personal-data findings is what actually changed to protect the information.",
+      "sourceLinks": [
+        {
+          "label": "Samsung Tech Conference 2025 official program (November 20)",
+          "url": "https://stckorea.com/"
+        },
+        {
+          "label": "NIST SP 800-122 Guide to Protecting the Confidentiality of PII",
+          "url": "https://csrc.nist.gov/pubs/sp/800/122/final"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "minimum-data-contract",
+      "kubernetes-workload-identity-and-cloud-iam"
+    ]
+  },
+  {
+    "slug": "distributed-id-without-per-request-coordination",
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2023-01-01",
+    "dateKind": "historical",
+    "cover": "archive-distributed-id.svg",
+    "ko": {
+      "title": "서로 모르는 리전에서 ID 만들기",
+      "summary": "글로벌 키 저장소를 설계하면서 Snowflake 방식의 ID를 고려했다. 생성할 때마다 중앙에 물어보지 않으려면 무엇을 미리 합의해야 할까?",
+      "alt": "리전과 발급 노드에 고유한 식별 공간을 부여하고 각 발급기가 시간과 순번을 결합하는 구조",
+      "caption": "발급기마다 식별 공간을 나누어 놓으면 각 ID를 발급하는 순간에는 리전 간 통신이 필요하지 않다.",
+      "sections": [
+        {
+          "title": "충돌 확률이 낮다는 것과 충돌할 수 없다는 것",
+          "paragraphs": [
+            "분산 키 관리 시스템을 설계할 때 리전마다 발급된 키나 메타데이터에 어떤 ID를 부여할지부터 고민했다. 각 리전에서 독립적으로 값을 생성하고 나중에 복제하는 저장소라면, 같은 ID를 서로 다른 객체에 붙이는 일이 없어야 한다. 암호문이 어느 키를 가리키는지도 결정하는 식별자라 가볍게 넘길 문제는 아니었다.",
+            "랜덤 UUID는 별도 발급 서버가 필요하지 않고 충돌 확률도 매우 낮다. 하지만 좋은 난수 생성기를 쓰더라도 충돌 가능성을 수학적으로 없애는 방법은 아니다. 두 리전에서 똑같은 ID를 동시에 쓰면 로컬의 중복 검사는 둘 다 통과할 수 있다. 비동기 복제가 끝난 뒤 한쪽 값이 덮어써지는 경우에는 그때 이미 늦었다.",
+            "나는 이 경우에 ID의 고유성을 단순히 확률에 맡기는 대신 발급 공간을 미리 나누는 방법을 선택했다. Twitter의 Snowflake가 그 아이디어의 출발점이었다."
+          ]
+        },
+        {
+          "title": "발급 공간을 나누고 그 안에서 순번을 붙인다",
+          "paragraphs": [
+            "각 발급기가 사용할 수 있는 ID 공간을 구분하고, 그 공간 안에서는 시간과 순번을 조합한다. 예를 들어 리전 R1의 노드 N1과 리전 R2의 노드 N1이 같은 시각에 같은 순번을 사용해도 리전이 다르면 결과도 다르다. 같은 리전 안에서도 노드가 다르면 마찬가지다.",
+            "시간 정보만 넣으면 같은 시각에 여러 건을 생성할 때 충돌이 난다. 반대로 순번만 사용하면 영구적으로 증가하는 상태를 재시작마다 안전하게 복원해야 한다. 시간과 순번을 조합하면 같은 시간 구간에서만 순번을 올려 필요한 상태의 범위를 제한할 수 있다.",
+            "핵심은 아무 서버나 자기 ID라고 주장하는 것이 아니다. 리전과 노드의 조합은 동시에 실행 중인 발급기 사이에서 고유해야 한다. 이 할당 과정은 조정이 필요할 수 있지만 일단 발급기가 자기 공간을 확보하면 매 ID를 생성할 때의 리전 간 통신은 사라진다."
+          ]
+        },
+        {
+          "title": "시계가 거꾸로 가거나 프로세스가 재시작하면?",
+          "paragraphs": [
+            "시간을 사용하기로 한 순간 다른 문제가 생긴다. 시계가 보정되어 이전 시각으로 돌아갈 수 있고, 한 시간 구간에서 감당할 수 있는 순번을 다 쓸 수도 있다. 같은 노드에서 이미 사용한 시간과 순번을 다시 발급할 수 있게 해서는 안 된다.",
+            "이때 발급을 잠시 멈추고 시간이 따라오길 기다리거나, 지속 상태를 바탕으로 겹치지 않는 시간·순번 구간을 사용하는 등 구현에 맞는 정책이 필요하다. 노드 ID를 재할당할 때도 이전 발급기가 같은 공간을 계속 사용하지 못하도록 해야 한다.",
+            "이런 보장을 갖추지 않은 Snowflake 모방 구현은 UUID보다 반드시 안전하다고 말할 수 없다. 고유성을 보장하는 것은 숫자의 모양이 아니라 그 숫자를 구성하는 값들에 대한 제약이다."
+          ]
+        },
+        {
+          "title": "중앙 조정을 없앨 것인가, 발생 빈도를 낮출 것인가",
+          "paragraphs": [
+            "중앙 Sequence는 쓰기 순서를 정하거나 고유성을 판단할 수 있는 단순한 방법이다. 하지만 먼 리전에서 매번 조회해야 하는 구조라면 네트워크 왕복과 중앙 서비스 장애가 ID 발급 경로에 직접 영향을 준다. 랜덤 UUID는 그런 조정이 필요 없고 사용하기 쉽다.",
+            "내가 선택한 방식은 발급 시점이 아닌 발급 공간의 할당 시점으로 조정을 옮기는 것이었다. 대신 시계와 노드 ID의 운영 제약을 감수해야 했다. 정렬이 대체로 시간 순서라는 장점도 있지만 여러 노드의 시계가 완전히 같다는 뜻은 아니어서 전역 이벤트 순서의 증명으로 쓰지는 못한다.",
+            "ID를 고르는 일도 결국 분산 시스템의 경계와 상태를 어디에 둘지 결정하는 일이었다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "ID 고유성을 어디에서 확보하나",
+        "columns": [
+          "방식",
+          "발급 시 조정",
+          "보장에 필요한 조건"
+        ],
+        "rows": [
+          [
+            "중앙 Sequence",
+            "중앙에서 증가 값 할당",
+            "중앙 저장소의 일관성과 가용성"
+          ],
+          [
+            "랜덤 UUID",
+            "없음",
+            "충분한 난수 품질, 허용 가능한 충돌 위험"
+          ],
+          [
+            "Snowflake 계열",
+            "발급 공간 할당 이후에는 없음",
+            "고유한 노드 ID, 시간·순번 중복 방지"
+          ]
+        ],
+        "caption": "발급기가 같은 공간을 다시 사용하지 못하도록 관리해야 로컬 생성의 이점을 유지할 수 있다."
+      },
+      "diagram": {
+        "heading": "발급 공간을 먼저 할당하는 구조",
+        "code": "flowchart TD\n  A[고유한 발급 공간 할당] --> B[리전 R1 · 노드 N1]\n  A --> C[리전 R2 · 노드 N1]\n  B --> D[시간 T · 순번 S]\n  C --> E[시간 T · 순번 S]\n  D --> F[ID: R1 N1 T S]\n  E --> G[ID: R2 N1 T S]",
+        "caption": "시간과 순번이 같더라도 발급 공간이 다르면 ID가 달라진다."
+      },
+      "quote": "고유성을 보장하는 것은 숫자의 모양이 아니라 그 숫자를 구성하는 값들에 대한 제약이다.",
+      "sourceLinks": [
+        {
+          "label": "Twitter Snowflake 원본 프로젝트",
+          "url": "https://github.com/twitter-archive/snowflake/tree/snowflake-2010"
+        },
+        {
+          "label": "IETF RFC 4122: UUID와 생성 방식",
+          "url": "https://www.rfc-editor.org/rfc/rfc4122.html"
+        }
+      ]
+    },
+    "en": {
+      "title": "Generating IDs in regions that do not talk to each other",
+      "summary": "When designing a global key store, I looked to Snowflake-style IDs. What must we agree on in advance if every allocation is to remain local?",
+      "alt": "Generators in separate regions receive unique identity spaces and independently combine time and sequence",
+      "caption": "Give each generator a distinct identity space so it does not need a cross-region request for every ID.",
+      "sections": [
+        {
+          "title": "An unlikely collision is not an impossible collision",
+          "paragraphs": [
+            "While designing a distributed key management system, I had to decide how each key and its metadata would be identified. When regions generate values independently and replicate later, I want to avoid assigning the same ID to unrelated objects. An identifier that determines which key a ciphertext refers to is not something I wanted to treat casually.",
+            "Random UUIDs need no separate allocator and their collision probability is extremely low. Even with a good random source, however, they do not mathematically eliminate the possibility. If two regions generate the same ID concurrently, a local uniqueness check may pass on both sides. Once asynchronous replication overwrites one value, it is too late.",
+            "In this case I chose to partition the generation space ahead of time rather than rely on probability alone. Twitter's Snowflake was the starting point."
+          ]
+        },
+        {
+          "title": "Divide the generation space, then assign sequences",
+          "paragraphs": [
+            "Give each generator a distinct ID space and combine time with a sequence within that space. Suppose node N1 in region R1 and node N1 in region R2 both use the same timestamp and sequence. Their identifiers still differ because the regions differ. Within a region, distinct nodes similarly occupy distinct spaces.",
+            "Time alone cannot distinguish multiple IDs generated in the same instant. A sequence alone would require safely restoring its ever-increasing state whenever the process restarts. Combining time with a sequence limits the sequence state to each time interval.",
+            "The point is not to let every server simply claim an identity. A region-node combination must be exclusive among concurrently running generators. Allocation may require coordination, but once a generator has its own space, individual IDs do not require cross-region communication."
+          ]
+        },
+        {
+          "title": "What if the clock goes backward or a process restarts?",
+          "paragraphs": [
+            "Using time introduces another problem. A clock adjustment can take the generator back to an earlier instant, and a generator can exhaust the sequence available in one interval. A previously issued combination of time and sequence must not be issued again by the same node.",
+            "The implementation needs a policy for this: perhaps waiting until the clock catches up, or using non-overlapping time and sequence ranges backed by durable state. Reassigning a node identity must also prevent its previous owner from continuing to generate within the same space.",
+            "A Snowflake imitation that lacks these guarantees is not necessarily safer than a UUID. Uniqueness comes from constraints on the values composing the number, not the shape of the number."
+          ]
+        },
+        {
+          "title": "Remove coordination, or make it less frequent?",
+          "paragraphs": [
+            "A central sequence is a simple way to order writes or determine uniqueness. If every request from a distant region must consult it, however, network latency and failure of the allocator affect the ID-generation path directly. Random UUIDs are easy to use without that coordination.",
+            "My choice was to move coordination from the time an ID is issued to the time a generation space is allocated. In return, I had to account for clock and node identity constraints. Approximate chronological sorting is another advantage, but clocks across multiple nodes are not identical, so an ID cannot prove the global ordering of events.",
+            "Choosing an ID scheme was another decision about where boundaries and state belong in a distributed system."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "Where does ID uniqueness come from?",
+        "columns": [
+          "Approach",
+          "Per-ID coordination",
+          "Required conditions"
+        ],
+        "rows": [
+          [
+            "Central sequence",
+            "Central allocation of increasing values",
+            "Consistency and availability of the allocator"
+          ],
+          [
+            "Random UUID",
+            "None",
+            "Good entropy and acceptable collision risk"
+          ],
+          [
+            "Snowflake-style",
+            "None after space allocation",
+            "Unique node identity, no time/sequence reuse"
+          ]
+        ],
+        "caption": "Prevent a generator's space from being reused concurrently to preserve the benefits of local generation."
+      },
+      "diagram": {
+        "heading": "Allocate generation spaces first",
+        "code": "flowchart TD\n  A[Allocate unique generation space] --> B[Region R1 · node N1]\n  A --> C[Region R2 · node N1]\n  B --> D[Time T · sequence S]\n  C --> E[Time T · sequence S]\n  D --> F[ID: R1 N1 T S]\n  E --> G[ID: R2 N1 T S]",
+        "caption": "The same timestamp and sequence produce different IDs in distinct generation spaces."
+      },
+      "quote": "Uniqueness comes from constraints on the values composing the number, not the shape of the number.",
+      "sourceLinks": [
+        {
+          "label": "Twitter Snowflake original project",
+          "url": "https://github.com/twitter-archive/snowflake/tree/snowflake-2010"
+        },
+        {
+          "label": "IETF RFC 4122: UUIDs and generation methods",
+          "url": "https://www.rfc-editor.org/rfc/rfc4122.html"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "multi-region-key-rotation",
+      "choosing-a-database-for-distributed-key-management"
+    ]
+  },
+  {
+    "slug": "kms-sdk-or-service",
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2023-01-01",
+    "dateKind": "historical",
+    "cover": "archive-kms-intermediary.svg",
+    "ko": {
+      "title": "SDK가 직접 호출하던 KMS 앞에 서버를 둔 이유",
+      "summary": "호출자마다 클라우드 KMS에 직접 연결하는 구조에서 서비스 경계를 하나 추가했다. 성능만큼 중요했던 것은 운영 중 정책을 바꿀 수 있는 위치였다.",
+      "alt": "각 SDK가 클라우드 KMS에 따로 요청하는 경로와 여러 SDK의 호출을 KMS 서비스가 매개하는 경로의 비교",
+      "caption": "중간 서비스에서 요청량과 재시도 정책을 관리하고, SDK와 개별 클라우드의 호출 방식을 분리한다.",
+      "sections": [
+        {
+          "title": "클라이언트 라이브러리는 배포가 끝나도 살아 있다",
+          "paragraphs": [
+            "여러 서비스가 직접 암호화 기능을 구현하지 않아도 되도록 키 관리 플랫폼을 설계했다. 처음에는 SDK에서 클라우드 KMS를 직접 호출하는 구성이 자연스러워 보였다. 중간 서버가 없으니 통신 경로도 짧고 운영할 컴포넌트도 적다.",
+            "그런데 사용하는 서비스와 언어가 다양해지면 SDK의 호출 방식 하나를 고치는 일에도 조정이 필요해진다. 새 버전이 만들어져도 각 애플리케이션이 배포되기 전에는 이전 로직이 계속 실행된다. 이미 발생한 부하를 줄여야 하는 상황에서는 모든 SDK를 업데이트할 때까지 기다리기 어렵다.",
+            "SDK의 코드가 옳으냐보다 그 동작을 운영 중에 얼마나 빠르게 바꿀 수 있느냐가 문제였다."
+          ]
+        },
+        {
+          "title": "서로의 호출량을 모르는 SDK들",
+          "paragraphs": [
+            "클라우드 KMS API는 요청량에 제약이 있다. 서비스가 독립적으로 호출하면 각 SDK가 자기 부하를 잘 관리하더라도 특정 quota를 공유하는 전체 사용량이 한계를 넘을 수 있다.",
+            "예를 들어 여러 서비스가 한꺼번에 throttling 응답을 받았다고 하자. SDK들이 동시에 재시도하면 요청량을 더 늘리는 결과가 될 수 있다. 개별 사용자가 보는 오류에 대응하는 정책과 전체 시스템의 요청량을 보호하는 정책은 판단에 필요한 정보부터 다르다.",
+            "그래서 SDK와 클라우드 KMS 사이에 자체 키 관리 서비스를 두기로 했다. 요청이 모이는 지점에서 전체 부하를 보고, 서비스별 호출량이나 재시도 정책을 조정할 수 있게 하는 구조였다."
+          ]
+        },
+        {
+          "title": "중앙에서 바꿀 수 있는 동작을 늘린다",
+          "paragraphs": [
+            "중간 서비스가 클라우드 KMS를 호출하면 per-tenant rate limit, 재시도 간격, 일시적 오류 대응 같은 정책을 공통 경로에서 관리할 수 있다. 서버 쪽 변경만으로도 정책을 조정할 수 있으니 모든 애플리케이션의 릴리즈 일정에 매이지 않는다.",
+            "클라우드별 SDK의 인터페이스와 인증 방식이 달라도 애플리케이션에 필요한 계약은 비교적 일정하다. 서비스 인터페이스는 그 계약을 제공하고 실제 클라우드 연동은 서버 내부로 감췄다. 새로운 연동을 추가할 때도 각 언어의 클라이언트 라이브러리가 모든 클라우드 API를 직접 알아야 할 필요가 없어졌다.",
+            "캐시 역시 호출량을 줄이는 데 도움이 될 수 있지만 암호화 키를 다루는 캐시는 보안 정책, 수명, 권한 변경 시의 무효화가 먼저 정의되어야 한다. 중간 서버를 둔다고 모든 KMS 요청을 캐싱하는 것은 아니다."
+          ]
+        },
+        {
+          "title": "중간 서버를 추가하면 당연히 비용이 생긴다",
+          "paragraphs": [
+            "이 구조는 통신 단계가 늘고, 장애 지점도 하나 더 생긴다. 중앙에서 정책을 관리한다고 해서 단일 서버에 요청을 집중시킬 이유는 없다. 서비스 인스턴스를 수평 확장하고 공유 quota에 맞춰 제한량을 조정해야 한다. 인스턴스별 제한만 독립적으로 두면 서비스 전체의 상한을 관리하지 못한다.",
+            "클라이언트와 서버가 각각 무제한으로 재시도하지 않도록 요청의 시간 예산과 재시도 횟수도 정해야 한다. 어떤 요청은 재시도에 안전하지만 키 발급처럼 부수 효과가 있는 작업은 이미 처리됐을 가능성까지 고려해야 한다. 이런 운영 책임이 늘어나는 만큼 인증과 접근 제어, 감사, 장애 대응 역시 서비스 경계에 포함된다.",
+            "단일 애플리케이션에서 직접 호출하는 쪽이 더 좋은 선택일 수도 있다. 여러 서비스와 여러 SDK가 하나의 플랫폼을 함께 사용할 때 나는 서버를 별도 운영하는 비용보다 변경을 빠르게 배포하고 전체 요청량을 제어하는 가치에 더 무게를 두었다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "직접 호출과 중간 서비스의 트레이드오프",
+        "columns": [
+          "항목",
+          "SDK 직접 호출",
+          "중간 키 관리 서비스"
+        ],
+        "rows": [
+          [
+            "통신·운영",
+            "경로와 컴포넌트가 적다",
+            "네트워크 단계 및 운영 책임 증가"
+          ],
+          [
+            "Quota 보호",
+            "호출자 간 조정 필요",
+            "공유 정책으로 전체 부하 조정 가능"
+          ],
+          [
+            "정책 변경",
+            "SDK 업데이트와 애플리케이션 배포",
+            "서버 정책 변경으로 대응"
+          ],
+          [
+            "클라우드 연동",
+            "클라이언트별로 구현",
+            "서버에서 공통 계약과 어댑터 관리"
+          ]
+        ],
+        "caption": "중간 계층은 부하와 변경을 관리할 지점을 확보하지만 자체 서비스의 안정성을 책임져야 한다."
+      },
+      "diagram": {
+        "heading": "키 관리 호출의 경계를 바꾸기",
+        "code": "flowchart TD\n  subgraph D[직접 호출]\n    A[SDK A] --> C[Cloud KMS]\n    B[SDK B] --> C\n  end\n  subgraph M[중간 서비스]\n    E[SDK A] --> G[공통 키 관리 API]\n    F[SDK B] --> G\n    G --> H[부하 제어 · 재시도 정책]\n    H --> I[Cloud KMS 어댑터 A]\n    H --> J[Cloud KMS 어댑터 B]\n  end",
+        "caption": "호출자의 SDK를 변경하지 않고도 서버에 배치된 연동 정책을 조정할 수 있다."
+      },
+      "quote": "SDK의 코드가 옳으냐보다 그 동작을 운영 중에 얼마나 빠르게 바꿀 수 있느냐가 문제였다.",
+      "sourceLinks": [
+        {
+          "label": "AWS KMS: API 요청 quota",
+          "url": "https://docs.aws.amazon.com/kms/latest/developerguide/requests-per-second.html"
+        },
+        {
+          "label": "AWS KMS: throttling 대응",
+          "url": "https://docs.aws.amazon.com/kms/latest/developerguide/throttling.html"
+        },
+        {
+          "label": "Amazon Builders' Library: Timeouts, retries, and backoff with jitter",
+          "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+        }
+      ]
+    },
+    "en": {
+      "title": "Why I put a service in front of Cloud KMS instead of calling it from the SDK",
+      "summary": "I added a service boundary to the architecture where each caller connected directly to Cloud KMS. Where operational policy could be changed mattered as much as performance.",
+      "alt": "Comparison of individual SDK calls to Cloud KMS and a common service mediating calls from multiple SDKs",
+      "caption": "Manage request rates and retry policies at the intermediary service, decoupling the SDK from each cloud's API.",
+      "sections": [
+        {
+          "title": "Client libraries live on after deployment",
+          "paragraphs": [
+            "I designed a key management platform so other services would not each need to implement encryption themselves. At first, having the SDK call Cloud KMS directly looked natural. Without an intermediary, there was one less network step and one less component to operate.",
+            "As the platform spans more services and languages, however, changing even one behavior of the SDK requires coordination. A newer version can be ready while the old logic continues to run until every application deploys it. When existing load needs to come down, it is difficult to wait for every SDK upgrade.",
+            "The problem was not simply whether the SDK code was correct. It was how quickly its behavior could be changed while the system was running."
+          ]
+        },
+        {
+          "title": "SDKs cannot see each other's request rates",
+          "paragraphs": [
+            "Cloud KMS APIs have request quotas. Even if an SDK manages its own load well, the aggregate rate of independent callers sharing a quota can exceed it.",
+            "Suppose several services receive throttling responses at the same time. If the SDKs all retry together, they can increase the very load they are trying to recover from. The policy that responds to an individual caller's error and the policy that protects the overall system need different information.",
+            "So I decided to place a key management service between the SDK and Cloud KMS. I could use the point where requests came together to observe overall load and adjust service-level request budgets or retry policies."
+          ]
+        },
+        {
+          "title": "Move changeable behavior to the service boundary",
+          "paragraphs": [
+            "When the intermediary makes the actual KMS calls, policies such as per-tenant rate limits, retry delays, and handling transient errors can be managed in a shared path. Server-side changes can adjust those policies without being tied to every application's release schedule.",
+            "The SDK interfaces and authentication mechanisms of each cloud may differ, but what the application needs is relatively stable. The service exposes that contract and encapsulates cloud-specific integration. Adding another integration does not require every client language to know every cloud API.",
+            "Caching can also reduce requests, but the security policy, lifetime and invalidation of cached key material when authorization changes need to be defined first. Having an intermediary is not an instruction to cache every KMS request."
+          ]
+        },
+        {
+          "title": "An extra service naturally carries a cost",
+          "paragraphs": [
+            "This arrangement adds a network step and another potential failure point. Central policy does not require a single server. The service should scale horizontally and coordinate limits for the shared quota; independently limiting every instance does not ensure a service-wide upper bound.",
+            "I also need budgets for request time and retry attempts so that the client and server do not each retry indefinitely. Some requests are safe to retry; operations with side effects, such as key issuance, must account for the possibility that the first attempt succeeded. That service boundary now has operational responsibilities for authentication, authorization, auditing and recovery.",
+            "For a single application, a direct call might well be the better choice. When multiple services and languages share one platform, I put more weight on the ability to control aggregate load and deploy changes quickly than on the cost of operating another service."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "Trade-offs between direct SDK calls and a service",
+        "columns": [
+          "Concern",
+          "Direct SDK call",
+          "Intermediary service"
+        ],
+        "rows": [
+          [
+            "Network and operations",
+            "Fewer hops and components",
+            "Extra network step and operational responsibility"
+          ],
+          [
+            "Quota protection",
+            "Coordination across callers required",
+            "Shared policy can govern aggregate load"
+          ],
+          [
+            "Policy changes",
+            "SDK update and application redeployment",
+            "Adjust policies on the server"
+          ],
+          [
+            "Cloud integration",
+            "Implemented per client",
+            "Common service contract and adapters"
+          ]
+        ],
+        "caption": "An intermediary creates a place to manage load and change, but we must own the reliability of that service."
+      },
+      "diagram": {
+        "heading": "Moving the boundary of key management calls",
+        "code": "flowchart TD\n  subgraph D[Direct calls]\n    A[SDK A] --> C[Cloud KMS]\n    B[SDK B] --> C\n  end\n  subgraph M[Intermediary service]\n    E[SDK A] --> G[Common key management API]\n    F[SDK B] --> G\n    G --> H[Rate and retry policies]\n    H --> I[Cloud KMS adapter A]\n    H --> J[Cloud KMS adapter B]\n  end",
+        "caption": "Adjust the server-side integration policy without changing each caller's SDK."
+      },
+      "quote": "The problem was not simply whether the SDK code was correct. It was how quickly its behavior could be changed while the system was running.",
+      "sourceLinks": [
+        {
+          "label": "AWS KMS: API request quotas",
+          "url": "https://docs.aws.amazon.com/kms/latest/developerguide/requests-per-second.html"
+        },
+        {
+          "label": "AWS KMS: responding to throttling",
+          "url": "https://docs.aws.amazon.com/kms/latest/developerguide/throttling.html"
+        },
+        {
+          "label": "Amazon Builders' Library: Timeouts, retries, and backoff with jitter",
+          "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "keyless-multicloud-authentication",
+      "choosing-a-database-for-distributed-key-management"
+    ]
+  },
+  {
+    "slug": "choosing-a-database-for-distributed-key-management",
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2023-01-01",
+    "dateKind": "historical",
+    "cover": "archive-distributed-db.svg",
+    "ko": {
+      "title": "글로벌 키 관리 시스템에서 DB를 고른 기준",
+      "summary": "기능이 가장 많은 DB를 고르기보다 각 리전에서 무엇이 계속 동작해야 하고 어떤 변경은 기다릴 수 있는지부터 정리했다.",
+      "alt": "키 수명을 조정하는 제어 경로와 리전별 키 조회 경로를 별도의 일관성과 가용성 기준으로 분리하는 구조",
+      "caption": "자주 발생하는 지역별 조회와 신중하게 조정해야 하는 키의 상태 변경은 요구하는 일관성 수준이 다르다.",
+      "sections": [
+        {
+          "title": "먼저 무엇을 저장하는지를 봤다",
+          "paragraphs": [
+            "글로벌 키 관리 플랫폼을 설계하면서 어느 DB를 쓸 것인지도 정해야 했다. 일반적인 서비스처럼 조회나 수정에 복잡한 관계형 질의가 필요한가부터 살펴봤다. 대부분은 이미 지정된 키를 조회하는 일이었고, 키를 발급하거나 상태를 바꾸는 작업은 그보다 훨씬 드물었다.",
+            "키 관리 플랫폼의 장애는 그 플랫폼에서 끝나지 않는다. 다른 서비스가 암호화나 복호화를 진행할 수 없으면 자기 데이터에 정상적으로 접근하던 서비스까지 실패할 수 있다. 조회 경로는 빠르게 응답해야 하고 가능한 한 리전 장애에도 견뎌야 했다.",
+            "나는 이 작업 패턴을 기준으로 지역별 서비스를 지원하고 비동기 복제할 수 있는 관리형 Key-Value 저장소를 선택했다. DB 기능 목록에 있는 항목을 모두 활용하는 것이 목적은 아니었다."
+          ]
+        },
+        {
+          "title": "일관성과 가용성을 제품 이름으로 판단하지 않는다",
+          "paragraphs": [
+            "멀티 리전에서 리더 선출이 어떻게 이루어지는지, 네트워크가 끊겼을 때 어떤 리전의 어떤 요청이 성공하는지, 쓰기가 승인된 뒤 어느 시점에 다른 리전에서 읽을 수 있는지에 따라 서비스의 동작은 달라진다.",
+            "강한 일관성을 제공하는 저장소가 곧 가용성이 낮다는 것은 아니다. 다만 네트워크 분할 상황에서 최신 상태를 보장하려는 요청은 통신할 수 없는 복제본까지 고려한 제약을 받는다. 반대로 비동기 복제는 각 리전에서 처리할 수 있는 범위를 넓힐 수 있지만 다른 리전에 변경이 늦게 도착하거나 충돌을 해결해야 하는 상황이 생긴다.",
+            "예를 들어 DynamoDB Global Tables의 비동기 복제 모델에서는 동일 항목의 동시 업데이트가 충돌할 수 있고, 변경이 수행된 리전에서의 일관된 읽기가 곧 전체 리전의 최신 값을 뜻하지 않는다. 이런 동작을 이해해야 애플리케이션이 전제해야 할 조건도 보인다."
+          ]
+        },
+        {
+          "title": "일관성 조건은 애플리케이션까지 이어진다",
+          "paragraphs": [
+            "키처럼 식별자에 의미가 있는 데이터를 저장할 때 동일 ID를 여러 리전에서 독립적으로 생성하는 문제부터 해결해야 한다. ID 공간을 구분하거나 변경의 책임을 한 곳으로 제한하는 등, 저장소의 충돌 해결에 맡기면 안 되는 업무 제약을 명확히 둘 수 있다.",
+            "키를 새로 활성화하는 작업도 마찬가지다. 새 버전이 필요한 리전에서 준비됐는지 확인한 뒤 암호화에 사용하도록 전환하는 것이 중요하다. 버전별로 데이터를 읽을 수 있도록 하고 전환 조건을 별도로 관리하면 모든 암복호화 요청에서 글로벌 합의를 수행할 필요는 없다.",
+            "비동기 복제를 선택했다고 해서 보안에 영향을 주는 모든 변경의 지연을 허용하는 것도 아니다. 권한 철회처럼 오래된 상태를 사용해서는 안 되는 작업은 그 위험에 맞는 승인 조건과 실패 정책을 따로 마련해야 한다. DB의 일반적 일관성 특성만으로 보안 조건을 충족했다고 볼 수는 없다."
+          ]
+        },
+        {
+          "title": "DB 비용에는 리전과 운영도 들어간다",
+          "paragraphs": [
+            "DB 제품을 비교할 때는 예상 요청량이나 저장 공간에 대한 단가뿐 아니라 각 리전에서 서비스를 사용할 수 있는지, 리전 간 복제와 네트워크 비용은 어떻게 발생하는지, 장애와 용량 변경에는 누가 대응하는지를 함께 봤다.",
+            "거리가 멀어지거나 특정 리전의 인프라 제약이 달라지면 처음 선택했던 구성이 모든 경우에 똑같이 적용되지는 않는다. 그렇다고 무조건 모든 리전마다 별도의 DB 기술을 사용하면 개발과 운영 부담이 커진다. 공통 인터페이스를 유지하면서도 데이터의 복제 범위나 지역별 최적화는 변경할 수 있는 구조가 필요했다.",
+            "내가 원한 것은 이론적으로 가장 많은 기능을 제공하는 DB가 아니었다. 많이 발생하는 요청은 단순하게 처리하고, 꼭 보장해야 하는 동작에만 비용을 들이는 구조였다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "DB 선택 전에 정리한 질문",
+        "columns": [
+          "기준",
+          "확인할 것",
+          "설계에 미치는 영향"
+        ],
+        "rows": [
+          [
+            "일관성",
+            "리전 간 변경 전파와 동시 쓰기",
+            "발급·활성화 책임 및 상태 전환 조건"
+          ],
+          [
+            "가용성",
+            "리전 장애 중 가능한 읽기·쓰기",
+            "조회 경로와 장애 정책"
+          ],
+          [
+            "비용",
+            "요청·복제·네트워크·운영 비용",
+            "지역별 최적화와 공통화 범위"
+          ],
+          [
+            "리전",
+            "서비스 가용 지역과 데이터 이동 조건",
+            "복제 대상 제한과 리전별 배치"
+          ]
+        ],
+        "caption": "어떤 DB를 선택하든 실제 요청 경로의 제약을 건별로 확인해야 한다."
+      },
+      "diagram": {
+        "heading": "키 조회와 상태 변경의 책임 분리",
+        "code": "flowchart TD\n  A[키 발급 · 상태 변경] --> B[전환 조건 검증]\n  B --> C[지역별 키 저장소]\n  C --> D[리전 A 조회]\n  C --> E[리전 B 조회]\n  D --> F[각 리전의 키 사용]\n  E --> F",
+        "caption": "상태를 조정하는 경로와 자주 발생하는 키 조회 경로의 요구 조건을 분리한다."
+      },
+      "quote": "많이 발생하는 요청은 단순하게 처리하고, 꼭 보장해야 하는 동작에만 비용을 들이는 구조였다.",
+      "sourceLinks": [
+        {
+          "label": "AWS DynamoDB Global Tables: 비동기 복제와 충돌 해결",
+          "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/globaltables_HowItWorks.html"
+        },
+        {
+          "label": "AWS DynamoDB: 읽기 일관성",
+          "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html"
+        }
+      ]
+    },
+    "en": {
+      "title": "What I looked for in a database for global key management",
+      "summary": "Instead of choosing the database with the longest feature list, I started with which operations needed to keep working in every region and which changes could wait.",
+      "alt": "The key lifecycle control path and regional lookup paths are evaluated separately for consistency and availability",
+      "caption": "Frequent regional reads and carefully coordinated changes to key state do not have identical consistency requirements.",
+      "sections": [
+        {
+          "title": "Start with what needs to be stored",
+          "paragraphs": [
+            "When designing a global key management platform, I also had to choose a database. I first asked whether it needed the complex relational queries a typical application might require. Most operations retrieved an already identified key, while issuing a key or changing its state was relatively infrequent.",
+            "An outage in key management does not stay within the platform. If another service cannot encrypt or decrypt, even a service whose own database is healthy can fail. Lookups needed to be fast and as resilient as possible to regional outages.",
+            "With that access pattern in mind, I chose a managed key-value store capable of serving regions locally and asynchronously replicating data. The aim was not to use every feature in the product."
+          ]
+        },
+        {
+          "title": "Do not judge consistency and availability by the product name",
+          "paragraphs": [
+            "How leader election works across regions, what requests succeed when network connectivity is lost, and when an acknowledged write becomes visible in another region all affect the application's behavior.",
+            "A store offering strong consistency does not inherently mean low availability. During a network partition, however, requests that need the latest state are constrained by which replicas can communicate. Asynchronous replication can broaden the operations that a region can serve locally, but changes can arrive late in other regions and conflicts may require resolution.",
+            "For example, in the asynchronous replication model of DynamoDB Global Tables, concurrent updates to the same item can conflict, and a consistent read in the region where a change occurred does not imply a globally current value. Understanding those semantics helps determine what the application must guarantee."
+          ]
+        },
+        {
+          "title": "Consistency requirements extend into the application",
+          "paragraphs": [
+            "When storing something where identity matters, such as a key, independently generating the same ID in more than one region is a problem to solve first. An application can define business invariants that must not be left to the database's conflict resolution by partitioning ID spaces or limiting responsibility for changes to a single authority.",
+            "Activating a new version is another example. The key needs to be ready in the required regions before encryption switches to that version. If data can be read by version and activation conditions are managed separately, every encryption and decryption request need not require global coordination.",
+            "Choosing asynchronous replication does not mean that every delayed security-sensitive change is acceptable. Operations such as revoking permissions, for which stale state may be unacceptable, need separate approval and failure policies suited to the risk. A database's general consistency semantics do not, by themselves, satisfy security requirements."
+          ]
+        },
+        {
+          "title": "Database cost includes regions and operations",
+          "paragraphs": [
+            "In comparing database products, I considered not only expected request and storage prices but whether the service was available in the required regions, how replication and network costs were incurred, and who would handle failures and capacity changes.",
+            "As distances grow or infrastructure constraints change by region, the original configuration may not fit every situation. On the other hand, choosing a separate database technology for every region increases development and operational overhead. I needed a common interface while leaving the replication scope and regional optimization adaptable.",
+            "I was not looking for the database that theoretically offered the most capabilities. I wanted an architecture that kept common operations simple and paid the coordination cost only where the guarantees actually mattered."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "Questions before choosing the database",
+        "columns": [
+          "Criterion",
+          "What to check",
+          "Effect on design"
+        ],
+        "rows": [
+          [
+            "Consistency",
+            "Cross-region visibility and concurrent writes",
+            "Issuance ownership and activation conditions"
+          ],
+          [
+            "Availability",
+            "Reads and writes during regional failure",
+            "Lookup paths and failure policy"
+          ],
+          [
+            "Cost",
+            "Requests, replication, network, and operations",
+            "Regional optimization and common architecture"
+          ],
+          [
+            "Regions",
+            "Service availability and data movement constraints",
+            "Replication scope and regional deployment"
+          ]
+        ],
+        "caption": "Whatever database we choose, we need to evaluate the constraints along each real request path."
+      },
+      "diagram": {
+        "heading": "Separate responsibilities for key lookup and state changes",
+        "code": "flowchart TD\n  A[Issue key · change state] --> B[Validate transition conditions]\n  B --> C[Regional key stores]\n  C --> D[Region A lookup]\n  C --> E[Region B lookup]\n  D --> F[Use key in region]\n  E --> F",
+        "caption": "The path that coordinates state and the paths that frequently retrieve keys have different requirements."
+      },
+      "quote": "I wanted an architecture that kept common operations simple and paid the coordination cost only where the guarantees actually mattered.",
+      "sourceLinks": [
+        {
+          "label": "AWS DynamoDB Global Tables: asynchronous replication and conflict resolution",
+          "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/globaltables_HowItWorks.html"
+        },
+        {
+          "label": "AWS DynamoDB: read consistency",
+          "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "multi-region-key-rotation",
+      "distributed-id-without-per-request-coordination"
+    ]
+  },
+  {
+    "slug": "audit-log-storage-and-anomaly-detection",
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2024-01-01",
+    "dateKind": "historical",
+    "cover": "archive-audit-log.svg",
+    "ko": {
+      "title": "감사 로그를 쌓는 것과 제때 읽는 것",
+      "summary": "키 관리 시스템의 감사 로그를 설계하며 저장 형식과 탐지 비용을 함께 고민했다. 파티션과 파일 크기가 이상 징후를 확인하는 데까지 영향을 미쳤다.",
+      "alt": "인증과 키 조회 로그가 파티셔닝된 저장소에 모이고, 분석 쿼리와 이상 탐지기를 거쳐 운영 알림으로 연결되는 흐름",
+      "caption": "로그 수집에서 이상 감지까지, 파일 배치가 쿼리 비용과 응답 시간에 연결된다.",
+      "sections": [
+        {
+          "title": "감사 로그는 읽을 일이 생긴 뒤에 가치가 생긴다",
+          "paragraphs": [
+            "분산 키 관리 시스템을 구축하면서 SDK와 서버의 인증, 키 조회 활동을 감사 로그로 수집했다. 누가 언제 키를 조회했는지 이력을 남기는 것도 필요했지만, 로그에 이상 징후가 있는지 주기적으로 확인하고 운영자가 상황을 파악하도록 하는 것도 중요했다.",
+            "로그는 분석에 활용할 수 있는 객체 저장소에 보관하는 구성을 생각했다. 기록하는 쪽에서 어떤 크기의 파일을 만들고 어떻게 정리할지, 읽는 쪽에서 어느 범위까지 스캔할지를 함께 설계해야 했다. 공개 서비스인 S3와 Athena를 예로 들면, 저장 용량뿐 아니라 객체 요청과 쿼리의 데이터 스캔도 비용에 영향을 준다."
+          ]
+        },
+        {
+          "title": "파티션은 실제 조회를 따라간다",
+          "paragraphs": [
+            "감사 로그를 분석하는 쿼리에는 보통 조사할 범위가 정해져 있다. 예를 들어 특정 기간이나 서비스를 대상으로 조회한다면 날짜와 서비스는 파티션 후보가 될 수 있다. 쿼리가 파티션을 선택하는 방식으로 동작하면 읽어야 할 데이터를 줄일 수 있다. 스캔 크기에 따라 비용이 책정되는 방식에서는 특히 중요한 결정이다.",
+            "다만 모든 필드를 파티션으로 만들 수는 없다. 값의 종류가 너무 많은 항목까지 파티션으로 나누면 안에 기록은 거의 없는데 파일이나 파티션은 많아지는 문제가 생긴다. 나는 어떤 데이터가 많이 쓰이는 만큼 어떤 조건으로 다시 읽힐지도 먼저 생각하게 됐다."
+          ]
+        },
+        {
+          "title": "파일은 작아도, 커도 손해를 본다",
+          "paragraphs": [
+            "작은 로그 파일이 너무 많으면 객체 저장소의 요청 횟수와 쿼리 계획·파일 열기 비용이 커진다. 적당한 크기로 병합하는 작업을 넣었다. 반대로 큰 파일 몇 개만 남기면 읽기 병렬성이 떨어질 수 있어 크기가 커질 때 나누는 기준도 뒀다.",
+            "다른 데이터 포맷에도 그대로 적용할 수 있는 단일 파일 크기가 있는 것은 아니다. 압축 형식이나 레코드를 나누어 읽을 수 있는지, 데이터가 특정 서비스에 몰리는지에 따라 적절한 크기가 달라진다. 파일 개수와 쿼리 소요 시간, 실제 스캔 데이터를 함께 보는 쪽이 낫다."
+          ]
+        },
+        {
+          "title": "감사에서 탐지로",
+          "paragraphs": [
+            "저장된 로그를 주기적으로 조회해서 이상 징후를 찾아낼 수 있도록 설계했다. 일반적인 탐지 방법을 예로 들면, 요청 수나 실패율처럼 기준이 명확한 지표에는 고정 임계치를 적용할 수 있다. 평소와 다른 정도를 보려면 평균과 표준편차를 활용한 Z-score도 하나의 선택지다.",
+            "두 방법은 잡아내는 상황이 다르다. 절대적인 양이 작아도 평소와 크게 다른 활동이 있을 수 있고, 전체 트래픽이 갑자기 늘면 상대적인 값만 가지고 판단하기 어려울 수도 있다. Z-score를 해석할 때는 관측량, 시간대의 패턴, 표준편차가 작은 경우까지 생각해야 한다. 탐지 결과는 이상 여부를 확인해야 한다는 신호이지 그 자체로 사고의 증명은 아니다.",
+            "내가 원했던 것은 비용 때문에 로그 분석의 빈도부터 줄여야 하는 상황을 피하는 것이었다. 감사 로그를 설계하는 사람이 데이터를 읽고 판단하는 방법까지 함께 알아야겠다고 생각한 이유다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "세 가지 설계 결정",
+        "columns": [
+          "상황",
+          "선택",
+          "비용과 동작"
+        ],
+        "rows": [
+          [
+            "조회 범위에 맞는 조건",
+            "쿼리에 맞춰 파티션 설계",
+            "불필요한 데이터 스캔 감소"
+          ],
+          [
+            "너무 많은 소형 객체",
+            "파일 병합",
+            "객체 요청과 파일 열기 비용 감소"
+          ],
+          [
+            "일부 파일에 데이터 집중",
+            "파일 크기·분할 기준",
+            "포맷별 읽기 병렬성 확보"
+          ]
+        ],
+        "caption": "파티션은 읽을 범위를, 파일 크기와 분할 가능성은 실제로 읽는 비용과 병렬성을 좌우한다."
+      },
+      "diagram": {
+        "heading": "로그 저장에서 이상 감지까지",
+        "code": "flowchart TD\n  A[감사 이벤트] --> B[로그 수집]\n  B --> C[조회 조건 기준 파티셔닝]\n  C --> D[파일 병합 및 분할]\n  D --> E[객체 저장소]\n  E --> F[분석 엔진의 주기적 조회]\n  F --> G[이상 여부 검사]\n  G --> H[운영 알림]",
+        "caption": "로그 저장 설계와 감지 방식은 분리되지만, 조회 효율은 감지 수행 비용에 직접 영향을 준다."
+      },
+      "quote": "보안 로그를 모으는 데서 끝내지 말고, 그것을 실제로 읽는 사람과 분석 과정을 생각해야 한다.",
+      "sourceLinks": [
+        {
+          "label": "AWS · Athena 데이터 최적화",
+          "url": "https://docs.aws.amazon.com/athena/latest/ug/performance-tuning-data-optimization-techniques.html"
+        },
+        {
+          "label": "AWS · Athena 요금",
+          "url": "https://aws.amazon.com/athena/pricing/"
+        },
+        {
+          "label": "NIST · Z-score 정의",
+          "url": "https://itl.nist.gov/div898/software/dataplot/refman2/auxillar/zscore.htm"
+        }
+      ]
+    },
+    "en": {
+      "title": "Collecting audit logs and reading them in time",
+      "summary": "Designing audit logs for a key management system made me think about storage layout and detection cost together. Partitions and file sizes mattered all the way down to anomaly detection.",
+      "alt": "Authentication and key lookup logs flow into partitioned storage, then queries and anomaly checks produce operational alerts",
+      "caption": "File layout feeds directly into the cost and response time of detection, from log collection onward.",
+      "sections": [
+        {
+          "title": "Audit logs matter when someone needs to read them",
+          "paragraphs": [
+            "While building a distributed key management system, I collected authentication and key lookup activity from the SDK and server as audit logs. Recording who looked up keys and when was necessary, but I also wanted to check for anomalies regularly and help operators understand what was happening.",
+            "I considered storing the logs in object storage suitable for analysis. The writers had to decide how large their output files should be and how to organize them; the readers had to decide how much of that data to scan. S3 and Athena are public examples of services where object requests and bytes scanned by queries can affect cost as well as the amount of storage."
+          ]
+        },
+        {
+          "title": "Let partitions follow actual queries",
+          "paragraphs": [
+            "Audit log queries usually have a scope to investigate. For example, if queries target a particular period or service, date and service could be useful partition keys. A query engine that can select the relevant partitions will have less data to read. That matters especially with pricing based on the volume scanned.",
+            "Not every field deserves a partition. Partitioning on a high-cardinality field can leave a great many partitions or files with very few records inside. I learned to think about the conditions under which the data would be read, not just how much was written."
+          ]
+        },
+        {
+          "title": "Files can be too small or too large",
+          "paragraphs": [
+            "Too many small log files increase object storage requests, query planning overhead and the cost of opening files. I added compaction to bring them to a more appropriate size. Leaving just a few very large files can reduce read parallelism, so I also set a criterion for splitting large files.",
+            "There is no universal file size that works across every format. The appropriate size depends on how compression is used, whether readers can split a file, and whether data is concentrated in particular services. I prefer looking at file count, query duration, and bytes actually scanned together."
+          ]
+        },
+        {
+          "title": "From auditing to detection",
+          "paragraphs": [
+            "I designed for periodic analysis of the stored logs to detect signals worth inspecting. As examples of common detection methods, a fixed threshold can be used for metrics with clear boundaries, such as request counts or failure rates. A Z-score based on mean and standard deviation is another option for measuring a departure from normal behavior.",
+            "These methods catch different situations. Activity can have a large departure from its usual pattern even when the absolute volume is small. A sudden rise in overall traffic can also make relative values difficult to interpret. A Z-score needs to be considered in light of the sample volume, time-of-day patterns, and cases with very small standard deviation. An anomaly alert is a signal for investigation, not proof of an incident.",
+            "I wanted to avoid a situation where analysis frequency was the first thing we needed to cut because of the bill. That is why I came to believe that an audit log designer needs to understand how the data will actually be read and acted on."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "Three design decisions",
+        "columns": [
+          "Situation",
+          "Choice",
+          "Cost or behavior"
+        ],
+        "rows": [
+          [
+            "Queries with selective filters",
+            "Partition for the query",
+            "Reduce unnecessary scanning"
+          ],
+          [
+            "Too many small objects",
+            "Compact files",
+            "Reduce object requests and file-open overhead"
+          ],
+          [
+            "Data concentrated in a few files",
+            "Choose size and split criteria",
+            "Provide parallelism suitable to the format"
+          ]
+        ],
+        "caption": "Partitions determine what data gets read; file size and splittability affect the cost and parallelism of reading it."
+      },
+      "diagram": {
+        "heading": "From log storage to anomaly detection",
+        "code": "flowchart TD\n  A[Audit events] --> B[Log collection]\n  B --> C[Partition for query filters]\n  C --> D[Compact and split files]\n  D --> E[Object storage]\n  E --> F[Periodic query analysis]\n  F --> G[Anomaly checks]\n  G --> H[Operational alert]",
+        "caption": "Storage layout and detection are separate decisions, but query efficiency directly affects the cost of running the checks."
+      },
+      "quote": "Collecting a security log is not enough. I have to think about its readers and how they will analyze it.",
+      "sourceLinks": [
+        {
+          "label": "AWS · Optimize data for Athena",
+          "url": "https://docs.aws.amazon.com/athena/latest/ug/performance-tuning-data-optimization-techniques.html"
+        },
+        {
+          "label": "AWS · Amazon Athena Pricing",
+          "url": "https://aws.amazon.com/athena/pricing/"
+        },
+        {
+          "label": "NIST · Z-score definition",
+          "url": "https://itl.nist.gov/div898/software/dataplot/refman2/auxillar/zscore.htm"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "privacy-platform-discovery",
+      "trace-id-vs-data-lineage"
+    ]
+  },
+  {
+    "slug": "kubernetes-workload-identity-and-cloud-iam",
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2024-01-01",
+    "dateKind": "historical",
+    "cover": "archive-gcp-workload-identity.svg",
+    "ko": {
+      "title": "Kubernetes Service Account는 어느 문을 열 수 있을까",
+      "summary": "멀티 클라우드 환경에서 Kubernetes가 관리하는 신원과 클라우드 IAM의 신원을 구별하는 일이 중요했다. 두 권한 체계와 Workload Identity의 관계를 정리해 본다.",
+      "alt": "Pod의 Kubernetes Service Account에서 Kubernetes API를 향하는 RBAC 경로와 토큰 연동을 통해 Google Cloud API를 향하는 IAM 경로가 갈라지는 흐름",
+      "caption": "Pod가 가진 신원 하나를 두 권한 체계에 연결하는 구조. Kubernetes RBAC의 허용과 Cloud IAM의 허용은 각각 별개의 판단이다.",
+      "sections": [
+        {
+          "title": "Service Account라는 이름이 두 곳에 있었다",
+          "paragraphs": [
+            "멀티 클라우드 환경의 인증 구조를 정리할 때 Kubernetes Service Account와 Google Cloud의 IAM Service Account를 먼저 구분하게 됐다. AWS에는 IAM Role이나 User라는 신원도 있고, Azure에는 Service Principal도 있다. 같은 Pod라도 호출하는 API에 따라 인증과 권한 판단을 하는 주체가 달라진다.",
+            "Kubernetes API에서 Pod 목록을 읽거나 Job을 만드는 것은 Kubernetes RBAC의 영역이다. Google Cloud의 Cloud Storage나 KMS API를 호출하는 것은 Cloud IAM의 영역이다. 전자에 권한이 있다고 후자의 권한이 따라오는 것은 아니다."
+          ]
+        },
+        {
+          "title": "Kubernetes 밖으로 나가는 신원",
+          "paragraphs": [
+            "Kubernetes에 있는 애플리케이션에서 클라우드 API를 사용하려고 Google IAM Service Account 키 파일을 발급받아 Pod에 넣는 방식이 있다. 하지만 애플리케이션이 계속 키 파일을 들고 다녀야 하니 키 회전과 접근 범위 관리가 운영 문제로 남는다. 같은 Node에 있는 다른 워크로드까지 Node의 권한을 공유하는 것도 피하고 싶다.",
+            "GKE에서 이 문제를 다루는 Workload Identity는 Kubernetes Service Account의 신원을 Cloud IAM으로 연결한다. 가령 Pod가 자신에게 연결된 KSA로 실행되면, GKE의 메타데이터 서비스를 통해 애플리케이션이 사용할 수 있는 짧은 수명의 자격증명을 받아 Google Cloud API를 호출하게 할 수 있다. Cloud IAM에서 어떤 클라우드 자원에 접근 가능한지 미리 허용해야 한다.",
+            "이런 방식을 활용하면 애플리케이션은 별도의 장기 키 파일 없이 클라우드 SDK를 사용하고, 클러스터 밖 자원의 권한은 그 자원을 관리하는 쪽에서 통제할 수 있다. 다만 클러스터, 네임스페이스, Service Account의 신뢰 범위를 설계하고 누가 그 Service Account로 Pod를 실행할 수 있는지 함께 고려해야 한다."
+          ]
+        },
+        {
+          "title": "방향이 반대라면?",
+          "paragraphs": [
+            "반대 방향도 같은 문제처럼 보일 수 있다. 클라우드 IAM의 신원을 가지고 Kubernetes API에 접근할 수 있느냐는 질문이다. Managed Kubernetes 서비스는 클라우드 IAM의 신원을 클러스터가 이해하는 인증 주체로 연결할 수 있지만, 클러스터 내에서 허용되는 작업은 별도의 권한 정책에 따라 달라진다.",
+            "예를 들어 Kubernetes API의 pods 리소스에 get 권한이 있다고 해서 컨테이너 안에서 명령을 실행할 수 있는 것은 아니다. pods/exec는 별도 subresource이고, 보통 exec 접속은 create 권한으로 검사한다. Cloud IAM의 권한을 확대하기 전에 어느 API에서 어떤 권한이 필요한지부터 봐야 한다.",
+            "내가 생각하기에 중요한 것은 두 방향을 한꺼번에 바라보는 것이다. 내가 증명한 신원이 무엇이고, 이 신원을 받아들이는 상대가 누구이며, 필요한 권한이 설정되는 곳이 어디인지 나누면 클라우드마다 이름이 조금 달라도 문제를 읽을 수 있다."
+          ]
+        },
+        {
+          "title": "클라우드로 연결하는 권한은 Kubernetes 권한과 별개다",
+          "paragraphs": [
+            "현재의 Google Cloud Workload Identity 문서를 보면, Kubernetes 워크로드의 연합 신원에 직접 Cloud IAM 권한을 주거나 IAM Service Account를 impersonate하는 방법을 구분해서 설명한다. 둘 다 Kubernetes 쪽 신원으로부터 제한된 수명의 자격증명을 얻는 구성이지만, 어떤 주체에 최종 권한을 주는지는 다르다.",
+            "예전에 GCP 인증 전략으로 발표한 적도 있는데, 당시 고민의 연장선에서 이 구조를 다시 설명하고 싶었다. 같은 Service Account라는 이름 때문에 서로 다른 권한을 섞어 생각하기 쉽다. 클러스터 안에서 하는 일과 클라우드 자원을 사용하는 일을 따로 설계하는 것이 그 혼란을 줄이는 방법이다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "어느 API를 호출하고 있는가",
+        "columns": [
+          "대상",
+          "주체와 인증",
+          "권한 판단"
+        ],
+        "rows": [
+          [
+            "Kubernetes API",
+            "KSA 토큰 또는 클러스터가 인정한 신원",
+            "Kubernetes RBAC 등 클러스터 인가 정책"
+          ],
+          [
+            "Google Cloud API",
+            "연합 신원 또는 IAM Service Account의 단기 자격증명",
+            "Cloud IAM 정책"
+          ],
+          [
+            "클라우드 간 연동",
+            "신뢰된 발행자의 신원을 연합·교환",
+            "대상 서비스 권한 또는 Cloud IAM"
+          ]
+        ],
+        "caption": "Service Account 이름만으로 접근 가능 여부를 설명할 수 없다. 대상 API, 신원과 인가 정책을 함께 봐야 한다."
+      },
+      "diagram": {
+        "heading": "Pod에서 갈라지는 두 권한 경로",
+        "code": "flowchart TD\n  A[Pod] --> B[Kubernetes Service Account]\n  B --> C[Kubernetes API 인증]\n  C --> D[Kubernetes RBAC]\n  D --> E[클러스터 자원]\n  B --> F[Workload Identity]\n  F --> G[단기 클라우드 자격증명]\n  G --> H[Cloud IAM]\n  H --> I[Google Cloud 자원]",
+        "caption": "Kubernetes API는 클러스터 권한을, Google Cloud API는 Cloud IAM 권한을 각각 확인한다."
+      },
+      "quote": "인증과 권한의 경계를 먼저 그려 놓으면 왜 접근이 안 되는지도 읽기 쉬워진다.",
+      "sourceLinks": [
+        {
+          "label": "Kubernetes · RBAC",
+          "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+        },
+        {
+          "label": "Google Cloud · GKE Service Accounts",
+          "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/service-accounts"
+        },
+        {
+          "label": "Google Cloud · Workload Identity Federation for GKE",
+          "url": "https://cloud.google.com/kubernetes-engine/docs/concepts/workload-identity"
+        },
+        {
+          "label": "Google Cloud · GKE 워크로드의 Google Cloud API 인증",
+          "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/workload-identity"
+        },
+        {
+          "label": "관련 발표 · 멀티 클라우드를 아우르는 힘, GCP의 인증 전략 알아보기",
+          "url": "https://www.youtube.com/watch?v=lHx8-XStvWM"
+        }
+      ]
+    },
+    "en": {
+      "title": "Which door can a Kubernetes Service Account open?",
+      "summary": "Working across clouds made it important to distinguish identities managed by Kubernetes from identities in Cloud IAM. Here is how I think about the two authorization systems and Workload Identity.",
+      "alt": "Two paths branch from a Pod's Kubernetes Service Account: one goes through RBAC to the Kubernetes API, the other through federation to Cloud IAM and Google Cloud APIs",
+      "caption": "A workload's identity can feed two authorization systems. Permission in Kubernetes RBAC and permission in Cloud IAM are separate decisions.",
+      "sections": [
+        {
+          "title": "There were Service Accounts in two places",
+          "paragraphs": [
+            "When organizing authentication across clouds, I found it useful to distinguish a Kubernetes Service Account from an IAM Service Account in Google Cloud first. AWS has IAM roles and users, and Azure has service principals. Which system performs authentication and authorization depends on the API that the Pod is trying to call.",
+            "Listing Pods or creating Jobs through the Kubernetes API is a Kubernetes RBAC concern. Calling the Google Cloud Storage or KMS API is a Cloud IAM concern. Permission in the first system does not automatically imply permission in the second."
+          ]
+        },
+        {
+          "title": "Taking an identity outside Kubernetes",
+          "paragraphs": [
+            "One way to use cloud APIs from a Kubernetes application is to issue a Google IAM Service Account key file and put it in the Pod. But now the application has to carry that key file around, leaving credential rotation and access scope as operational concerns. I also wanted to avoid having unrelated workloads on the same node share the node's permissions.",
+            "Workload Identity in GKE addresses this by connecting a Kubernetes Service Account's identity to Cloud IAM. For example, a Pod runs with its assigned KSA, and its application can obtain short-lived credentials through the GKE metadata service to call Google Cloud APIs. Cloud IAM must grant access to the relevant cloud resources beforehand.",
+            "With this approach, the application can use a cloud SDK without an additional long-lived key file, while the owners of resources outside the cluster can control their permissions. It still matters how you define the trust boundary for the clusters, namespaces, and Service Accounts, including who can run a Pod as that Service Account."
+          ]
+        },
+        {
+          "title": "What about the other direction?",
+          "paragraphs": [
+            "The reverse direction can look like the same problem: can an identity from Cloud IAM access the Kubernetes API? Managed Kubernetes services can map an IAM identity into an authenticated subject that the cluster recognizes, but which operations it is allowed to perform still depends on the relevant authorization policy.",
+            "For example, permission to get Kubernetes Pods does not by itself allow someone to run a command inside a container. The pods/exec subresource is separate, and an exec connection typically needs the create permission. Before broadening Cloud IAM privileges, I would check which API and which permission are involved.",
+            "I find it helpful to consider both directions. What identity have I proved, which party trusts it, and where does the required authorization live? Drawing those boundaries makes the problem easier to understand, even when every cloud uses slightly different terminology."
+          ]
+        },
+        {
+          "title": "Separate cluster permissions from cloud resource access",
+          "paragraphs": [
+            "The current Google Cloud Workload Identity documentation distinguishes granting Cloud IAM roles directly to a federated Kubernetes workload identity from impersonating an IAM Service Account. Both configurations obtain short-lived credentials from a Kubernetes identity, but the final permissions attach to different principals.",
+            "I once gave a talk about GCP authentication strategies, and I wanted to explain this structure as a continuation of that subject. It is easy to mix up authorization systems that both use a name like Service Account. Designing cluster operations separately from cloud resource access helps remove that confusion."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "Which API is the workload calling?",
+        "columns": [
+          "Target",
+          "Principal and authentication",
+          "Authorization"
+        ],
+        "rows": [
+          [
+            "Kubernetes API",
+            "KSA token or another cluster-recognized identity",
+            "Kubernetes RBAC or other cluster authorization policies"
+          ],
+          [
+            "Google Cloud API",
+            "Short-lived credentials for a federated principal or IAM Service Account",
+            "Cloud IAM policy"
+          ],
+          [
+            "Cross-cloud integration",
+            "Federation or exchange of an identity from a trusted issuer",
+            "Target service authorization or Cloud IAM"
+          ]
+        ],
+        "caption": "The name Service Account cannot tell you whether access is permitted. Look at the target API, the authenticated identity, and its authorization policy together."
+      },
+      "diagram": {
+        "heading": "Two authorization paths from a Pod",
+        "code": "flowchart TD\n  A[Pod] --> B[Kubernetes Service Account]\n  B --> C[Kubernetes API authentication]\n  C --> D[Kubernetes RBAC]\n  D --> E[Cluster resources]\n  B --> F[Workload Identity]\n  F --> G[Short-lived cloud credentials]\n  G --> H[Cloud IAM]\n  H --> I[Google Cloud resources]",
+        "caption": "The Kubernetes API checks cluster permissions; Google Cloud APIs check Cloud IAM permissions separately."
+      },
+      "quote": "Drawing the boundaries between authentication and authorization makes it easier to understand why access fails.",
+      "sourceLinks": [
+        {
+          "label": "Kubernetes · RBAC",
+          "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+        },
+        {
+          "label": "Google Cloud · GKE Service Accounts",
+          "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/service-accounts"
+        },
+        {
+          "label": "Google Cloud · Workload Identity Federation for GKE",
+          "url": "https://cloud.google.com/kubernetes-engine/docs/concepts/workload-identity"
+        },
+        {
+          "label": "Google Cloud · Authenticate workloads to Google Cloud APIs",
+          "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/workload-identity"
+        },
+        {
+          "label": "Related talk · GCP authentication strategies across multiple clouds (Korean)",
+          "url": "https://www.youtube.com/watch?v=lHx8-XStvWM"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "keyless-multicloud-authentication",
+      "jupyter-kubernetes-kernel-templates"
     ]
   }
 ]

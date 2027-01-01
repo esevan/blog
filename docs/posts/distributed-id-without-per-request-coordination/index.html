@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>서로 모르는 리전에서 ID 만들기 | Evan’s blog</title>
+<meta name="description" content="글로벌 키 저장소를 설계하면서 Snowflake 방식의 ID를 고려했다. 생성할 때마다 중앙에 물어보지 않으려면 무엇을 미리 합의해야 할까?"><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="index.html">
+<link rel="alternate" hreflang="en" href="../../en/posts/distributed-id-without-per-request-coordination/index.html">
+<script defer src="../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 이동</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">글 목록</a></li><li><a href="../../design/index.html">디자인 시스템</a></li></ul>
+<div class="lang" aria-label="Language"><a href="index.html" lang="ko" hreflang="ko" aria-current="true">KO</a><a href="../../en/posts/distributed-id-without-per-request-coordination/index.html" lang="en" hreflang="en">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← 글 목록으로</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">설명문</span><span>·</span><span>아키텍처</span><span>·</span><span class="record-date">설계 시기 <time datetime="2023">2023</time></span></div><h1>서로 모르는 리전에서 ID 만들기</h1><p class="dek">글로벌 키 저장소를 설계하면서 Snowflake 방식의 ID를 고려했다. 생성할 때마다 중앙에 물어보지 않으려면 무엇을 미리 합의해야 할까?</p><p class="article-byline">박은수 (Evan Park)</p></header>
+
+<nav class="toc" aria-label="목차"><span class="toc-title">목차</span><a href="#s1">01 · 충돌 확률이 낮다는 것과 충돌할 수 없다는 것</a><a href="#s2">02 · 발급 공간을 나누고 그 안에서 순번을 붙인다</a><a href="#s3">03 · 시계가 거꾸로 가거나 프로세스가 재시작하면?</a><a href="#s4">04 · 중앙 조정을 없앨 것인가, 발생 빈도를 낮출 것인가</a></nav>
+<div class="prose"><section id="s1"><h2>충돌 확률이 낮다는 것과 충돌할 수 없다는 것</h2><p>분산 키 관리 시스템을 설계할 때 리전마다 발급된 키나 메타데이터에 어떤 ID를 부여할지부터 고민했다. 각 리전에서 독립적으로 값을 생성하고 나중에 복제하는 저장소라면, 같은 ID를 서로 다른 객체에 붙이는 일이 없어야 한다. 암호문이 어느 키를 가리키는지도 결정하는 식별자라 가볍게 넘길 문제는 아니었다.</p><p>랜덤 UUID는 별도 발급 서버가 필요하지 않고 충돌 확률도 매우 낮다. 하지만 좋은 난수 생성기를 쓰더라도 충돌 가능성을 수학적으로 없애는 방법은 아니다. 두 리전에서 똑같은 ID를 동시에 쓰면 로컬의 중복 검사는 둘 다 통과할 수 있다. 비동기 복제가 끝난 뒤 한쪽 값이 덮어써지는 경우에는 그때 이미 늦었다.</p><p>나는 이 경우에 ID의 고유성을 단순히 확률에 맡기는 대신 발급 공간을 미리 나누는 방법을 선택했다. Twitter의 Snowflake가 그 아이디어의 출발점이었다.</p></section><section id="s2"><h2>발급 공간을 나누고 그 안에서 순번을 붙인다</h2><p>각 발급기가 사용할 수 있는 ID 공간을 구분하고, 그 공간 안에서는 시간과 순번을 조합한다. 예를 들어 리전 R1의 노드 N1과 리전 R2의 노드 N1이 같은 시각에 같은 순번을 사용해도 리전이 다르면 결과도 다르다. 같은 리전 안에서도 노드가 다르면 마찬가지다.</p><p>시간 정보만 넣으면 같은 시각에 여러 건을 생성할 때 충돌이 난다. 반대로 순번만 사용하면 영구적으로 증가하는 상태를 재시작마다 안전하게 복원해야 한다. 시간과 순번을 조합하면 같은 시간 구간에서만 순번을 올려 필요한 상태의 범위를 제한할 수 있다.</p><p>핵심은 아무 서버나 자기 ID라고 주장하는 것이 아니다. 리전과 노드의 조합은 동시에 실행 중인 발급기 사이에서 고유해야 한다. 이 할당 과정은 조정이 필요할 수 있지만 일단 발급기가 자기 공간을 확보하면 매 ID를 생성할 때의 리전 간 통신은 사라진다.</p></section><section id="s3"><h2>시계가 거꾸로 가거나 프로세스가 재시작하면?</h2><p>시간을 사용하기로 한 순간 다른 문제가 생긴다. 시계가 보정되어 이전 시각으로 돌아갈 수 있고, 한 시간 구간에서 감당할 수 있는 순번을 다 쓸 수도 있다. 같은 노드에서 이미 사용한 시간과 순번을 다시 발급할 수 있게 해서는 안 된다.</p><p>이때 발급을 잠시 멈추고 시간이 따라오길 기다리거나, 지속 상태를 바탕으로 겹치지 않는 시간·순번 구간을 사용하는 등 구현에 맞는 정책이 필요하다. 노드 ID를 재할당할 때도 이전 발급기가 같은 공간을 계속 사용하지 못하도록 해야 한다.</p><p>이런 보장을 갖추지 않은 Snowflake 모방 구현은 UUID보다 반드시 안전하다고 말할 수 없다. 고유성을 보장하는 것은 숫자의 모양이 아니라 그 숫자를 구성하는 값들에 대한 제약이다.</p></section><figure class="visual"><div class="visual-head"><h3>ID 고유성을 어디에서 확보하나</h3><span class="badge">한눈에 보기</span></div><div class="info-compare"><table aria-label="ID 고유성을 어디에서 확보하나"><thead><tr><th scope="col">방식</th><th scope="col">발급 시 조정</th><th scope="col">보장에 필요한 조건</th></tr></thead><tbody><tr><td data-label="방식">중앙 Sequence</td><td data-label="발급 시 조정">중앙에서 증가 값 할당</td><td data-label="보장에 필요한 조건">중앙 저장소의 일관성과 가용성</td></tr><tr><td data-label="방식">랜덤 UUID</td><td data-label="발급 시 조정">없음</td><td data-label="보장에 필요한 조건">충분한 난수 품질, 허용 가능한 충돌 위험</td></tr><tr><td data-label="방식">Snowflake 계열</td><td data-label="발급 시 조정">발급 공간 할당 이후에는 없음</td><td data-label="보장에 필요한 조건">고유한 노드 ID, 시간·순번 중복 방지</td></tr></tbody></table></div><figcaption>발급기가 같은 공간을 다시 사용하지 못하도록 관리해야 로컬 생성의 이점을 유지할 수 있다.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>발급 공간을 먼저 할당하는 구조</h3><span class="badge">Mermaid · 흐름</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+  A[고유한 발급 공간 할당] --&gt; B[리전 R1 · 노드 N1]
+  A --&gt; C[리전 R2 · 노드 N1]
+  B --&gt; D[시간 T · 순번 S]
+  C --&gt; E[시간 T · 순번 S]
+  D --&gt; F[ID: R1 N1 T S]
+  E --&gt; G[ID: R2 N1 T S]</pre></div><details class="diagram-code"><summary>Mermaid 원본 보기</summary><pre>flowchart TD
+  A[고유한 발급 공간 할당] --&gt; B[리전 R1 · 노드 N1]
+  A --&gt; C[리전 R2 · 노드 N1]
+  B --&gt; D[시간 T · 순번 S]
+  C --&gt; E[시간 T · 순번 S]
+  D --&gt; F[ID: R1 N1 T S]
+  E --&gt; G[ID: R2 N1 T S]</pre></details><figcaption>시간과 순번이 같더라도 발급 공간이 다르면 ID가 달라진다.</figcaption></figure><section id="s4"><h2>중앙 조정을 없앨 것인가, 발생 빈도를 낮출 것인가</h2><p>중앙 Sequence는 쓰기 순서를 정하거나 고유성을 판단할 수 있는 단순한 방법이다. 하지만 먼 리전에서 매번 조회해야 하는 구조라면 네트워크 왕복과 중앙 서비스 장애가 ID 발급 경로에 직접 영향을 준다. 랜덤 UUID는 그런 조정이 필요 없고 사용하기 쉽다.</p><p>내가 선택한 방식은 발급 시점이 아닌 발급 공간의 할당 시점으로 조정을 옮기는 것이었다. 대신 시계와 노드 ID의 운영 제약을 감수해야 했다. 정렬이 대체로 시간 순서라는 장점도 있지만 여러 노드의 시계가 완전히 같다는 뜻은 아니어서 전역 이벤트 순서의 증명으로 쓰지는 못한다.</p><p>ID를 고르는 일도 결국 분산 시스템의 경계와 상태를 어디에 둘지 결정하는 일이었다.</p></section><blockquote>고유성을 보장하는 것은 숫자의 모양이 아니라 그 숫자를 구성하는 값들에 대한 제약이다.</blockquote>
+<ul class="article-source"><li><a href="https://github.com/twitter-archive/snowflake/tree/snowflake-2010" rel="noopener noreferrer">Twitter Snowflake 원본 프로젝트 ↗</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc4122.html" rel="noopener noreferrer">IETF RFC 4122: UUID와 생성 방식 ↗</a></li></ul></div>
+</article>
+<aside class="related"><h3>함께 읽으면 좋은 글</h3><ul><li><a href="../multi-region-key-rotation/index.html">멀티 리전에서 키를 바꾸는 순서</a></li><li><a href="../choosing-a-database-for-distributed-key-management/index.html">글로벌 키 관리 시스템에서 DB를 고른 기준</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>박은수 (Evan Park)</div><div>개발하고 일하면서 배운 것들.</div></div></footer>
+</body></html>

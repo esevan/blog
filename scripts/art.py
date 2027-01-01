@@ -650,3 +650,74 @@ svg("archive-rotation.svg",700,350,a,"A new key version activates after readines
 a=coverbase()+archive_node(87,92,153,61,"AWS STS",PAPER)+archive_node(87,199,153,61,"GCP OIDC",PAPER)+archive_node(300,139,133,70,"Verify",GOLD)+archive_node(488,139,126,70,"Authorize",MINT)
 a+=arrow(240,122,300,157)+arrow(240,229,300,192)+arrow(433,174,488,174)
 svg("archive-auth.svg",700,350,a,"Different cloud identity proofs converge at a shared authorization boundary")
+
+# Extended engineering archive: each thumbnail abstracts the design decision,
+# not the whole article. Detailed localized diagrams remain in the article.
+def archive_box(x,y,w,h,labels,fill=MINT):
+    if isinstance(labels,str): labels=[labels]
+    return r(x,y,w,h,fill,INK,8,2.2)+''.join(txt(x+w/2,y+h/2+(i-(len(labels)-1)/2)*19+5,t,14) for i,t in enumerate(labels))
+def archive_chain(name,labels,desc):
+    a=coverbase()
+    for i,(label,fill) in enumerate(zip(labels,(PAPER,GOLD,MINT))):
+        x=84+218*i
+        a+=archive_box(x,133,150,84,label,fill)
+        if i<2:a+=arrow(x+150,175,x+218,175)
+    svg("archive-"+name+".svg",700,350,a,desc)
+def archive_fanout(name,root_label,branch_labels,desc):
+    a=coverbase()+archive_box(89,139,156,72,root_label,GOLD)
+    for y,label in zip((84,210),branch_labels):
+        a+=archive_box(430,y,181,56,label,MINT)+arrow(245,175,430,y+28)
+    svg("archive-"+name+".svg",700,350,a,desc)
+def archive_merge(name,labels,out,desc):
+    a=coverbase()
+    for y,label in zip((85,211),labels):
+        a+=archive_box(89,y,170,56,label,PAPER)+arrow(259,y+28,442,175)
+    a+=archive_box(442,136,166,78,out,GOLD)
+    svg("archive-"+name+".svg",700,350,a,desc)
+# Jupyter kernel specification and restart.
+archive_chain("k8s-kernel",[["Pod","template"],["Kernel","launcher"],["Kernel","Pod"]],"A pod template turns a kernel launch request into a managed Kubernetes pod")
+# Independent GPU resource lifetime.
+a=coverbase()+archive_box(84,132,143,83,["Notebook","session"],PAPER)+archive_box(281,132,137,83,["Remote","kernel"],MINT)+archive_box(474,103,141,56,"GPU in use",GOLD)+archive_box(474,217,141,56,"GPU free",PAPER)
+a+=arrow(227,173,281,173)+arrow(418,173,474,131)+arrow(544,159,544,217,RUST,2,dash="5 4")
+svg("archive-gpu.svg",700,350,a,"Remote kernels own allocated resources until the execution environment releases them")
+# Deadline and queue.
+archive_chain("serverless",[["SLA","requirements"],["Scheduling","policy"],["Execution","capacity"]],"A scheduling policy balances service requirements and execution capacity")
+archive_fanout("template",["Pipeline","definition"],[["Template","parameters"],["Independent","YAML"]],"Versioned templates for common jobs, separate definitions for exceptional pipelines")
+# GitOps desired state converges into actual state and checks drift.
+a=coverbase()+archive_box(83,121,144,78,["Desired","Git"],PAPER)+archive_box(279,121,144,78,"Reconcile",GOLD)+archive_box(475,121,144,78,["Actual","DAGs"],MINT)
+a+=arrow(227,160,279,160)+arrow(423,160,475,160)+path("M547 199V249H351V199",RUST,sw=2.5,dash="6 4")+txt(450,267,"Check drift",13)
+svg("archive-gitops.svg",700,350,a,"Reconciliation continuously compares desired DAG state with actual deployed state")
+archive_fanout("airflow",["DAG","definition"],[["Existing","run"],["New","run"]],"Separate the lifecycle of an existing run from new scheduling after a definition change")
+# DQ contracts operate at dataset level.
+a=coverbase()+archive_box(82,101,191,70,["Pipeline","execution"],PAPER)+archive_box(82,211,191,70,["Quality","checks"],GOLD)+archive_box(443,140,168,74,"Dataset",MINT)
+a+=arrow(273,135,443,162)+arrow(273,246,443,196)+r(322,153,64,49,PAPER,INK,5,1.8)+txt(354,182,"ID",14)
+svg("archive-dataset-quality.svg",700,350,a,"Pipeline execution and dataset quality interact through the dataset rather than each other's internals")
+archive_merge("data-contract",["Producer","Consumer"],["Data","contract"],"Producers and consumers agree on a data contract")
+# trace and lineage distinct paths.
+a=coverbase()+r(82,80,536,88,LIGHT,INK,8,2)+r(82,187,536,88,MINT,INK,8,2)
+for x in (127,281,437):a+=archive_box(x,98,125,52,"Span",PAPER)
+for x in (127,281,437):a+=archive_box(x,205,125,52,"Dataset",PAPER)
+for x in (252,406):a+=arrow(x,124,x+29,124)+arrow(x,231,x+29,231)
+svg("archive-trace-lineage.svg",700,350,a,"Trace follows one execution; lineage follows relationships between datasets")
+# Lock ordering.
+a=coverbase()+archive_box(94,91,137,52,"Worker A",PAPER)+archive_box(94,207,137,52,"Worker B",PAPER)+archive_box(299,139,112,72,"PK 1",GOLD)+archive_box(479,139,112,72,"PK 2",MINT)
+a+=arrow(231,117,299,166)+arrow(231,233,299,185)+arrow(411,175,479,175)
+svg("archive-deadlock.svg",700,350,a,"Both workers acquire row locks using a consistent key order")
+# Privacy lifecycle independent verification and response.
+archive_chain("privacy-platform",[["Data","inventory"],["Detect &","classify"],["Policy &","review"]],"Privacy work starts from inventory and classification, then supports enforcement and review")
+# ID generator components.
+a=coverbase()
+for i,(label,w,fill) in enumerate([("Time",145,PAPER),("Node",145,GOLD),("Sequence",145,MINT)]):
+    x=100+i*180;a+=archive_box(x,126,w,55,label,fill)+arrow(x+w/2,181,350,225)
+a+=archive_box(252,225,196,42,"Generated ID",PAPER)
+svg("archive-distributed-id.svg",700,350,a,"Local time, node identity and sequence combine into a distributed identifier")
+# intermediary routing abstract.
+archive_chain("kms-intermediary",[["Application","SDK"],["Service","boundary"],["Cloud","KMS"]],"The service boundary centralizes provider-facing KMS calls")
+archive_fanout("distributed-db",["Database","choice"],[["Consistency","requirement"],["Regional","availability"]],"Database choice balances consistency requirements and regional availability")
+# logs batching.
+a=coverbase()
+for y in (91,144,197):
+    a+=archive_box(91,y,128,42,"Log events",PAPER)+arrow(219,y+21,311,170)
+a+=archive_box(311,131,128,78,"Batch",GOLD)+arrow(439,170,509,170)+archive_box(509,131,102,78,["Query","files"],MINT)
+svg("archive-audit-log.svg",700,350,a,"Batching and organizing audit events affects storage and query behavior")
+archive_chain("gcp-workload-identity",[["Kubernetes","identity"],["Federated","identity"],["Cloud IAM","policy"]],"A workload identity bridges Kubernetes and cloud authorization without a long-lived key")

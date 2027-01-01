@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>데이터 계약은 어디까지 정의해야 할까 | Evan’s blog</title>
+<meta name="description" content="Data Contract를 데이터 공급자와 소비자가 합의한 파이프라인 요구사항으로 쓰되, 도입부터 모든 표준 필드를 채우게 하지는 않기로 했다."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="index.html">
+<link rel="alternate" hreflang="en" href="../../en/posts/minimum-data-contract/index.html">
+<script defer src="../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 이동</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">글 목록</a></li><li><a href="../../design/index.html">디자인 시스템</a></li></ul>
+<div class="lang" aria-label="Language"><a href="index.html" lang="ko" hreflang="ko" aria-current="true">KO</a><a href="../../en/posts/minimum-data-contract/index.html" lang="en" hreflang="en">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← 글 목록으로</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">설명문</span><span>·</span><span>아키텍처</span><span>·</span><span class="record-date">설계 시기 <time datetime="2025">2025</time></span></div><h1>데이터 계약은 어디까지 정의해야 할까</h1><p class="dek">Data Contract를 데이터 공급자와 소비자가 합의한 파이프라인 요구사항으로 쓰되, 도입부터 모든 표준 필드를 채우게 하지는 않기로 했다.</p><p class="article-byline">박은수 (Evan Park)</p></header>
+
+<nav class="toc" aria-label="목차"><span class="toc-title">목차</span><a href="#s1">01 · 구현은 끝났는데 서로 기대했던 것이 달랐다</a><a href="#s2">02 · Data Contract를 파이프라인 명세처럼 쓰기</a><a href="#s3">03 · 시작할 때 필요한 필드</a><a href="#s4">04 · 명세를 검증에 연결하기</a></nav>
+<div class="prose"><section id="s1"><h2>구현은 끝났는데 서로 기대했던 것이 달랐다</h2><p>데이터 수집 구조의 요구사항을 고민하다 보면 어떤 데이터를, 어떤 형태로, 언제까지 제공할지 여러 사람의 이해가 맞아야 한다. 2025년에도 구현된 파이프라인과 실제 요구사항이 달랐는데, 합의한 내용이 명시적으로 남아 있지 않아 원인을 찾는 데 시간이 걸린 사례가 있었다.</p><p>스키마만 같다고 해결되는 일도 아니다. 하루에 한 번 적재되어야 하는 데이터를 매주 가져오거나, 기본 키가 달라 중복이 생긴다면 소비자에게는 다른 데이터다. 구현 전에 이야기한 요구사항을 실행 이후에도 같은 기준으로 비교할 수 있어야 한다.</p></section><section id="s2"><h2>Data Contract를 파이프라인 명세처럼 쓰기</h2><p>나는 Data Contract를 공급자와 소비자가 데이터 제공 방식에 대해 합의한 명세로 보고, 데이터 수집 요청의 기준으로 삼고자 했다. 요구사항을 코드와 분리한다는 점에서 API Contract와 비슷하지만, 데이터의 의미나 품질, 적재 주기도 명세 대상이다.</p><p>Open Data Contract Standard를 참고했다. 스키마와 데이터 품질, 서비스 수준, 인프라 등에 다양한 필드가 정의되어 있다. 처음부터 전부 도입하는 대신, 실제 요구사항을 구현하고 검증하는 데 필요한 최소 필드부터 정리하는 게 더 좋겠다고 봤다.</p></section><section id="s3"><h2>시작할 때 필요한 필드</h2><p>첫째, 식별자, 이름, 버전, 상태가 필요하다. 제안된 계약인지 승인되었는지, 이미 구현된 버전인지를 구별해야 한다. 둘째, 테이블과 컬럼의 이름, 의미, 타입, 민감도, 기본 키와 파티션 같은 구조적 조건을 명시한다. 셋째, 적재 주기와 원천의 종류, 환경 등 실행에 필요한 정보가 필요하다.</p><p>이것은 ODCS의 전체 스키마를 대체하는 정의가 아니라, 우리 업무에서 도입하려고 정한 범위다. 상황에 따라 데이터 도착의 마감 시각이나 별도의 검증 조건을 추가할 수 있다. Cron 설정은 실행이 예정된 시각이지 데이터가 실제로 도착할 것을 보장하지는 않으니 구분할 필요가 있다.</p></section><figure class="visual"><div class="visual-head"><h3>최소 계약에 담을 질문</h3><span class="badge">한눈에 보기</span></div><div class="info-compare"><table aria-label="최소 계약에 담을 질문"><thead><tr><th scope="col">영역</th><th scope="col">기본 명세</th><th scope="col">어디에 쓰나</th></tr></thead><tbody><tr><td data-label="영역">관리</td><td data-label="기본 명세">ID·이름·버전·상태</td><td data-label="어디에 쓰나">합의한 계약 식별</td></tr><tr><td data-label="영역">데이터 구조</td><td data-label="기본 명세">테이블·컬럼·타입·민감도·키</td><td data-label="어디에 쓰나">구현·스키마 검증</td></tr><tr><td data-label="영역">적재 및 원천</td><td data-label="기본 명세">적재 주기·원천 종류·환경</td><td data-label="어디에 쓰나">실행 설정·운영 기준</td></tr><tr><td data-label="영역">검증 조건</td><td data-label="기본 명세">유일성·필요한 품질 조건</td><td data-label="어디에 쓰나">정합성·품질 검사</td></tr></tbody></table></div><figcaption>표준의 전체 범위보다 구현과 검증에 필요한 정보를 기준으로 시작한다.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>요구사항에서 검증까지 같은 계약으로</h3><span class="badge">Mermaid · 흐름</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+  A[공급자와 소비자의 합의] --&gt; B[버전이 있는 Data Contract]
+  B --&gt; C[파이프라인 구현]
+  B --&gt; D[검증 규칙]
+  C --&gt; E[적재 데이터]
+  E --&gt; F[품질 검증]
+  D --&gt; F
+  F --&gt; G[합의와 구현 차이 확인]</pre></div><details class="diagram-code"><summary>Mermaid 원본 보기</summary><pre>flowchart TD
+  A[공급자와 소비자의 합의] --&gt; B[버전이 있는 Data Contract]
+  B --&gt; C[파이프라인 구현]
+  B --&gt; D[검증 규칙]
+  C --&gt; E[적재 데이터]
+  E --&gt; F[품질 검증]
+  D --&gt; F
+  F --&gt; G[합의와 구현 차이 확인]</pre></details><figcaption>계약 변경은 파이프라인 코드와 검증 규칙에 함께 반영되어야 한다.</figcaption></figure><section id="s4"><h2>명세를 검증에 연결하기</h2><p>계약은 파이프라인을 작성하는 데 쓰고 끝내는 문서면 아깝다. 키의 유일성, 컬럼 타입, 필요한 시점에 데이터가 준비되었는지 같은 조건을 검증 항목으로도 이용할 수 있다.</p><p>계약 필드를 하나 추가할 때 나는 누가 그 값을 쓸지부터 확인하고 싶다. 구현이나 운영, 검증에 쓰이지 않는 값이라면 첫 단계에서 요구할 이유가 없다. 도입 자체가 목표가 되지 않았으면 한다.</p></section><blockquote>계약의 목적은 필드를 채우는 것이 아니라 서로 같은 데이터 요구사항을 바라보게 하는 것이다.</blockquote>
+<ul class="article-source"><li><a href="https://bitol-io.github.io/open-data-contract-standard/v3.0.2/" rel="noopener noreferrer">Open Data Contract Standard v3.0.2 ↗</a></li></ul></div>
+</article>
+<aside class="related"><h3>함께 읽으면 좋은 글</h3><ul><li><a href="../dataset-centered-data-quality/index.html">파이프라인이 성공했는데 데이터가 틀렸다</a></li><li><a href="../msa-for-etl-pipelines/index.html">ETL Pipeline 개발에도 필요했던 MSA</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>박은수 (Evan Park)</div><div>개발하고 일하면서 배운 것들.</div></div></footer>
+</body></html>

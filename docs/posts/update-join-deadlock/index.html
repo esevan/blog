@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPDATE JOIN Deadlock, 잠금을 거는 순서부터 바꾸기 | Evan’s blog</title>
+<meta name="description" content="반복되던 교착 상태를 해결하기 위해 단일 JOIN 업데이트를 PK 기준의 순차 업데이트로 바꿨다."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="index.html">
+<link rel="alternate" hreflang="en" href="../../en/posts/update-join-deadlock/index.html">
+<script defer src="../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 이동</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">글 목록</a></li><li><a href="../../design/index.html">디자인 시스템</a></li></ul>
+<div class="lang" aria-label="Language"><a href="index.html" lang="ko" hreflang="ko" aria-current="true">KO</a><a href="../../en/posts/update-join-deadlock/index.html" lang="en" hreflang="en">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← 글 목록으로</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">설명문</span><span>·</span><span>아키텍처</span><span>·</span><span class="record-date">설계 시기 <time datetime="2026">2026</time></span></div><h1>UPDATE JOIN Deadlock, 잠금을 거는 순서부터 바꾸기</h1><p class="dek">반복되던 교착 상태를 해결하기 위해 단일 JOIN 업데이트를 PK 기준의 순차 업데이트로 바꿨다.</p><p class="article-byline">박은수 (Evan Park)</p></header>
+
+<nav class="toc" aria-label="목차"><span class="toc-title">목차</span><a href="#s1">01 · 같은 쿼리인데 왜 교착 상태가 생길까</a><a href="#s2">02 · 하나의 쿼리로 끝내는 것을 포기했다</a><a href="#s3">03 · 트랜잭션과 데이터의 의미</a><a href="#s4">04 · 안정성을 위해 쿼리 수를 늘리다</a></nav>
+<div class="prose"><section id="s1"><h2>같은 쿼리인데 왜 교착 상태가 생길까</h2><p>레거시 시스템에서 UPDATE JOIN의 deadlock이 반복됐다. 같은 업데이트 쿼리가 동시에 실행되는데, 실행마다 처리할 행 집합이 부분적으로 겹쳤다. 문제는 쿼리가 몇 개냐가 아니라 각 세션이 잠금을 얻는 순서였다.</p><p>예를 들어 세션 A가 PK 1을 잠근 뒤 PK 2를 기다리고, 세션 B는 PK 2를 잠근 뒤 PK 1을 기다린다고 해 보자. 각 세션은 상대가 가진 잠금을 요구하므로 진행할 수 없다. DB가 한 트랜잭션을 롤백하고 나서야 다른 쪽이 진행된다.</p></section><section id="s2"><h2>하나의 쿼리로 끝내는 것을 포기했다</h2><p>기존에는 subselect와 JOIN 조건에 따른 탐색 과정에서 잠금 순서를 직접 정하기 어려웠다. MySQL의 다중 테이블 UPDATE 문법을 보더라도 ORDER BY를 직접 적용할 수 없고, SELECT 결과에 순서를 주는 것과 실제 잠금 획득 순서를 정하는 것은 다른 문제다.</p><p>나는 수정할 PK를 먼저 조회하고 정렬한 뒤, 각 PK에 대해 단순 UPDATE를 순서대로 실행하는 방법을 택했다. 예시는 아래와 같다. 동일한 데이터를 수정하는 경로들이 모두 같은 순서로 잠금을 획득한다면 앞서 본 순서 역전에 따른 순환 대기를 줄일 수 있다.</p><figure class="visual code-example"><div class="visual-head"><h3>PK 목록을 먼저 조회한 뒤 한 행씩 수정</h3><span class="badge">SQL</span></div><pre><code class="language-sql">SELECT pk
+FROM target_table
+WHERE category = ?
+ORDER BY pk;
+
+-- Run the following statement once per PK, in order.
+UPDATE target_table
+SET updated_at = NOW()
+WHERE pk = ?;</code></pre><figcaption>정렬된 결과 자체가 잠금을 제어하는 것이 아니다. 애플리케이션 실행 순서까지 일치시켜야 한다.</figcaption></figure></section><section id="s3"><h2>트랜잭션과 데이터의 의미</h2><p>한 트랜잭션 안에서 순차 UPDATE를 실행하면 여러 행의 변경을 함께 커밋할 수 있지만 잠금은 오래 유지될 수 있다. 반대로 커밋을 나누면 잠금 보유 범위를 줄일 수 있지만 중간 실패에서 일부 결과가 남을 수 있다. 읽은 PK 목록과 실제 UPDATE 시점 사이에 대상 조건이 바뀔 수 있는지도 함께 봐야 한다.</p><p>당시 수정 대상은 최근 수정 시각을 기록하기 위한 값이었다. 감사 이력이나 정산 기준은 아니었고, 동시 실행에서 최종 쓰기 값이 남는 것이 비즈니스적으로 허용됐다. 같은 방식이라도 금액 차감이나 상태 전이처럼 경쟁 요청 모두의 의미를 보존해야 하는 데이터에는 그대로 적용하지 않을 것이다.</p></section><figure class="visual"><div class="visual-head"><h3>한 SQL에 맡길지 실행 순서를 직접 관리할지</h3><span class="badge">한눈에 보기</span></div><div class="info-compare"><table aria-label="한 SQL에 맡길지 실행 순서를 직접 관리할지"><thead><tr><th scope="col">관점</th><th scope="col">기존 JOIN UPDATE</th><th scope="col">PK 순차 UPDATE</th></tr></thead><tbody><tr><td data-label="관점">쿼리 수</td><td data-label="기존 JOIN UPDATE">단일 SQL</td><td data-label="PK 순차 UPDATE">조회 후 다수 수정</td></tr><tr><td data-label="관점">잠금 순서</td><td data-label="기존 JOIN UPDATE">탐색 및 실행 계획의 영향</td><td data-label="PK 순차 UPDATE">공통 PK 순서로 실행</td></tr><tr><td data-label="관점">일관성</td><td data-label="기존 JOIN UPDATE">단일 문장으로 처리</td><td data-label="PK 순차 UPDATE">트랜잭션 경계와 조건 재검토</td></tr></tbody></table></div><figcaption>안정성의 개선 가능성과 추가 비용을 함께 판단했다.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>잠금 순서와 순환 대기</h3><span class="badge">Mermaid · 흐름</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+  A[세션 A: PK 1 잠금] --&gt;|PK 2 대기| B[세션 B: PK 2 잠금]
+  B --&gt;|PK 1 대기| A
+  C[세션 A와 B: PK 정렬] --&gt; D[공통 순서로 PK 1 잠금 시도]
+  D --&gt; E[획득 후 PK 2 잠금 시도]
+  E --&gt; F[커밋 후 대기 세션 진행]</pre></div><details class="diagram-code"><summary>Mermaid 원본 보기</summary><pre>flowchart TD
+  A[세션 A: PK 1 잠금] --&gt;|PK 2 대기| B[세션 B: PK 2 잠금]
+  B --&gt;|PK 1 대기| A
+  C[세션 A와 B: PK 정렬] --&gt; D[공통 순서로 PK 1 잠금 시도]
+  D --&gt; E[획득 후 PK 2 잠금 시도]
+  E --&gt; F[커밋 후 대기 세션 진행]</pre></details><figcaption>순서가 반대인 두 세션은 순환 대기에 빠질 수 있다. 공통 순서로 잠금을 요청하면 이 형태의 순환 대기를 피할 수 있다.</figcaption></figure><section id="s4"><h2>안정성을 위해 쿼리 수를 늘리다</h2><p>단일 UPDATE에서 여러 UPDATE로 바뀌니 DB 왕복과 쿼리 수는 증가한다. 배치 크기, 트랜잭션 길이, 실제 인덱스 및 실행 계획을 잘 봐야 하는 설계다. 기본키 외에 다른 경로로 획득하는 잠금이 있거나 갱신 대상 보조 인덱스가 있으면 정렬을 해도 교착 상태가 다시 발생할 수 있다.</p><p>그럼에도 이 작업에는 수정 방식을 유지하기로 했다. 업데이트 코드가 단순해졌고, 잠금 획득 순서를 예측하고 관리하기 쉬워졌다. 교착 상태의 재시도 처리도 필요하지만 그 전에 반복해서 발생하는 구조적인 원인을 줄이는 편이 낫다고 판단했다.</p></section><blockquote>성능을 위해 하나로 묶은 쿼리가 동시성 문제를 만든다면, 다시 나누는 것도 최적화다.</blockquote>
+<ul class="article-source"><li><a href="https://dev.mysql.com/doc/refman/8.0/en/update.html" rel="noopener noreferrer">MySQL UPDATE 문법 (참고) ↗</a></li><li><a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-deadlocks-handling.html" rel="noopener noreferrer">InnoDB의 deadlock 처리 가이드 (참고) ↗</a></li><li><a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-locks-set.html" rel="noopener noreferrer">InnoDB SQL별 잠금 범위 (참고) ↗</a></li></ul></div>
+</article>
+<aside class="related"><h3>함께 읽으면 좋은 글</h3><ul><li><a href="../choosing-a-database-for-distributed-key-management/index.html">글로벌 키 관리 시스템에서 DB를 고른 기준</a></li><li><a href="../gitops-dag-state-reconciliation/index.html">CI가 성공하면 GitOps도 성공한 걸까</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>박은수 (Evan Park)</div><div>개발하고 일하면서 배운 것들.</div></div></footer>
+</body></html>

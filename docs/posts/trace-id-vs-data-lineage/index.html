@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trace ID와 Data Lineage는 다른 질문에 답한다 | Evan’s blog</title>
+<meta name="description" content="데이터 품질의 원인을 추적할 때 실행 요청을 따라가는 방식과 데이터셋의 관계를 따라가는 방식을 비교했다."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="index.html">
+<link rel="alternate" hreflang="en" href="../../en/posts/trace-id-vs-data-lineage/index.html">
+<script defer src="../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 이동</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">글 목록</a></li><li><a href="../../design/index.html">디자인 시스템</a></li></ul>
+<div class="lang" aria-label="Language"><a href="index.html" lang="ko" hreflang="ko" aria-current="true">KO</a><a href="../../en/posts/trace-id-vs-data-lineage/index.html" lang="en" hreflang="en">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← 글 목록으로</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">설명문</span><span>·</span><span>아키텍처</span><span>·</span><span class="record-date">설계 시기 <time datetime="2025">2025</time></span></div><h1>Trace ID와 Data Lineage는 다른 질문에 답한다</h1><p class="dek">데이터 품질의 원인을 추적할 때 실행 요청을 따라가는 방식과 데이터셋의 관계를 따라가는 방식을 비교했다.</p><p class="article-byline">박은수 (Evan Park)</p></header>
+
+<nav class="toc" aria-label="목차"><span class="toc-title">목차</span><a href="#s1">01 · 무엇을 따라가야 원인을 찾을 수 있을까</a><a href="#s2">02 · 실행의 흐름과 데이터의 흐름</a><a href="#s3">03 · 여러 실행이 하나의 데이터를 만든다면</a><a href="#s4">04 · 수집 비용도 질문에 맞게 결정하기</a></nav>
+<div class="prose"><section id="s1"><h2>무엇을 따라가야 원인을 찾을 수 있을까</h2><p>2025년 데이터 품질 모니터링 구조를 설계하면서 Trace ID를 기준으로 추적하는 방식과 데이터셋 이름을 기준으로 리니지를 연결하는 방식을 비교했다. 둘 다 그래프를 만들 수 있지만 내가 찾으려는 원인에 따라 필요한 그래프가 달랐다.</p><p>분산 시스템에서 요청 하나가 여러 서비스를 거칠 때 어디서 지연되거나 실패했는지 궁금하다면 Trace ID가 좋은 출발점이다. 반면 이미 적재된 테이블의 일부 데이터가 잘못되었다면 어떤 작업들이 그 데이터를 만들었는지, 어떤 데이터셋에서 읽었는지부터 궁금해진다.</p></section><section id="s2"><h2>실행의 흐름과 데이터의 흐름</h2><p>OpenTelemetry의 Trace는 한 실행 요청의 여러 Span을 묶어 표현한다. API 호출, DB 쿼리 등 각 작업의 시간과 관계를 관찰하는 데 적합하다.</p><p>OpenLineage는 Job, Run, Dataset을 연결한다. 한 Job이 실행될 때 어떤 데이터셋을 읽고 쓰는지 기록하면 여러 Job의 실행을 통해 데이터가 어떤 경로로 만들어졌는지 연결할 수 있다. 데이터셋 식별자는 이름만이 아니라 네임스페이스까지 포함해서 관리해야 한다.</p></section><section id="s3"><h2>여러 실행이 하나의 데이터를 만든다면</h2><p>예를 들어 분리된 두 작업이 원천 데이터를 읽어 중간 테이블을 만들고, 한 시간 뒤에 또 다른 작업이 이를 읽어 최종 테이블을 만든다고 하자. 이 실행들이 동일한 Trace ID를 공유하도록 구성되어 있지 않아도 논리적으로는 하나의 데이터 흐름이다.</p><p>내가 고려한 품질 원인 분석의 기본 인덱스는 데이터셋 관계였다. 특정 데이터셋에서 문제가 발견되면 선행 데이터셋을 탐색하고 해당 데이터가 만들어진 Run을 확인하는 것이다. 여기서 파티션이나 버전, 데이터의 생성 시점이 중요하다. 단순히 이름만 연결한 그래프로는 잘못된 실행을 원인으로 지목할 수 있다.</p></section><figure class="visual"><div class="visual-head"><h3>어떤 질문에 어떤 관측 단위를 쓸까</h3><span class="badge">한눈에 보기</span></div><div class="info-compare"><table aria-label="어떤 질문에 어떤 관측 단위를 쓸까"><thead><tr><th scope="col">질문</th><th scope="col">Trace ID 중심</th><th scope="col">Data Lineage 중심</th></tr></thead><tbody><tr><td data-label="질문">출발점</td><td data-label="Trace ID 중심">특정 요청 / 실행</td><td data-label="Data Lineage 중심">문제가 된 데이터셋</td></tr><tr><td data-label="질문">연결 대상</td><td data-label="Trace ID 중심">Span 간 관계</td><td data-label="Data Lineage 중심">입출력 데이터셋과 Job / Run</td></tr><tr><td data-label="질문">주요 정보</td><td data-label="Trace ID 중심">실행 시간과 예외</td><td data-label="Data Lineage 중심">데이터 생성·변환·의존 관계</td></tr><tr><td data-label="질문">주의점</td><td data-label="Trace ID 중심">실행 간 연결과 샘플링</td><td data-label="Data Lineage 중심">버전·파티션·관계의 정확도</td></tr></tbody></table></div><figcaption>데이터 품질 원인 분석은 데이터셋에서 시작하되 실행 단위의 증거로 연결할 수 있다.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>두 가지 추적 관점</h3><span class="badge">Mermaid · 흐름</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+  subgraph T[Trace ID 중심]
+    A[요청] --&gt; B[API Span]
+    B --&gt; C[Query Span]
+  end
+  subgraph L[Data Lineage 중심]
+    D[원천 데이터셋] --&gt; E[Job A / Run]
+    E --&gt; F[중간 데이터셋]
+    F --&gt; G[Job B / Run]
+    G --&gt; H[최종 데이터셋]
+  end
+  G -. 실행 증거 참조 .-&gt; B</pre></div><details class="diagram-code"><summary>Mermaid 원본 보기</summary><pre>flowchart TD
+  subgraph T[Trace ID 중심]
+    A[요청] --&gt; B[API Span]
+    B --&gt; C[Query Span]
+  end
+  subgraph L[Data Lineage 중심]
+    D[원천 데이터셋] --&gt; E[Job A / Run]
+    E --&gt; F[중간 데이터셋]
+    F --&gt; G[Job B / Run]
+    G --&gt; H[최종 데이터셋]
+  end
+  G -. 실행 증거 참조 .-&gt; B</pre></details><figcaption>서로 다른 실행을 거쳐 만들어진 데이터는 데이터셋 관계로 연결할 수 있다. 특정 Run의 장애를 더 보려면 실행 추적을 활용한다.</figcaption></figure><section id="s4"><h2>수집 비용도 질문에 맞게 결정하기</h2><p>추적 데이터가 많아지면 수집량과 저장 비용을 고려해야 한다. Span 수는 계측 범위에 크게 영향을 받고, 리니지 이벤트 수는 Job의 실행 빈도나 이벤트 구성에 영향을 받는다. 실행 수가 같다고 두 방식의 비용이 항상 같은 비율로 차이가 나는 건 아니다.</p><p>데이터 품질 분석에 필요한 구조는 리니지를 기준으로 먼저 만들고, 실행 장애나 지연이 의심될 때는 관련 Run의 Trace를 참조하는 방향이 내가 생각한 설계였다. 그래프를 하나만 고르는 문제로 접근하지 않아도 된다.</p></section><blockquote>데이터가 틀렸다는 사실을 발견한 순간, 내가 찾아야 하는 것은 요청의 ID가 아니라 그 데이터를 만든 과정이다.</blockquote>
+<ul class="article-source"><li><a href="https://opentelemetry.io/docs/concepts/signals/traces/" rel="noopener noreferrer">OpenTelemetry - Traces ↗</a></li><li><a href="https://openlineage.io/docs/spec/object-model/" rel="noopener noreferrer">OpenLineage Object Model ↗</a></li></ul></div>
+</article>
+<aside class="related"><h3>함께 읽으면 좋은 글</h3><ul><li><a href="../dataset-centered-data-quality/index.html">파이프라인이 성공했는데 데이터가 틀렸다</a></li><li><a href="../gitops-dag-state-reconciliation/index.html">CI가 성공하면 GitOps도 성공한 걸까</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>박은수 (Evan Park)</div><div>개발하고 일하면서 배운 것들.</div></div></footer>
+</body></html>

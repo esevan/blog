@@ -74,7 +74,7 @@ def meta(article,lang):
 def card(current,article,lang):
     t=TRANSLATIONS[lang]; d=article[lang]; href=url(current,lang,"article",article["slug"])
     search=" ".join([d["title"],d["summary"],t["categories"][article["category"]],kind(article,lang),article["date"]])
-    return f'<article class="post-card" data-category="{article["category"]}" data-kind="{article["kind"]}" data-search="{e(search)}"><a class="cover-link" href="{href}" aria-hidden="true" tabindex="-1">{image(current,article["cover"],"")}</a><div class="card-body">{meta(article,lang)}<h3><a href="{href}">{e(d["title"])}</a></h3><p>{e(d["summary"])}</p><a class="card-more" href="{href}" aria-label="{e(t["read"]+": "+d["title"])}">{e(t["read"])} ↗</a></div></article>'
+    return f'<article class="post-card" data-category="{article["category"]}" data-kind="{article["kind"]}" data-archive="{str(article.get("dateKind")=="historical").lower()}" data-search="{e(search)}"><a class="cover-link" href="{href}" aria-hidden="true" tabindex="-1">{image(current,article["cover"],"")}</a><div class="card-body">{meta(article,lang)}<h3><a href="{href}">{e(d["title"])}</a></h3><p>{e(d["summary"])}</p><a class="card-more" href="{href}" aria-label="{e(t["read"]+": "+d["title"])}">{e(t["read"])} ↗</a></div></article>'
 def info(current,lang,d):
     t=TRANSLATIONS[lang]
     heads="".join(f'<th scope="col">{e(h)}</th>' for h in d["columns"])
@@ -129,6 +129,9 @@ def render_home(lang):
     allkind="모든 형식" if lang=="ko" else "All formats"
     no_results="검색 결과가 없습니다. 조건을 바꿔 보세요." if lang=="ko" else "No matching posts. Try changing your filters."
     categories="".join(f'<option value="{e(k)}">{e(v)}</option>' for k,v in t["categories"].items())
+    archive_count=sum(a.get("dateKind")=="historical" for a in A)
+    archive_label=("기술 아카이브" if lang=="ko" else "Engineering archive")+f" ({archive_count})"
+    categories+=f'<option value="archive">{e(archive_label)}</option>'
     filters=f'<form class="post-filters" role="search" aria-label="{qlabel}" hidden><label class="search-wrap">{qlabel}<input id="post-search" type="search" placeholder="{qlabel}" autocomplete="off"></label><label><span>{allcat}</span><select id="post-category"><option value="">{allcat}</option>{categories}</select></label><label><span>{allkind}</span><select id="post-kind"><option value="">{allkind}</option><option value="essay">{t["essay"]}</option><option value="explainer">{t["explainer"]}</option></select></label></form><p class="no-results" hidden>{no_results}</p>'
     body=f'''<main id="main" class="wrap">
 <section class="hero"><div><p class="eyebrow">{e(t["eyebrow"])}</p><h1>{e(t["siteTitle"])}</h1><p class="lead">{e(t["lead"])}</p><p class="byline">{e(t["tag"])}</p></div>
@@ -151,6 +154,8 @@ def render_article(article,lang):
         for example in (section.get("contractExample"),section.get("codeExample"),section.get("profileExample")):
             if not example:continue
             s+=f'<figure class="visual code-example"><div class="visual-head"><h3>{e(example["heading"])}</h3><span class="badge">{e(example["language"].upper())}</span></div><pre><code class="language-{e(example["language"])}">{e(example["code"])}</code></pre><figcaption>{e(example["caption"])}</figcaption></figure>'
+        if section.get("diagram"):
+            s+=diagram(current,lang,section["diagram"])
         if section.get("illustration"):
             v=section["illustration"]
             s+=f'<figure class="visual"><div class="visual-head"><h3>{e(v["heading"])}</h3></div>{image(current,v["asset"],v["heading"])}<figcaption>{e(v["caption"])}</figcaption></figure>'

@@ -49,6 +49,46 @@ for p, parsed in pages.items():
         if u.scheme or u.netloc:
             if ref not in {
                 "https://www.cncf.co.kr/blog/adr-guide/",
+                "https://www.alibabacloud.com/help/en/dns/icp-and-dns",
+                "https://www.alibabacloud.com/help/en/icp-filing/basic-icp-service/user-guide/icp-filing-application-overview",
+                "https://airflow.apache.org/docs/apache-airflow/2.10.5/best-practices.html",
+                "https://airflow.apache.org/docs/apache-airflow/2.10.5/howto/dynamic-dag-generation.html",
+                "https://airflow.apache.org/docs/apache-airflow/3.0.6/administration-and-deployment/dag-bundles.html",
+                "https://airflow.apache.org/docs/apache-airflow/3.0.6/release_notes.html",
+                "https://aws.amazon.com/athena/pricing/",
+                "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/",
+                "https://bitol-io.github.io/open-data-contract-standard/v3.0.2/",
+                "https://cloud.google.com/kubernetes-engine/docs/concepts/workload-identity",
+                "https://cloud.google.com/kubernetes-engine/docs/how-to/service-accounts",
+                "https://cloud.google.com/kubernetes-engine/docs/how-to/workload-identity",
+                "https://csrc.nist.gov/pubs/sp/800/122/final",
+                "https://dev.mysql.com/doc/refman/8.0/en/innodb-deadlocks-handling.html",
+                "https://dev.mysql.com/doc/refman/8.0/en/innodb-locks-set.html",
+                "https://dev.mysql.com/doc/refman/8.0/en/update.html",
+                "https://discourse.jupyter.org/t/welcoming-our-new-jupyter-enterprise-gateway-team-member/1470",
+                "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html",
+                "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/globaltables_HowItWorks.html",
+                "https://docs.aws.amazon.com/athena/latest/ug/performance-tuning-data-optimization-techniques.html",
+                "https://docs.aws.amazon.com/kms/latest/developerguide/requests-per-second.html",
+                "https://docs.aws.amazon.com/kms/latest/developerguide/throttling.html",
+                "https://github.com/jupyter-server/enterprise_gateway/commit/993fc6b",
+                "https://github.com/jupyter-server/enterprise_gateway/issues/640",
+                "https://github.com/jupyter-server/enterprise_gateway/pull/583",
+                "https://github.com/jupyter-server/enterprise_gateway/pull/629",
+                "https://github.com/jupyter-server/enterprise_gateway/pull/639",
+                "https://github.com/twitter-archive/snowflake/tree/snowflake-2010",
+                "https://itl.nist.gov/div898/software/dataplot/refman2/auxillar/zscore.htm",
+                "https://jupyter-enterprise-gateway.readthedocs.io/en/v1.2.0/getting-started-advanced-features.html",
+                "https://kubernetes.io/docs/reference/access-authn-authz/rbac/",
+                "https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/",
+                "https://opengitops.dev/",
+                "https://openlineage.io/blog/dataquality_expectations_facet/",
+                "https://openlineage.io/docs/spec/object-model/",
+                "https://opentelemetry.io/docs/concepts/signals/traces/",
+                "https://patents.google.com/patent/US11095531B2/en",
+                "https://patents.google.com/patent/US20200145300A1/en",
+                "https://stckorea.com/",
+                "https://www.rfc-editor.org/rfc/rfc4122.html",
                 "https://2020.middleware-conference.org/conference-program.html",
                 "https://cloud.google.com/docs/authentication/token-types#service_account_id_tokens",
                 "https://cloud.google.com/iam/docs/workload-identity-federation-with-other-clouds",
@@ -105,6 +145,11 @@ for a in articles:
     if set(ko)!=set(en):errors.append(f"{a['slug']}: locale fields differ")
     if len(ko["sections"])!=len(en["sections"]):errors.append(f"{a['slug']}: section count differs")
     for ks,es in zip(ko["sections"],en["sections"]):
+        if ks.get("diagram") or es.get("diagram"):
+            for section in (ks,es):
+                diag=section.get("diagram",{})
+                if not diag.get("heading") or not diag.get("caption") or not diag.get("code","").startswith("flowchart TD"):
+                    errors.append(f"{a['slug']}: section diagram incomplete or not localized")
         if len(ks["paragraphs"])!=len(es["paragraphs"]) or len(ks.get("bullets",[]))!=len(es.get("bullets",[])):
             errors.append(f"{a['slug']}: paragraph or bullet parity")
         if len(ks.get("entries",[]))!=len(es.get("entries",[])) or any(not all(entry.get(k,"").strip() for k in ("title","text")) for section in (ks,es) for entry in section.get("entries",[])):

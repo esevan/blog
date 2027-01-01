@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>글로벌 키 관리 시스템에서 DB를 고른 기준 | Evan’s blog</title>
+<meta name="description" content="기능이 가장 많은 DB를 고르기보다 각 리전에서 무엇이 계속 동작해야 하고 어떤 변경은 기다릴 수 있는지부터 정리했다."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="index.html">
+<link rel="alternate" hreflang="en" href="../../en/posts/choosing-a-database-for-distributed-key-management/index.html">
+<script defer src="../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 이동</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">글 목록</a></li><li><a href="../../design/index.html">디자인 시스템</a></li></ul>
+<div class="lang" aria-label="Language"><a href="index.html" lang="ko" hreflang="ko" aria-current="true">KO</a><a href="../../en/posts/choosing-a-database-for-distributed-key-management/index.html" lang="en" hreflang="en">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← 글 목록으로</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">설명문</span><span>·</span><span>아키텍처</span><span>·</span><span class="record-date">설계 시기 <time datetime="2023">2023</time></span></div><h1>글로벌 키 관리 시스템에서 DB를 고른 기준</h1><p class="dek">기능이 가장 많은 DB를 고르기보다 각 리전에서 무엇이 계속 동작해야 하고 어떤 변경은 기다릴 수 있는지부터 정리했다.</p><p class="article-byline">박은수 (Evan Park)</p></header>
+
+<nav class="toc" aria-label="목차"><span class="toc-title">목차</span><a href="#s1">01 · 먼저 무엇을 저장하는지를 봤다</a><a href="#s2">02 · 일관성과 가용성을 제품 이름으로 판단하지 않는다</a><a href="#s3">03 · 일관성 조건은 애플리케이션까지 이어진다</a><a href="#s4">04 · DB 비용에는 리전과 운영도 들어간다</a></nav>
+<div class="prose"><section id="s1"><h2>먼저 무엇을 저장하는지를 봤다</h2><p>글로벌 키 관리 플랫폼을 설계하면서 어느 DB를 쓸 것인지도 정해야 했다. 일반적인 서비스처럼 조회나 수정에 복잡한 관계형 질의가 필요한가부터 살펴봤다. 대부분은 이미 지정된 키를 조회하는 일이었고, 키를 발급하거나 상태를 바꾸는 작업은 그보다 훨씬 드물었다.</p><p>키 관리 플랫폼의 장애는 그 플랫폼에서 끝나지 않는다. 다른 서비스가 암호화나 복호화를 진행할 수 없으면 자기 데이터에 정상적으로 접근하던 서비스까지 실패할 수 있다. 조회 경로는 빠르게 응답해야 하고 가능한 한 리전 장애에도 견뎌야 했다.</p><p>나는 이 작업 패턴을 기준으로 지역별 서비스를 지원하고 비동기 복제할 수 있는 관리형 Key-Value 저장소를 선택했다. DB 기능 목록에 있는 항목을 모두 활용하는 것이 목적은 아니었다.</p></section><section id="s2"><h2>일관성과 가용성을 제품 이름으로 판단하지 않는다</h2><p>멀티 리전에서 리더 선출이 어떻게 이루어지는지, 네트워크가 끊겼을 때 어떤 리전의 어떤 요청이 성공하는지, 쓰기가 승인된 뒤 어느 시점에 다른 리전에서 읽을 수 있는지에 따라 서비스의 동작은 달라진다.</p><p>강한 일관성을 제공하는 저장소가 곧 가용성이 낮다는 것은 아니다. 다만 네트워크 분할 상황에서 최신 상태를 보장하려는 요청은 통신할 수 없는 복제본까지 고려한 제약을 받는다. 반대로 비동기 복제는 각 리전에서 처리할 수 있는 범위를 넓힐 수 있지만 다른 리전에 변경이 늦게 도착하거나 충돌을 해결해야 하는 상황이 생긴다.</p><p>예를 들어 DynamoDB Global Tables의 비동기 복제 모델에서는 동일 항목의 동시 업데이트가 충돌할 수 있고, 변경이 수행된 리전에서의 일관된 읽기가 곧 전체 리전의 최신 값을 뜻하지 않는다. 이런 동작을 이해해야 애플리케이션이 전제해야 할 조건도 보인다.</p></section><section id="s3"><h2>일관성 조건은 애플리케이션까지 이어진다</h2><p>키처럼 식별자에 의미가 있는 데이터를 저장할 때 동일 ID를 여러 리전에서 독립적으로 생성하는 문제부터 해결해야 한다. ID 공간을 구분하거나 변경의 책임을 한 곳으로 제한하는 등, 저장소의 충돌 해결에 맡기면 안 되는 업무 제약을 명확히 둘 수 있다.</p><p>키를 새로 활성화하는 작업도 마찬가지다. 새 버전이 필요한 리전에서 준비됐는지 확인한 뒤 암호화에 사용하도록 전환하는 것이 중요하다. 버전별로 데이터를 읽을 수 있도록 하고 전환 조건을 별도로 관리하면 모든 암복호화 요청에서 글로벌 합의를 수행할 필요는 없다.</p><p>비동기 복제를 선택했다고 해서 보안에 영향을 주는 모든 변경의 지연을 허용하는 것도 아니다. 권한 철회처럼 오래된 상태를 사용해서는 안 되는 작업은 그 위험에 맞는 승인 조건과 실패 정책을 따로 마련해야 한다. DB의 일반적 일관성 특성만으로 보안 조건을 충족했다고 볼 수는 없다.</p></section><figure class="visual"><div class="visual-head"><h3>DB 선택 전에 정리한 질문</h3><span class="badge">한눈에 보기</span></div><div class="info-compare"><table aria-label="DB 선택 전에 정리한 질문"><thead><tr><th scope="col">기준</th><th scope="col">확인할 것</th><th scope="col">설계에 미치는 영향</th></tr></thead><tbody><tr><td data-label="기준">일관성</td><td data-label="확인할 것">리전 간 변경 전파와 동시 쓰기</td><td data-label="설계에 미치는 영향">발급·활성화 책임 및 상태 전환 조건</td></tr><tr><td data-label="기준">가용성</td><td data-label="확인할 것">리전 장애 중 가능한 읽기·쓰기</td><td data-label="설계에 미치는 영향">조회 경로와 장애 정책</td></tr><tr><td data-label="기준">비용</td><td data-label="확인할 것">요청·복제·네트워크·운영 비용</td><td data-label="설계에 미치는 영향">지역별 최적화와 공통화 범위</td></tr><tr><td data-label="기준">리전</td><td data-label="확인할 것">서비스 가용 지역과 데이터 이동 조건</td><td data-label="설계에 미치는 영향">복제 대상 제한과 리전별 배치</td></tr></tbody></table></div><figcaption>어떤 DB를 선택하든 실제 요청 경로의 제약을 건별로 확인해야 한다.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>키 조회와 상태 변경의 책임 분리</h3><span class="badge">Mermaid · 흐름</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+  A[키 발급 · 상태 변경] --&gt; B[전환 조건 검증]
+  B --&gt; C[지역별 키 저장소]
+  C --&gt; D[리전 A 조회]
+  C --&gt; E[리전 B 조회]
+  D --&gt; F[각 리전의 키 사용]
+  E --&gt; F</pre></div><details class="diagram-code"><summary>Mermaid 원본 보기</summary><pre>flowchart TD
+  A[키 발급 · 상태 변경] --&gt; B[전환 조건 검증]
+  B --&gt; C[지역별 키 저장소]
+  C --&gt; D[리전 A 조회]
+  C --&gt; E[리전 B 조회]
+  D --&gt; F[각 리전의 키 사용]
+  E --&gt; F</pre></details><figcaption>상태를 조정하는 경로와 자주 발생하는 키 조회 경로의 요구 조건을 분리한다.</figcaption></figure><section id="s4"><h2>DB 비용에는 리전과 운영도 들어간다</h2><p>DB 제품을 비교할 때는 예상 요청량이나 저장 공간에 대한 단가뿐 아니라 각 리전에서 서비스를 사용할 수 있는지, 리전 간 복제와 네트워크 비용은 어떻게 발생하는지, 장애와 용량 변경에는 누가 대응하는지를 함께 봤다.</p><p>거리가 멀어지거나 특정 리전의 인프라 제약이 달라지면 처음 선택했던 구성이 모든 경우에 똑같이 적용되지는 않는다. 그렇다고 무조건 모든 리전마다 별도의 DB 기술을 사용하면 개발과 운영 부담이 커진다. 공통 인터페이스를 유지하면서도 데이터의 복제 범위나 지역별 최적화는 변경할 수 있는 구조가 필요했다.</p><p>내가 원한 것은 이론적으로 가장 많은 기능을 제공하는 DB가 아니었다. 많이 발생하는 요청은 단순하게 처리하고, 꼭 보장해야 하는 동작에만 비용을 들이는 구조였다.</p></section><blockquote>많이 발생하는 요청은 단순하게 처리하고, 꼭 보장해야 하는 동작에만 비용을 들이는 구조였다.</blockquote>
+<ul class="article-source"><li><a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/globaltables_HowItWorks.html" rel="noopener noreferrer">AWS DynamoDB Global Tables: 비동기 복제와 충돌 해결 ↗</a></li><li><a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html" rel="noopener noreferrer">AWS DynamoDB: 읽기 일관성 ↗</a></li></ul></div>
+</article>
+<aside class="related"><h3>함께 읽으면 좋은 글</h3><ul><li><a href="../multi-region-key-rotation/index.html">멀티 리전에서 키를 바꾸는 순서</a></li><li><a href="../distributed-id-without-per-request-coordination/index.html">서로 모르는 리전에서 ID 만들기</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>박은수 (Evan Park)</div><div>개발하고 일하면서 배운 것들.</div></div></footer>
+</body></html>

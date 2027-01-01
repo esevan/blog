@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Serverless에서 실행 순서를 정하는 기준, SLA와 함수 의존 관계 | Evan’s blog</title>
+<meta name="description" content="같은 함수 요청이라도 허용된 응답 시간과 뒤이어 실행될 함수에 따라 우선순위를 다르게 정하는 설계."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="index.html">
+<link rel="alternate" hreflang="en" href="../../en/posts/serverless-sla-aware-scheduling/index.html">
+<script defer src="../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 이동</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">글 목록</a></li><li><a href="../../design/index.html">디자인 시스템</a></li></ul>
+<div class="lang" aria-label="Language"><a href="index.html" lang="ko" hreflang="ko" aria-current="true">KO</a><a href="../../en/posts/serverless-sla-aware-scheduling/index.html" lang="en" hreflang="en">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← 글 목록으로</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">설명문</span><span>·</span><span>아키텍처</span><span>·</span><span class="record-date">설계 시기 <time datetime="2018">2018</time></span></div><h1>Serverless에서 실행 순서를 정하는 기준, SLA와 함수 의존 관계</h1><p class="dek">같은 함수 요청이라도 허용된 응답 시간과 뒤이어 실행될 함수에 따라 우선순위를 다르게 정하는 설계.</p><p class="article-byline">박은수 (Evan Park)</p></header>
+
+<nav class="toc" aria-label="목차"><span class="toc-title">목차</span><a href="#s1">01 · 함수를 실행하는 데 필요한 시간은 모두 다르다</a><a href="#s2">02 · 함수 토폴로지를 스케줄링에 활용한다</a><a href="#s3">03 · SLA 등급과 실행 큐</a><a href="#s4">04 · 예측과 우선순위만으로 보장되지는 않는다</a></nav>
+<div class="prose"><section id="s1"><h2>함수를 실행하는 데 필요한 시간은 모두 다르다</h2><p>2018년에 Serverless 환경에서 함수 실행 요청의 우선순위를 결정하는 방법을 고민했다. 사용자가 인프라를 직접 할당하지 않고 함수를 등록하면 플랫폼이 그 실행을 관리하는 모델이다. 인프라 관리가 사용자에게서 사라진 만큼, 플랫폼이 어떤 순서로 요청을 처리할지가 중요해진다.</p><p>요청을 먼저 도착한 순서대로 처리하는 것은 이해하기 쉽다. 하지만 함수마다 허용 가능한 응답 시간이 다르고, 실행 도중에 다른 함수까지 호출할 수 있다. 하나의 호출을 빨리 실행하는 것과 전체 요청을 시간 내에 완료하는 것은 같은 목표가 아니다.</p></section><section id="s2"><h2>함수 토폴로지를 스케줄링에 활용한다</h2><p>이 문제를 다룬 공동 발명의 핵심은 함수별 SLA와 함수 호출 토폴로지를 함께 고려해 우선순위를 정하는 것이다. 특정 함수가 다른 함수를 연속으로 실행시키는 관계가 있다면 그 연결 정보를 통해 예상 실행 시간을 계산할 수 있다.</p><p>허용된 지연 시간에서 토폴로지에 기반한 예상 실행 시간을 뺀 값을 여유 시간으로 두고, 여유가 적은 요청을 먼저 실행하는 설계다. 상대적으로 긴 SLA를 받은 함수라도 뒤따르는 작업이 많으면 더 급한 요청이 될 수 있다.</p><p>가령 A 요청의 SLA가 100ms이고 예상 실행 시간이 70ms라면 처음의 여유는 30ms다. B 요청은 SLA가 150ms로 더 길어도 예상 실행 시간이 140ms이면 여유는 10ms다. 이 기준에서는 B가 우선이다. 숫자보다 중요한 것은 시간 제한뿐 아니라 그 시간 안에 필요한 작업량을 함께 계산한다는 점이다.</p></section><section id="s3"><h2>SLA 등급과 실행 큐</h2><p>공개 특허에는 우선순위에 따라 요청 메시지를 서로 다른 큐에 넣어 처리하는 방식도 제안돼 있다. 우선순위가 높은 큐를 먼저 선택하면 긴급도가 서로 다른 요청이 동일한 실행 자원을 놓고 경쟁할 때 쉽게 적용할 수 있다.</p><p>또 새로운 함수가 등록됐을 때 일정 기간 실행 시간을 관측하고, 그 결과로 선택할 수 있는 여러 SLA 등급을 제안하는 설계도 포함됐다. 처음부터 모든 함수에 같은 지연 시간 약속을 적용하기보다 실제 함수 특성을 바탕으로 목표를 설정하려는 접근이다.</p></section><figure class="visual"><div class="visual-head"><h3>요청 우선순위 계산 예시</h3><span class="badge">한눈에 보기</span></div><div class="info-compare"><table aria-label="요청 우선순위 계산 예시"><thead><tr><th scope="col">요청</th><th scope="col">SLA / 예상 실행 시간</th><th scope="col">여유 및 우선순위</th></tr></thead><tbody><tr><td data-label="요청">A</td><td data-label="SLA / 예상 실행 시간">100ms / 70ms</td><td data-label="여유 및 우선순위">30ms · 두 번째</td></tr><tr><td data-label="요청">B</td><td data-label="SLA / 예상 실행 시간">150ms / 140ms</td><td data-label="여유 및 우선순위">10ms · 먼저</td></tr><tr><td data-label="요청">실제 운영에서 추가 고려</td><td data-label="SLA / 예상 실행 시간">대기 시간·실행 시간 변동</td><td data-label="여유 및 우선순위">여유 시간 갱신·기아 방지</td></tr></tbody></table></div><figcaption>더 짧은 SLA를 가진 요청이 반드시 더 급한 것은 아니다.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>함수 호출 관계를 반영한 실행 순서</h3><span class="badge">Mermaid · 흐름</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+  A[함수 실행 요청] --&gt; B[함수별 SLA 식별]
+  C[함수 호출 토폴로지] --&gt; D[예상 실행 시간]
+  B --&gt; E[시간 여유 계산]
+  D --&gt; E
+  E --&gt; F{우선순위 결정}
+  F --&gt;|높음| G[우선 큐]
+  F --&gt;|일반| H[일반 큐]
+  G --&gt; I[실행 자원]
+  H --&gt; I</pre></div><details class="diagram-code"><summary>Mermaid 원본 보기</summary><pre>flowchart TD
+  A[함수 실행 요청] --&gt; B[함수별 SLA 식별]
+  C[함수 호출 토폴로지] --&gt; D[예상 실행 시간]
+  B --&gt; E[시간 여유 계산]
+  D --&gt; E
+  E --&gt; F{우선순위 결정}
+  F --&gt;|높음| G[우선 큐]
+  F --&gt;|일반| H[일반 큐]
+  G --&gt; I[실행 자원]
+  H --&gt; I</pre></details><figcaption>SLA와 함수의 후속 실행 관계를 활용하여 실행 대기 순서를 정한다.</figcaption></figure><section id="s4"><h2>예측과 우선순위만으로 보장되지는 않는다</h2><p>함수 토폴로지를 고려한다고 해도 실제 실행 시간이 예측과 항상 일치하지는 않는다. Cold start, 자원 경합, 외부 호출의 지연처럼 변화가 큰 요인이 있다. 예측보다 오래 걸리면 남은 시간도 달라진다. 일반적인 구현에서는 이미 기다린 시간도 반영하고, 지속적으로 밀리는 낮은 우선순위 요청을 보호하는 장치를 고려할 필요가 있다.</p><p>이 설계는 2018년 11월 5일 한국 출원에 우선권을 둔 공동 발명으로, 2021년 8월 17일 미국 특허 US11095531B2로 공개됐다. Serverless의 편의성 뒤에는 결국 자원과 시간을 어떤 기준으로 배분할지에 대한 스케줄링 문제가 있다.</p></section><blockquote>어떤 요청이 급한지는 지금 함수 하나의 실행 시간만으로 결정할 수 없다.</blockquote>
+<ul class="article-source"><li><a href="https://patents.google.com/patent/US11095531B2/en" rel="noopener noreferrer">공동 발명: Service-aware serverless cloud computing system (US11095531B2) ↗</a></li><li><a href="https://patents.google.com/patent/US20200145300A1/en" rel="noopener noreferrer">같은 발명의 공개 미국 특허 출원 (US20200145300A1) ↗</a></li></ul></div>
+</article>
+<aside class="related"><h3>함께 읽으면 좋은 글</h3><ul><li><a href="../remote-notebook-gpu-reclamation/index.html">GPU를 공유하는 Notebook 플랫폼, 유휴 자원은 언제 회수할까</a></li><li><a href="../separating-spark-submit-from-gateway/index.html">Spark Submit을 Gateway 밖으로 빼기</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>박은수 (Evan Park)</div><div>개발하고 일하면서 배운 것들.</div></div></footer>
+</body></html>

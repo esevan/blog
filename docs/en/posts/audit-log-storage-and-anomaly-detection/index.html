@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Collecting audit logs and reading them in time | Evan’s blog</title>
+<meta name="description" content="Designing audit logs for a key management system made me think about storage layout and detection cost together. Partitions and file sizes mattered all the way down to anomaly detection."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="../../../posts/audit-log-storage-and-anomaly-detection/index.html">
+<link rel="alternate" hreflang="en" href="index.html">
+<script defer src="../../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">Writing</a></li><li><a href="../../design/index.html">Design system</a></li></ul>
+<div class="lang" aria-label="Language"><a href="../../../posts/audit-log-storage-and-anomaly-detection/index.html" lang="ko" hreflang="ko">KO</a><a href="index.html" lang="en" hreflang="en" aria-current="true">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← All writing</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">Explainer</span><span>·</span><span>Architecture</span><span>·</span><span class="record-date">Design period <time datetime="2024">2024</time></span></div><h1>Collecting audit logs and reading them in time</h1><p class="dek">Designing audit logs for a key management system made me think about storage layout and detection cost together. Partitions and file sizes mattered all the way down to anomaly detection.</p><p class="article-byline">Evan Park</p></header>
+
+<nav class="toc" aria-label="On this page"><span class="toc-title">On this page</span><a href="#s1">01 · Audit logs matter when someone needs to read them</a><a href="#s2">02 · Let partitions follow actual queries</a><a href="#s3">03 · Files can be too small or too large</a><a href="#s4">04 · From auditing to detection</a></nav>
+<div class="prose"><section id="s1"><h2>Audit logs matter when someone needs to read them</h2><p>While building a distributed key management system, I collected authentication and key lookup activity from the SDK and server as audit logs. Recording who looked up keys and when was necessary, but I also wanted to check for anomalies regularly and help operators understand what was happening.</p><p>I considered storing the logs in object storage suitable for analysis. The writers had to decide how large their output files should be and how to organize them; the readers had to decide how much of that data to scan. S3 and Athena are public examples of services where object requests and bytes scanned by queries can affect cost as well as the amount of storage.</p></section><section id="s2"><h2>Let partitions follow actual queries</h2><p>Audit log queries usually have a scope to investigate. For example, if queries target a particular period or service, date and service could be useful partition keys. A query engine that can select the relevant partitions will have less data to read. That matters especially with pricing based on the volume scanned.</p><p>Not every field deserves a partition. Partitioning on a high-cardinality field can leave a great many partitions or files with very few records inside. I learned to think about the conditions under which the data would be read, not just how much was written.</p></section><section id="s3"><h2>Files can be too small or too large</h2><p>Too many small log files increase object storage requests, query planning overhead and the cost of opening files. I added compaction to bring them to a more appropriate size. Leaving just a few very large files can reduce read parallelism, so I also set a criterion for splitting large files.</p><p>There is no universal file size that works across every format. The appropriate size depends on how compression is used, whether readers can split a file, and whether data is concentrated in particular services. I prefer looking at file count, query duration, and bytes actually scanned together.</p></section><figure class="visual"><div class="visual-head"><h3>Three design decisions</h3><span class="badge">At a glance</span></div><div class="info-compare"><table aria-label="Three design decisions"><thead><tr><th scope="col">Situation</th><th scope="col">Choice</th><th scope="col">Cost or behavior</th></tr></thead><tbody><tr><td data-label="Situation">Queries with selective filters</td><td data-label="Choice">Partition for the query</td><td data-label="Cost or behavior">Reduce unnecessary scanning</td></tr><tr><td data-label="Situation">Too many small objects</td><td data-label="Choice">Compact files</td><td data-label="Cost or behavior">Reduce object requests and file-open overhead</td></tr><tr><td data-label="Situation">Data concentrated in a few files</td><td data-label="Choice">Choose size and split criteria</td><td data-label="Cost or behavior">Provide parallelism suitable to the format</td></tr></tbody></table></div><figcaption>Partitions determine what data gets read; file size and splittability affect the cost and parallelism of reading it.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>From log storage to anomaly detection</h3><span class="badge">Mermaid · flow</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+  A[Audit events] --&gt; B[Log collection]
+  B --&gt; C[Partition for query filters]
+  C --&gt; D[Compact and split files]
+  D --&gt; E[Object storage]
+  E --&gt; F[Periodic query analysis]
+  F --&gt; G[Anomaly checks]
+  G --&gt; H[Operational alert]</pre></div><details class="diagram-code"><summary>View Mermaid source</summary><pre>flowchart TD
+  A[Audit events] --&gt; B[Log collection]
+  B --&gt; C[Partition for query filters]
+  C --&gt; D[Compact and split files]
+  D --&gt; E[Object storage]
+  E --&gt; F[Periodic query analysis]
+  F --&gt; G[Anomaly checks]
+  G --&gt; H[Operational alert]</pre></details><figcaption>Storage layout and detection are separate decisions, but query efficiency directly affects the cost of running the checks.</figcaption></figure><section id="s4"><h2>From auditing to detection</h2><p>I designed for periodic analysis of the stored logs to detect signals worth inspecting. As examples of common detection methods, a fixed threshold can be used for metrics with clear boundaries, such as request counts or failure rates. A Z-score based on mean and standard deviation is another option for measuring a departure from normal behavior.</p><p>These methods catch different situations. Activity can have a large departure from its usual pattern even when the absolute volume is small. A sudden rise in overall traffic can also make relative values difficult to interpret. A Z-score needs to be considered in light of the sample volume, time-of-day patterns, and cases with very small standard deviation. An anomaly alert is a signal for investigation, not proof of an incident.</p><p>I wanted to avoid a situation where analysis frequency was the first thing we needed to cut because of the bill. That is why I came to believe that an audit log designer needs to understand how the data will actually be read and acted on.</p></section><blockquote>Collecting a security log is not enough. I have to think about its readers and how they will analyze it.</blockquote>
+<ul class="article-source"><li><a href="https://docs.aws.amazon.com/athena/latest/ug/performance-tuning-data-optimization-techniques.html" rel="noopener noreferrer">AWS · Optimize data for Athena ↗</a></li><li><a href="https://aws.amazon.com/athena/pricing/" rel="noopener noreferrer">AWS · Amazon Athena Pricing ↗</a></li><li><a href="https://itl.nist.gov/div898/software/dataplot/refman2/auxillar/zscore.htm" rel="noopener noreferrer">NIST · Z-score definition ↗</a></li></ul></div>
+</article>
+<aside class="related"><h3>Related reading</h3><ul><li><a href="../privacy-platform-discovery/index.html">You cannot protect personal data if you do not know where it is</a></li><li><a href="../trace-id-vs-data-lineage/index.html">Trace IDs and data lineage answer different questions</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>Evan Park</div><div>Things I’ve learned from writing code and doing the work.</div></div></footer>
+</body></html>

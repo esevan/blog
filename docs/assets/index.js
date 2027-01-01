@@ -5,11 +5,12 @@ document.addEventListener('DOMContentLoaded',()=>{
  function filter(){
    const tokens=search.value.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);let matches=0;
    for(const card of cards){
-     const visible=(!category.value||card.dataset.category===category.value)&&(!kind.value||card.dataset.kind===kind.value)&&tokens.every(term=>card.dataset.search.toLocaleLowerCase().includes(term));
+     const visible=(!category.value||(category.value==='archive'?card.dataset.archive==='true':card.dataset.category===category.value))&&(!kind.value||card.dataset.kind===kind.value)&&tokens.every(term=>card.dataset.search.toLocaleLowerCase().includes(term));
      card.hidden=!visible;if(visible)matches++;
    }
    count.textContent=matches+' / '+cards.length+' POSTS';noResults.hidden=matches!==0;
  }
  form.addEventListener('submit',ev=>{ev.preventDefault();filter()});
  search.addEventListener('input',filter);category.addEventListener('change',filter);kind.addEventListener('change',filter);
+ if (new URLSearchParams(location.search).get('archive')==='1') {category.value='archive'; filter();}
 });

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which door can a Kubernetes Service Account open? | Evan’s blog</title>
+<meta name="description" content="Working across clouds made it important to distinguish identities managed by Kubernetes from identities in Cloud IAM. Here is how I think about the two authorization systems and Workload Identity."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="../../../posts/kubernetes-workload-identity-and-cloud-iam/index.html">
+<link rel="alternate" hreflang="en" href="index.html">
+<script defer src="../../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">Writing</a></li><li><a href="../../design/index.html">Design system</a></li></ul>
+<div class="lang" aria-label="Language"><a href="../../../posts/kubernetes-workload-identity-and-cloud-iam/index.html" lang="ko" hreflang="ko">KO</a><a href="index.html" lang="en" hreflang="en" aria-current="true">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← All writing</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">Explainer</span><span>·</span><span>Architecture</span><span>·</span><span class="record-date">Design period <time datetime="2024">2024</time></span></div><h1>Which door can a Kubernetes Service Account open?</h1><p class="dek">Working across clouds made it important to distinguish identities managed by Kubernetes from identities in Cloud IAM. Here is how I think about the two authorization systems and Workload Identity.</p><p class="article-byline">Evan Park</p></header>
+
+<nav class="toc" aria-label="On this page"><span class="toc-title">On this page</span><a href="#s1">01 · There were Service Accounts in two places</a><a href="#s2">02 · Taking an identity outside Kubernetes</a><a href="#s3">03 · What about the other direction?</a><a href="#s4">04 · Separate cluster permissions from cloud resource access</a></nav>
+<div class="prose"><section id="s1"><h2>There were Service Accounts in two places</h2><p>When organizing authentication across clouds, I found it useful to distinguish a Kubernetes Service Account from an IAM Service Account in Google Cloud first. AWS has IAM roles and users, and Azure has service principals. Which system performs authentication and authorization depends on the API that the Pod is trying to call.</p><p>Listing Pods or creating Jobs through the Kubernetes API is a Kubernetes RBAC concern. Calling the Google Cloud Storage or KMS API is a Cloud IAM concern. Permission in the first system does not automatically imply permission in the second.</p></section><section id="s2"><h2>Taking an identity outside Kubernetes</h2><p>One way to use cloud APIs from a Kubernetes application is to issue a Google IAM Service Account key file and put it in the Pod. But now the application has to carry that key file around, leaving credential rotation and access scope as operational concerns. I also wanted to avoid having unrelated workloads on the same node share the node&#x27;s permissions.</p><p>Workload Identity in GKE addresses this by connecting a Kubernetes Service Account&#x27;s identity to Cloud IAM. For example, a Pod runs with its assigned KSA, and its application can obtain short-lived credentials through the GKE metadata service to call Google Cloud APIs. Cloud IAM must grant access to the relevant cloud resources beforehand.</p><p>With this approach, the application can use a cloud SDK without an additional long-lived key file, while the owners of resources outside the cluster can control their permissions. It still matters how you define the trust boundary for the clusters, namespaces, and Service Accounts, including who can run a Pod as that Service Account.</p></section><section id="s3"><h2>What about the other direction?</h2><p>The reverse direction can look like the same problem: can an identity from Cloud IAM access the Kubernetes API? Managed Kubernetes services can map an IAM identity into an authenticated subject that the cluster recognizes, but which operations it is allowed to perform still depends on the relevant authorization policy.</p><p>For example, permission to get Kubernetes Pods does not by itself allow someone to run a command inside a container. The pods/exec subresource is separate, and an exec connection typically needs the create permission. Before broadening Cloud IAM privileges, I would check which API and which permission are involved.</p><p>I find it helpful to consider both directions. What identity have I proved, which party trusts it, and where does the required authorization live? Drawing those boundaries makes the problem easier to understand, even when every cloud uses slightly different terminology.</p></section><figure class="visual"><div class="visual-head"><h3>Which API is the workload calling?</h3><span class="badge">At a glance</span></div><div class="info-compare"><table aria-label="Which API is the workload calling?"><thead><tr><th scope="col">Target</th><th scope="col">Principal and authentication</th><th scope="col">Authorization</th></tr></thead><tbody><tr><td data-label="Target">Kubernetes API</td><td data-label="Principal and authentication">KSA token or another cluster-recognized identity</td><td data-label="Authorization">Kubernetes RBAC or other cluster authorization policies</td></tr><tr><td data-label="Target">Google Cloud API</td><td data-label="Principal and authentication">Short-lived credentials for a federated principal or IAM Service Account</td><td data-label="Authorization">Cloud IAM policy</td></tr><tr><td data-label="Target">Cross-cloud integration</td><td data-label="Principal and authentication">Federation or exchange of an identity from a trusted issuer</td><td data-label="Authorization">Target service authorization or Cloud IAM</td></tr></tbody></table></div><figcaption>The name Service Account cannot tell you whether access is permitted. Look at the target API, the authenticated identity, and its authorization policy together.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>Two authorization paths from a Pod</h3><span class="badge">Mermaid · flow</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+  A[Pod] --&gt; B[Kubernetes Service Account]
+  B --&gt; C[Kubernetes API authentication]
+  C --&gt; D[Kubernetes RBAC]
+  D --&gt; E[Cluster resources]
+  B --&gt; F[Workload Identity]
+  F --&gt; G[Short-lived cloud credentials]
+  G --&gt; H[Cloud IAM]
+  H --&gt; I[Google Cloud resources]</pre></div><details class="diagram-code"><summary>View Mermaid source</summary><pre>flowchart TD
+  A[Pod] --&gt; B[Kubernetes Service Account]
+  B --&gt; C[Kubernetes API authentication]
+  C --&gt; D[Kubernetes RBAC]
+  D --&gt; E[Cluster resources]
+  B --&gt; F[Workload Identity]
+  F --&gt; G[Short-lived cloud credentials]
+  G --&gt; H[Cloud IAM]
+  H --&gt; I[Google Cloud resources]</pre></details><figcaption>The Kubernetes API checks cluster permissions; Google Cloud APIs check Cloud IAM permissions separately.</figcaption></figure><section id="s4"><h2>Separate cluster permissions from cloud resource access</h2><p>The current Google Cloud Workload Identity documentation distinguishes granting Cloud IAM roles directly to a federated Kubernetes workload identity from impersonating an IAM Service Account. Both configurations obtain short-lived credentials from a Kubernetes identity, but the final permissions attach to different principals.</p><p>I once gave a talk about GCP authentication strategies, and I wanted to explain this structure as a continuation of that subject. It is easy to mix up authorization systems that both use a name like Service Account. Designing cluster operations separately from cloud resource access helps remove that confusion.</p></section><blockquote>Drawing the boundaries between authentication and authorization makes it easier to understand why access fails.</blockquote>
+<ul class="article-source"><li><a href="https://kubernetes.io/docs/reference/access-authn-authz/rbac/" rel="noopener noreferrer">Kubernetes · RBAC ↗</a></li><li><a href="https://cloud.google.com/kubernetes-engine/docs/how-to/service-accounts" rel="noopener noreferrer">Google Cloud · GKE Service Accounts ↗</a></li><li><a href="https://cloud.google.com/kubernetes-engine/docs/concepts/workload-identity" rel="noopener noreferrer">Google Cloud · Workload Identity Federation for GKE ↗</a></li><li><a href="https://cloud.google.com/kubernetes-engine/docs/how-to/workload-identity" rel="noopener noreferrer">Google Cloud · Authenticate workloads to Google Cloud APIs ↗</a></li><li><a href="https://www.youtube.com/watch?v=lHx8-XStvWM" rel="noopener noreferrer">Related talk · GCP authentication strategies across multiple clouds (Korean) ↗</a></li></ul></div>
+</article>
+<aside class="related"><h3>Related reading</h3><ul><li><a href="../keyless-multicloud-authentication/index.html">Keyless authentication across clouds</a></li><li><a href="../jupyter-kubernetes-kernel-templates/index.html">Separating Jupyter kernel launching from Kubernetes pod configuration</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>Evan Park</div><div>Things I’ve learned from writing code and doing the work.</div></div></footer>
+</body></html>

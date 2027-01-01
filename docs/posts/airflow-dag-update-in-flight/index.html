@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Airflow DAG가 실행 중인데 파일을 바꿔도 될까 | Evan’s blog</title>
+<meta name="description" content="DAG 파일이 변경되는 순간과 DAG Run이 완료되는 순간은 다르다. 실행 코드 버전을 함께 생각해야 한다."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="index.html">
+<link rel="alternate" hreflang="en" href="../../en/posts/airflow-dag-update-in-flight/index.html">
+<script defer src="../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 이동</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">글 목록</a></li><li><a href="../../design/index.html">디자인 시스템</a></li></ul>
+<div class="lang" aria-label="Language"><a href="index.html" lang="ko" hreflang="ko" aria-current="true">KO</a><a href="../../en/posts/airflow-dag-update-in-flight/index.html" lang="en" hreflang="en">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← 글 목록으로</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">설명문</span><span>·</span><span>아키텍처</span><span>·</span><span class="record-date">설계 시기 <time datetime="2025">2025</time></span></div><h1>Airflow DAG가 실행 중인데 파일을 바꿔도 될까</h1><p class="dek">DAG 파일이 변경되는 순간과 DAG Run이 완료되는 순간은 다르다. 실행 코드 버전을 함께 생각해야 한다.</p><p class="article-byline">박은수 (Evan Park)</p></header>
+
+<nav class="toc" aria-label="목차"><span class="toc-title">목차</span><a href="#s1">01 · 파일 하나 바꿨을 뿐인데</a><a href="#s2">02 · DAG Run과 실행 코드는 따로 생각해야 한다</a><a href="#s3">03 · 파일 교체보다는 전환을 관리한다</a><a href="#s4">04 · Airflow 3의 DAG Bundle이 바꾼 것</a></nav>
+<div class="prose"><section id="s1"><h2>파일 하나 바꿨을 뿐인데</h2><p>2025년 9월, Airflow를 운영하며 DAG 파일을 교체할 때 진행 중인 DAG Run에 어떤 영향을 주는지 정리했다. 배포 후의 다음 Run만 바뀌리라고 예상하기 쉽지만, 기존 Run에도 아직 실행되지 않은 태스크가 있다.</p><p>예를 들어 A, B 두 태스크가 있는 DAG에서 A가 데이터를 가공하고 XCom으로 결과의 위치를 전달한다고 하자. A를 실행한 뒤 B가 시작하기 전에 DAG 파일을 변경해 XCom key나 데이터 형식을 바꾸면 어떻게 될까? A는 예전 계약으로 결과를 남겼는데 B가 새로운 계약을 읽으면 실행 결과가 깨질 수 있다.</p></section><section id="s2"><h2>DAG Run과 실행 코드는 따로 생각해야 한다</h2><p>Airflow 2.x의 일반적인 파일 기반 배포에서는 스케줄러가 DAG 정의를 다시 파싱하고 워커 역시 자신의 DAG 코드를 읽는다. 이 과정이 기존 Run을 항상 시작 시점의 코드에 고정해 주는 것은 아니다. 실제 변경 반영 시점은 파일 배포 방식, 파싱 주기, Executor와 워커의 상태에 따라 달라진다.</p><p>따라서 모든 미실행 태스크가 곧바로 새 코드로 변경된다고 단정할 수는 없지만, 기존 Run에서 버전이 섞일 가능성을 고려해야 한다. 특히 작업 의존성, 태스크 ID, XCom의 입출력 계약을 변경할 때 위험하다.</p></section><section id="s3"><h2>파일 교체보다는 전환을 관리한다</h2><p>기존 파일 기반 환경이라면 호환성을 깨는 변경 전에 새 Run이 시작되지 않게 배포를 조율하고, 진행 중인 Run이 종료될 때까지 해당 코드와 의존성을 유지하는 편이 낫다. 그 후에 교체하고 새 정의가 스케줄러와 실행 환경에 반영되었음을 확인한 다음 재개하는 방식이다.</p><p>기다리기 어려운 장시간 작업이라면 새 DAG ID와 별도의 코드 버전으로 전환하는 방식도 고려할 수 있다. 기존 DAG와 Run을 보존하되 새로운 실행을 새 버전으로 보낸다. 이때 실행 일정이 중복되거나 기존 파티션을 두 번 처리하지 않도록 전환 시점과 데이터 범위도 정해야 한다.</p></section><figure class="visual"><div class="visual-head"><h3>실행 중 배포의 선택지</h3><span class="badge">한눈에 보기</span></div><div class="info-compare"><table aria-label="실행 중 배포의 선택지"><thead><tr><th scope="col">방식</th><th scope="col">기존 Run 보호</th><th scope="col">운영 고려</th></tr></thead><tbody><tr><td data-label="방식">파일 덮어쓰기</td><td data-label="기존 Run 보호">코드 버전 혼합 가능</td><td data-label="운영 고려">호환 변경만 허용</td></tr><tr><td data-label="방식">Run 종료 뒤 교체</td><td data-label="기존 Run 보호">진행 Run이 기존 코드로 종료</td><td data-label="운영 고려">새 Run 차단 및 배포 확인</td></tr><tr><td data-label="방식">새 DAG ID</td><td data-label="기존 Run 보호">이전 Run을 분리</td><td data-label="운영 고려">스케줄과 데이터 중복 방지</td></tr><tr><td data-label="방식">버전 지원 DAG Bundle</td><td data-label="기존 Run 보호">Run의 코드 버전을 고정 가능</td><td data-label="운영 고려">Bundle 설정과 의존성 확인</td></tr></tbody></table></div><figcaption>동일한 파일을 바꾼다는 사실보다 Run별 실행 코드가 어떤 버전인지가 중요하다.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>실행 중 변경과 버전 고정</h3><span class="badge">Mermaid · 흐름</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+  subgraph U[파일 기반 배포]
+    A1[A 실행 v1] --&gt; X[파일 교체 v2]
+    X --&gt; B2[B 실행 v2 가능]
+    B2 --&gt; E[입출력 계약 불일치 위험]
+  end
+  subgraph V[버전 지원 Bundle]
+    A2[A 실행 v1] --&gt; N[새 버전 v2 등록]
+    N --&gt; B1[B 실행 v1]
+    N --&gt; R2[새 Run v2]
+  end</pre></div><details class="diagram-code"><summary>Mermaid 원본 보기</summary><pre>flowchart TD
+  subgraph U[파일 기반 배포]
+    A1[A 실행 v1] --&gt; X[파일 교체 v2]
+    X --&gt; B2[B 실행 v2 가능]
+    B2 --&gt; E[입출력 계약 불일치 위험]
+  end
+  subgraph V[버전 지원 Bundle]
+    A2[A 실행 v1] --&gt; N[새 버전 v2 등록]
+    N --&gt; B1[B 실행 v1]
+    N --&gt; R2[새 Run v2]
+  end</pre></details><figcaption>버전 고정을 지원하는 실행 환경에서는 진행 중인 Run과 새 Run의 코드 버전을 분리할 수 있다.</figcaption></figure><section id="s4"><h2>Airflow 3의 DAG Bundle이 바꾼 것</h2><p>2025년 8월 29일에 출시된 Airflow 3.0.6 공식 문서를 보면 DAG Bundle을 버저닝하여 Run 전체에서 같은 코드 버전을 사용하도록 할 수 있다. Git 기반 Bundle처럼 버전을 지원하는 공급 방식이라면 파일 교체로 인해 서로 다른 코드가 한 Run 안에서 실행될 위험을 줄일 수 있다.</p><p>다만 Airflow 3으로 업그레이드하기만 하면 모든 것이 해결되는 것은 아니다. 기본 LocalDagBundle과 당시의 S3DagBundle은 코드 버전을 고정하지 못한다. 버저닝을 지원하는 Bundle을 사용하고 실제 실행에서 버전이 유지되는지 확인해야 한다. 외부 패키지와 데이터 계약도 여전히 함께 관리할 대상이다.</p></section><blockquote>DAG의 배포 버전과 Run의 실행 버전을 함께 관리해야 한다.</blockquote>
+<ul class="article-source"><li><a href="https://airflow.apache.org/docs/apache-airflow/2.10.5/best-practices.html" rel="noopener noreferrer">Apache Airflow 2.10.5: Best Practices ↗</a></li><li><a href="https://airflow.apache.org/docs/apache-airflow/3.0.6/administration-and-deployment/dag-bundles.html" rel="noopener noreferrer">Apache Airflow 3.0.6: DAG Bundles ↗</a></li><li><a href="https://airflow.apache.org/docs/apache-airflow/3.0.6/release_notes.html" rel="noopener noreferrer">Apache Airflow 3.0.6: release notes ↗</a></li></ul></div>
+</article>
+<aside class="related"><h3>함께 읽으면 좋은 글</h3><ul><li><a href="../gitops-dag-state-reconciliation/index.html">CI가 성공하면 GitOps도 성공한 걸까</a></li><li><a href="../pipeline-templates-and-independent-yaml/index.html">파이프라인 정의를 어디까지 공통화할까</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>박은수 (Evan Park)</div><div>개발하고 일하면서 배운 것들.</div></div></footer>
+</body></html>

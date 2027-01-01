@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPDATE JOIN deadlocks: start with the locking order | Evan’s blog</title>
+<meta name="description" content="I replaced a single join update with primary-key-ordered row updates to address a recurring deadlock pattern."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="../../../posts/update-join-deadlock/index.html">
+<link rel="alternate" hreflang="en" href="index.html">
+<script defer src="../../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">Writing</a></li><li><a href="../../design/index.html">Design system</a></li></ul>
+<div class="lang" aria-label="Language"><a href="../../../posts/update-join-deadlock/index.html" lang="ko" hreflang="ko">KO</a><a href="index.html" lang="en" hreflang="en" aria-current="true">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← All writing</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">Explainer</span><span>·</span><span>Architecture</span><span>·</span><span class="record-date">Design period <time datetime="2026">2026</time></span></div><h1>UPDATE JOIN deadlocks: start with the locking order</h1><p class="dek">I replaced a single join update with primary-key-ordered row updates to address a recurring deadlock pattern.</p><p class="article-byline">Evan Park</p></header>
+
+<nav class="toc" aria-label="On this page"><span class="toc-title">On this page</span><a href="#s1">01 · How can the same query deadlock?</a><a href="#s2">02 · Giving up on the single query</a><a href="#s3">03 · Transactions and the meaning of the data</a><a href="#s4">04 · More queries in exchange for stability</a></nav>
+<div class="prose"><section id="s1"><h2>How can the same query deadlock?</h2><p>A legacy system kept encountering deadlocks in an UPDATE JOIN. Concurrent executions of the same query selected partly overlapping sets of rows. The number of queries was not the issue. It was the order in which each session acquired its locks.</p><p>Suppose session A locks primary key 1 and waits for key 2, while session B locks key 2 and waits for key 1. Neither can proceed while waiting for the lock held by the other. The database rolls back one transaction so the other can continue.</p></section><section id="s2"><h2>Giving up on the single query</h2><p>With the original subquery and join conditions, it was difficult to control lock acquisition directly. MySQL&#x27;s multiple-table UPDATE syntax does not support ORDER BY, and sorting a SELECT result is not the same as controlling actual lock acquisition order.</p><p>I chose to retrieve the target primary keys, sort them, and issue a simple UPDATE for each key in sequence. The example below shows the idea. If all paths modifying the same data acquire locks in that order, we can reduce the circular waits caused by the ordering inversion described above.</p><figure class="visual code-example"><div class="visual-head"><h3>Select the primary keys, then update one row at a time</h3><span class="badge">SQL</span></div><pre><code class="language-sql">SELECT pk
+FROM target_table
+WHERE category = ?
+ORDER BY pk;
+
+-- Run the following statement once per PK, in order.
+UPDATE target_table
+SET updated_at = NOW()
+WHERE pk = ?;</code></pre><figcaption>Sorting the result alone does not control the locks. Application execution must follow the same order.</figcaption></figure></section><section id="s3"><h2>Transactions and the meaning of the data</h2><p>Sequential updates inside one transaction can be committed together, but their locks may remain held for longer. Splitting commits can reduce the set of locks held at once, but a failure can leave partial results. We also need to account for whether the selection conditions could change between reading the keys and running the updates.</p><p>The field in our case was for recording the most recent modification time. It was not an audit or settlement record, and retaining the final write during concurrent execution was acceptable to the business. I wouldn&#x27;t apply the same reasoning blindly to a balance deduction or a state transition where the effect of each competing request must be preserved.</p></section><figure class="visual"><div class="visual-head"><h3>A single SQL statement or controlled execution order?</h3><span class="badge">At a glance</span></div><div class="info-compare"><table aria-label="A single SQL statement or controlled execution order?"><thead><tr><th scope="col">Concern</th><th scope="col">Original JOIN UPDATE</th><th scope="col">PK-ordered UPDATE</th></tr></thead><tbody><tr><td data-label="Concern">Statements</td><td data-label="Original JOIN UPDATE">One SQL update</td><td data-label="PK-ordered UPDATE">Lookup and multiple updates</td></tr><tr><td data-label="Concern">Locking order</td><td data-label="Original JOIN UPDATE">Affected by scans and plans</td><td data-label="PK-ordered UPDATE">Execute in a common PK order</td></tr><tr><td data-label="Concern">Consistency</td><td data-label="Original JOIN UPDATE">One statement</td><td data-label="PK-ordered UPDATE">Review transaction boundaries and predicates</td></tr></tbody></table></div><figcaption>I considered the potential stability benefit together with the added cost.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>Locking order and circular waits</h3><span class="badge">Mermaid · flow</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+  A[Session A holds PK 1] --&gt;|Wait for PK 2| B[Session B holds PK 2]
+  B --&gt;|Wait for PK 1| A
+  C[Sessions A and B sort keys] --&gt; D[Both try PK 1 first]
+  D --&gt; E[Acquire and then try PK 2]
+  E --&gt; F[Commit and release waiting session]</pre></div><details class="diagram-code"><summary>View Mermaid source</summary><pre>flowchart TD
+  A[Session A holds PK 1] --&gt;|Wait for PK 2| B[Session B holds PK 2]
+  B --&gt;|Wait for PK 1| A
+  C[Sessions A and B sort keys] --&gt; D[Both try PK 1 first]
+  D --&gt; E[Acquire and then try PK 2]
+  E --&gt; F[Commit and release waiting session]</pre></details><figcaption>Opposite lock orders can create a circular wait. Requesting locks in a common order avoids this particular form of deadlock.</figcaption></figure><section id="s4"><h2>More queries in exchange for stability</h2><p>Going from one UPDATE to many increases round trips and statement count. Batch size, transaction duration, actual indexes, and execution plans need attention. Other locking paths or affected secondary indexes can still introduce deadlocks despite ordering the primary-key updates.</p><p>For this operation I decided to retain the revised approach. The update code became simpler, and the lock order was easier to reason about and control. Deadlock retries remain necessary, but I prefer to reduce the structural cause of recurring failures before relying on recovery.</p></section><blockquote>When combining queries for performance creates a concurrency problem, splitting them again can also be an optimization.</blockquote>
+<ul class="article-source"><li><a href="https://dev.mysql.com/doc/refman/8.0/en/update.html" rel="noopener noreferrer">MySQL UPDATE syntax (reference) ↗</a></li><li><a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-deadlocks-handling.html" rel="noopener noreferrer">InnoDB deadlock handling (reference) ↗</a></li><li><a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-locks-set.html" rel="noopener noreferrer">Locks set by SQL statements in InnoDB (reference) ↗</a></li></ul></div>
+</article>
+<aside class="related"><h3>Related reading</h3><ul><li><a href="../choosing-a-database-for-distributed-key-management/index.html">What I looked for in a database for global key management</a></li><li><a href="../gitops-dag-state-reconciliation/index.html">Does a successful CI run mean GitOps has succeeded?</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>Evan Park</div><div>Things I’ve learned from writing code and doing the work.</div></div></footer>
+</body></html>

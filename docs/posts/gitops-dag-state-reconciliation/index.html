@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CI가 성공하면 GitOps도 성공한 걸까 | Evan’s blog</title>
+<meta name="description" content="파이프라인 배포의 성공 여부보다 Git의 정의와 실제 실행 환경의 상태가 계속 일치하는 것이 중요했다."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="index.html">
+<link rel="alternate" hreflang="en" href="../../en/posts/gitops-dag-state-reconciliation/index.html">
+<script defer src="../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 이동</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">글 목록</a></li><li><a href="../../design/index.html">디자인 시스템</a></li></ul>
+<div class="lang" aria-label="Language"><a href="index.html" lang="ko" hreflang="ko" aria-current="true">KO</a><a href="../../en/posts/gitops-dag-state-reconciliation/index.html" lang="en" hreflang="en">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← 글 목록으로</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">설명문</span><span>·</span><span>아키텍처</span><span>·</span><span class="record-date">설계 시기 <time datetime="2025">2025</time></span></div><h1>CI가 성공하면 GitOps도 성공한 걸까</h1><p class="dek">파이프라인 배포의 성공 여부보다 Git의 정의와 실제 실행 환경의 상태가 계속 일치하는 것이 중요했다.</p><p class="article-byline">박은수 (Evan Park)</p></header>
+
+<nav class="toc" aria-label="목차"><span class="toc-title">목차</span><a href="#s1">01 · 배포가 아니라 동기화가 목표였다</a><a href="#s2">02 · Push와 Polling을 결합하다</a><a href="#s3">03 · 전체 배포보다 차이를 배포하기</a><a href="#s4">04 · 어떻게 제대로 동기화됐는지 알 것인가</a></nav>
+<div class="prose"><section id="s1"><h2>배포가 아니라 동기화가 목표였다</h2><p>2025년 5월에 데이터 파이프라인의 GitOps 구조를 설계할 때 일관성을 가장 중요한 품질 속성으로 뽑았다. 배포가 빠르고 성공률이 높더라도, Git에 저장된 DAG 정의와 운영 환경의 정의가 다르면 문제가 남은 것이다.</p><p>예를 들어 커밋 직후의 배포가 실패할 수도 있고, 누군가 운영 환경의 파이프라인을 직접 수정하면 Git을 건드리지 않고도 차이가 생길 수 있다. 커밋 이벤트만 처리하는 구조로는 두 번째 문제를 발견하기 어렵다. 그래서 배포 이벤트와 별개로 상태의 차이를 확인하는 과정이 필요했다.</p></section><section id="s2"><h2>Push와 Polling을 결합하다</h2><p>Git 저장소와 실행 환경 사이에 네트워크 경계가 있었다. 운영 쪽에서 저장소에 직접 접근하기 어려운 조건에서는 Git 변경 시 CI가 목표 상태를 전달하고 Reconciler가 접근 가능한 저장소에 정의를 보관하도록 구성하는 편이 나았다.</p><p>Git 이벤트로 전달을 시도하되 실패하면 재시도하고, 이벤트와 별개로 주기적인 동기화도 수행하도록 했다. Reconciler는 전달된 목표 상태와 현재 배포 상태를 폴링해서 차이가 있으면 배포한다. Git의 버전된 정의를 기준으로 운영 상태를 고치는 것이다.</p></section><section id="s3"><h2>전체 배포보다 차이를 배포하기</h2><p>모든 파이프라인을 매번 스냅샷으로 읽고 다시 배포하면 비교 자체는 단순하지만, 대규모 환경에서는 데이터 전송량과 소요 시간이 커진다. 일부 실패로 전체 동기화가 다시 시작되는 것도 피하고 싶었다. 그래서 변경된 정의만 전달하고 배포하는 증분 전략을 선택했다.</p><p>그렇다고 모든 정의를 매 폴링마다 내려받아 비교할 필요는 없다. 정규화한 정의의 해시를 계층별로 관리하면 먼저 요약 해시로 차이를 확인하고, 차이가 있는 그룹만 더 세밀하게 비교할 수 있다. 물론 모든 변경 및 삭제가 정확하게 표현되고, 서로 다른 버전의 파일과 상태 요약이 섞이지 않도록 해야 한다.</p></section><figure class="visual"><div class="visual-head"><h3>변경을 전달하는 일과 상태를 맞추는 일</h3><span class="badge">한눈에 보기</span></div><div class="info-compare"><table aria-label="변경을 전달하는 일과 상태를 맞추는 일"><thead><tr><th scope="col">상황</th><th scope="col">이벤트 기반 배포만</th><th scope="col">목표 상태 + Reconciler</th></tr></thead><tbody><tr><td data-label="상황">Git 변경</td><td data-label="이벤트 기반 배포만">빠른 배포 가능</td><td data-label="목표 상태 + Reconciler">Push로 목표 상태 전달</td></tr><tr><td data-label="상황">이벤트 누락</td><td data-label="이벤트 기반 배포만">다음 변경까지 차이가 남을 수 있음</td><td data-label="목표 상태 + Reconciler">주기적 전달로 차이 교정</td></tr><tr><td data-label="상황">운영 환경 직접 수정</td><td data-label="이벤트 기반 배포만">Git 이벤트가 없음</td><td data-label="목표 상태 + Reconciler">실제 상태를 비교해 복구 시도</td></tr><tr><td data-label="상황">일부 배포 실패</td><td data-label="이벤트 기반 배포만">별도 실패 복구 필요</td><td data-label="목표 상태 + Reconciler">증분 배포 및 재시도</td></tr><tr><td data-label="상황">상태 확인</td><td data-label="이벤트 기반 배포만">요청 성공 여부</td><td data-label="목표 상태 + Reconciler">실제 상태와 목표 상태 비교</td></tr></tbody></table></div><figcaption>빠른 변경 전달과 지속적인 상태 교정은 서로 보완한다.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>상태 교정의 흐름</h3><span class="badge">Mermaid · 흐름</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+  G[Git 목표 상태] --&gt;|변경 이벤트 및 주기| C[CI 전달]
+  C --&gt; S[접근 가능한 상태 저장소]
+  S --&gt;|Polling| R[Reconciler]
+  A[배포된 DAG 상태] --&gt;|Polling| R
+  R --&gt; D{목표와 일치하는가?}
+  D --&gt;|아니오| P[변경된 DAG만 배포]
+  P --&gt; A
+  D --&gt;|예| W[다음 확인]
+  W --&gt; R</pre></div><details class="diagram-code"><summary>Mermaid 원본 보기</summary><pre>flowchart TD
+  G[Git 목표 상태] --&gt;|변경 이벤트 및 주기| C[CI 전달]
+  C --&gt; S[접근 가능한 상태 저장소]
+  S --&gt;|Polling| R[Reconciler]
+  A[배포된 DAG 상태] --&gt;|Polling| R
+  R --&gt; D{목표와 일치하는가?}
+  D --&gt;|아니오| P[변경된 DAG만 배포]
+  P --&gt; A
+  D --&gt;|예| W[다음 확인]
+  W --&gt; R</pre></details><figcaption>재시도와 주기적인 상태 비교가 이벤트 누락, 배포 실패, 운영 환경의 drift를 보완한다.</figcaption></figure><section id="s4"><h2>어떻게 제대로 동기화됐는지 알 것인가</h2><p>재시도와 주기적 교정을 둔다고 저절로 일관성이 보장되는 것은 아니다. Git에서 변경한 시각부터 실제 정의가 일치하기까지의 시간, 목표 상태와 다른 기간, 재시도 및 실패 건수를 함께 살펴봐야 한다. CI 성공 상태만 보는 것으로는 부족하다.</p><p>내가 원했던 것은 Git에 한 번 넣으면 배포되는 파이프라인보다는, 장애나 우회 변경 이후에도 목표 상태로 돌아오는 파이프라인이었다.</p></section><blockquote>내가 원했던 것은 장애나 우회 변경 이후에도 목표 상태로 돌아오는 파이프라인이었다.</blockquote>
+<ul class="article-source"><li><a href="https://opengitops.dev/" rel="noopener noreferrer">OpenGitOps Principles ↗</a></li></ul></div>
+</article>
+<aside class="related"><h3>함께 읽으면 좋은 글</h3><ul><li><a href="../pipeline-templates-and-independent-yaml/index.html">파이프라인 정의를 어디까지 공통화할까</a></li><li><a href="../airflow-dag-update-in-flight/index.html">Airflow DAG가 실행 중인데 파일을 바꿔도 될까</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>박은수 (Evan Park)</div><div>개발하고 일하면서 배운 것들.</div></div></footer>
+</body></html>
