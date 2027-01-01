@@ -597,3 +597,19 @@ panel("year-end-ai-value",1,turtle(83,119,.74,"worried",pose="think")+scribble_s
 panel("year-end-ai-value",2,turtle(84,123,.74,"neutral",pose="sit")+scribble_doc(226,151,1.1)+scribble_stack(294,174,.75,3)+scribble_table(205,203,140)+ground(81,211,86),"Turtle revisits his engineering notes",(149,57),True,240)
 panel("year-end-ai-value",3,turtle(83,123,.74,"happy",pose="point")+sketch_chat_screen(228,125,"loop")+scribble_check(367,143,.75)+ground(81,211,86),"Turtle builds a system and its evaluation loop",(135,57),True,250)
 panel("year-end-ai-value",4,turtle(85,123,.74,"happy",pose="think")+scribble_doc(234,149,1.06)+scribble_laptop(300,161,1.04)+scribble_mug(208,186,.62)+ground(83,211,86),"At the end of the year Turtle considers what to build next",(143,57),True,245)
+
+# Decision authority: evidence through one approval gate versus shared access.
+a=coverbase()
+a+=r(45,50,275,250,PAPER,INK,10,2)+r(380,50,275,250,PAPER,INK,10,2)
+a+=pile(67,205,.9,4)+pile(134,205,.9,4)+pile(201,205,.9,4)
+for x in (87,154,221): a+=arrow(x,194,181,120,RUST,2)
+a+=c(181,91,22,GOLD,INK,2)+check(181,91,.58)
+a+=r(473,138,90,68,MINT,INK,6,2)+line(489,157,547,157,JADE,2)+line(489,174,540,174,JADE,2)+line(489,191,550,191,JADE,2)
+for x,y in ((433,89),(603,89),(433,258),(603,258)):
+    a+=arrow(518,172,x,y,JADE,2)+c(x,y,19,GOLD,INK,1.8)+check(x,y,.57)
+a+=arrow(328,175,371,175)
+svg("who-gets-to-decide.svg",700,350,a,"Evidence travels up to a single approver, then becomes accessible to several decision-makers")
+panel("decision-authority",1,turtle(83,120,.73,"worried",pose="think")+scribble_stack(217,170,.85,5)+scribble_doc(297,158,.95)+ground(80,210,91),"Turtle compares his few selected notes with the tall pile of records",(145,57),True,240)
+panel("decision-authority",2,turtle(47,122,.68,"neutral",pose="point")+turtle(268,122,.68,"worried",facing="left",pose="stand")+scribble_table(132,194,121)+scribble_doc(184,145,.80)+ground(42,206,83)+ground(265,206,85),"A manager asks the engineer about the missing evidence",(40,57),False,245)
+panel("decision-authority",3,turtle(83,120,.73,"worried",pose="sit")+scribble_table(211,203,139)+scribble_stack(226,177,.78,7)+scribble_doc(300,156,.87)+ground(80,211,87),"Turtle prepares backup plans with a larger stack of paperwork",(145,57),True,240)
+panel("decision-authority",4,turtle(83,122,.73,"happy",pose="point")+scribble_laptop(218,149,1.2)+scribble_check(302,163,1.05)+scribble_mug(329,186,.62)+scribble_table(211,203,144)+ground(80,211,88),"Turtle now has data on the desk and can make the decision independently",(145,57),False,240)

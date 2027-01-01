@@ -50,6 +50,7 @@ for p, parsed in pages.items():
             if ref not in {
                 "https://www.cncf.co.kr/blog/adr-guide/",
                 "https://ricomariani.medium.com/the-pit-of-success-cfefc6cb64c8",
+                "https://www.aboutamazon.com/news/company-news/2016-letter-to-shareholders",
                 "https://api.pageplace.de/preview/DT0400.9780135896501_A41640626/preview-9780135896501_A41640626.pdf#page=60",
             }:errors.append(f"{p}: unexpected external resource {ref}")
             continue
