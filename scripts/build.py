@@ -61,12 +61,16 @@ def image(current,name,alt,loading="lazy"):
 def kind(article, lang):
     return TRANSLATIONS[lang][article["kind"]]
 def date_label(article,lang):
+    if article.get("dateKind")=="historical":
+        return "설계 시기" if lang=="ko" else "Design period"
     if article.get("dateKind")=="conversation":
         return "대화 기록" if lang=="ko" else "Conversation"
     return "작성일" if lang=="ko" else "Written"
 def meta(article,lang):
+    historical=article.get("dateKind")=="historical"
+    shown_date=article["date"][:4] if historical else article["date"]
     c=TRANSLATIONS[lang]["categories"][article["category"]]
-    return f'<div class="meta"><span class="kind {article["kind"]}">{e(kind(article,lang))}</span><span>·</span><span>{e(c)}</span><span>·</span><span class="record-date">{date_label(article,lang)} <time datetime="{e(article["date"])}">{e(article["date"])}</time></span></div>'
+    return f'<div class="meta"><span class="kind {article["kind"]}">{e(kind(article,lang))}</span><span>·</span><span>{e(c)}</span><span>·</span><span class="record-date">{date_label(article,lang)} <time datetime="{e(shown_date)}">{e(shown_date)}</time></span></div>'
 def card(current,article,lang):
     t=TRANSLATIONS[lang]; d=article[lang]; href=url(current,lang,"article",article["slug"])
     search=" ".join([d["title"],d["summary"],t["categories"][article["category"]],kind(article,lang),article["date"]])

@@ -95,3 +95,7 @@ python3 scripts/check.py
 The checks cover both locales, original dates and index sorting, banned editorial labels, local links, paired visual fields, four narrated/dialogue panels, Korean glyph outlines and SVG validity. Static validation cannot establish narrative or visual clarity. In a real browser test representative desktop/mobile routes, language toggles, menu/search/filters, Mermaid rendering, image loading, metadata fit and page width. Read both comics independently; then look at diagrams after reading the relevant prose. Verify readability at phone size. Report any skipped browser check honestly. Ask for author review and scan source/commit/image history for private material before an authorized public push.
 
 The tracked design reference (not in the deployed site, but visible in the public repository) is [design-reference/evans-blog-concept-board.png](design-reference/evans-blog-concept-board.png). It is outside the deployed docs folder. Review it and the rest of the repository again before any public GitHub push.
+
+## Historical engineering archive
+
+For author-approved retrospective engineering articles, use the relevant project year, not the date of transcription or publication. Set `dateKind: historical` and a January 1 sorting key for that year; display only the year as the design period. Cite the actual dates of public PRs, papers and talks in the text. This does not backdate authorship or apply to ordinary original notes or essays. These explainers use diagrams and meaningful comparisons without comics.

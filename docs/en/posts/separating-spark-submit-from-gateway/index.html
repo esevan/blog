@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moving Spark Submit out of the Gateway | Evan’s blog</title>
+<meta name="description" content="The kernels were already distributed. The JVMs launching them were still crowded into one pod."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="../../../posts/separating-spark-submit-from-gateway/index.html">
+<link rel="alternate" hreflang="en" href="index.html">
+<script defer src="../../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">Writing</a></li><li><a href="../../design/index.html">Design system</a></li></ul>
+<div class="lang" aria-label="Language"><a href="../../../posts/separating-spark-submit-from-gateway/index.html" lang="ko" hreflang="ko">KO</a><a href="index.html" lang="en" hreflang="en" aria-current="true">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← All writing</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">Explainer</span><span>·</span><span>Architecture</span><span>·</span><span class="record-date">Design period <time datetime="2019">2019</time></span></div><h1>Moving Spark Submit out of the Gateway</h1><p class="dek">The kernels were already distributed. The JVMs launching them were still crowded into one pod.</p><p class="article-byline">Evan Park</p></header>
+
+<nav class="toc" aria-label="On this page"><span class="toc-title">On this page</span><a href="#s1">01 · The bottleneck was in launching kernels</a><a href="#s2">02 · Separating the launch request from the launch process</a><a href="#s3">03 · A queue is not a cure for every problem</a><a href="#s4">04 · What actually needs to scale?</a></nav>
+<div class="prose"><section id="s1"><h2>The bottleneck was in launching kernels</h2><p>While operating Jupyter Enterprise Gateway on Kubernetes, I stress-tested concurrent kernel launches. In August 2019 I shared a test with the Jupyter community: the gateway struggled to handle 30 concurrent starts, even though each actual kernel ran in a separate pod.</p><p>Starting a Spark kernel requires the gateway to run spark-submit, which launches a JVM process. When requests arrive together, those JVMs all compete for resources inside the gateway pod. We had distributed the kernels&#x27; execution resources, but not the resources needed to launch them.</p></section><section id="s2"><h2>Separating the launch request from the launch process</h2><p>More gateway replicas could spread some of the load. But the gateway was responsible for managing kernel connections and session state, so simply increasing its replica count was not straightforward. I discussed two alternatives with the community: launch spark-submit in a separate pod per kernel request, or make the submitter an independent component.</p><p>The approach I introduced and operated at work put a message queue between them. The gateway passes kernel-creation requests into the queue, and separate submitters consume those requests and run spark-submit. This lets us adjust submitter concurrency independently of gateway capacity. The gateway retains responsibility for communicating with the kernels.</p></section><section id="s3"><h2>A queue is not a cure for every problem</h2><p>A message queue does not make the load disappear. It moves expensive execution elsewhere and makes throughput controllable. Requests can still accumulate, so it is worth measuring queue wait separately from kernel startup time. Queue capacity and worker concurrency need limits too.</p><p>Failure deserves attention as well. If a submitter dies after launching a kernel but before recording the result, processing that request again could create a duplicate kernel. A design should preserve a request ID and check for an existing launch before retrying. Successful delivery to the queue is not the same as successful kernel creation.</p></section><figure class="visual"><div class="visual-head"><h3>What changed about the scaling boundary</h3><span class="badge">At a glance</span></div><div class="info-compare"><table aria-label="What changed about the scaling boundary"><thead><tr><th scope="col">Component</th><th scope="col">Launch inside gateway</th><th scope="col">Separate submitters</th></tr></thead><tbody><tr><td data-label="Component">Kernel execution</td><td data-label="Launch inside gateway">Separate pod</td><td data-label="Separate submitters">Separate pod</td></tr><tr><td data-label="Component">spark-submit JVM</td><td data-label="Launch inside gateway">Launch in gateway pod</td><td data-label="Separate submitters">Run in submitter</td></tr><tr><td data-label="Component">Concurrency control</td><td data-label="Launch inside gateway">Bound to gateway resources</td><td data-label="Separate submitters">Concurrency limits per submitter</td></tr><tr><td data-label="Component">Scaling boundary</td><td data-label="Launch inside gateway">Connection management and launches scale together</td><td data-label="Separate submitters">Scale the components independently</td></tr><tr><td data-label="Component">Operational concerns</td><td data-label="Launch inside gateway">Gateway process resources</td><td data-label="Separate submitters">Queue latency, recovery, duplicate launches</td></tr></tbody></table></div><figcaption>It was not the kernel&#x27;s execution location that changed, but the location of the process that launched it.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>Separate the launch path</h3><span class="badge">Mermaid · flow</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+  N[Notebook] --&gt;|Create kernel| G[Enterprise Gateway]
+  G --&gt; Q[Message queue]
+  Q --&gt; S1[Submitter 1]
+  Q --&gt; S2[Submitter 2]
+  S1 --&gt;|spark-submit| K1[Kernel pod 1]
+  S2 --&gt;|spark-submit| K2[Kernel pod 2]
+  G &lt;--&gt;|Kernel connection| K1
+  G &lt;--&gt;|Kernel connection| K2</pre></div><details class="diagram-code"><summary>View Mermaid source</summary><pre>flowchart TD
+  N[Notebook] --&gt;|Create kernel| G[Enterprise Gateway]
+  G --&gt; Q[Message queue]
+  Q --&gt; S1[Submitter 1]
+  Q --&gt; S2[Submitter 2]
+  S1 --&gt;|spark-submit| K1[Kernel pod 1]
+  S2 --&gt;|spark-submit| K2[Kernel pod 2]
+  G &lt;--&gt;|Kernel connection| K1
+  G &lt;--&gt;|Kernel connection| K2</pre></details><figcaption>Connection management and JVM execution can scale independently.</figcaption></figure><section id="s4"><h2>What actually needs to scale?</h2><p>Even distributed systems have bottlenecks. Focusing only on the components executing the work can hide the components responsible for starting it. Kernel execution capacity and kernel launch throughput were two different problems.</p><p>Since then I have considered the path that creates resources or starts work as a scaling boundary of its own.</p></section><blockquote>Kernel execution capacity and kernel launch throughput were two different problems.</blockquote>
+<ul class="article-source"><li><a href="https://discourse.jupyter.org/t/scalable-enterprise-gateway/2014" rel="noopener noreferrer">Jupyter community discussion, August 29, 2019 ↗</a></li><li><a href="https://github.com/jupyter-server/enterprise_gateway/issues/732" rel="noopener noreferrer">Enterprise Gateway Issue #732 ↗</a></li></ul></div>
+</article>
+<aside class="related"><h3>Related reading</h3><ul><li><a href="../jupyter-gateway-session-recovery/index.html">The Jupyter Gateway is down, but the kernel is still alive</a></li><li><a href="../msa-for-etl-pipelines/index.html">MSA for ETL Pipeline Development, and Beyond Polyglot</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>Evan Park</div><div>Things I’ve learned from writing code and doing the work.</div></div></footer>
+</body></html>

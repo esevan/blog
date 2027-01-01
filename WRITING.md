@@ -57,3 +57,7 @@ Use the original author-written date from the selected note's `Created` metadata
 ## Private author review
 
 Verify the facts, actual date, first-person voice, repeated AI phrases, continuous narrative flow, privacy, both language versions, useful visuals and readable comics before author review. Keep feedback, source handling and private audit notes out of the article. Do not publish new writing without Evan's authorization.
+
+## Historical engineering archive
+
+For author-approved retrospective engineering articles, use the relevant project year, not the date of transcription or publication. Set `dateKind: historical` and a January 1 sorting key for that year; display only the year as the design period. Cite the actual dates of public PRs, papers and talks in the text. This does not backdate authorship or apply to ordinary original notes or essays. These explainers use diagrams and meaningful comparisons without comics.

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>멀티 클라우드에서 인증키 없이 연동하기 | Evan’s blog</title>
+<meta name="description" content="AWS와 GCP의 신원을 검증하는 방법은 달랐다. 공통 인증 인터페이스를 구현하면서, 인증 정보를 등록하는 사람의 입장도 생각해야 했다."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="index.html">
+<link rel="alternate" hreflang="en" href="../../en/posts/keyless-multicloud-authentication/index.html">
+<script defer src="../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 이동</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">글 목록</a></li><li><a href="../../design/index.html">디자인 시스템</a></li></ul>
+<div class="lang" aria-label="Language"><a href="index.html" lang="ko" hreflang="ko" aria-current="true">KO</a><a href="../../en/posts/keyless-multicloud-authentication/index.html" lang="en" hreflang="en">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← 글 목록으로</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">설명문</span><span>·</span><span>아키텍처</span><span>·</span><span class="record-date">설계 시기 <time datetime="2023">2023</time></span></div><h1>멀티 클라우드에서 인증키 없이 연동하기</h1><p class="dek">AWS와 GCP의 신원을 검증하는 방법은 달랐다. 공통 인증 인터페이스를 구현하면서, 인증 정보를 등록하는 사람의 입장도 생각해야 했다.</p><p class="article-byline">박은수 (Evan Park)</p></header>
+
+<nav class="toc" aria-label="목차"><span class="toc-title">목차</span><a href="#s1">01 · 인증키 없이 연동하고 싶었다</a><a href="#s2">02 · AWS는 서명된 요청, GCP는 서명된 토큰</a><a href="#s3">03 · 등록하는 사람의 눈에는 다르게 보였다</a><a href="#s4">04 · 다시 만든다면 신원과 권한을 구분할 것 같다</a></nav>
+<div class="prose"><section id="s1"><h2>인증키 없이 연동하고 싶었다</h2><p>분산 키 관리 시스템을 설계하면서 AWS, GCP, Credential 기반 인증 연동을 직접 구현했다. 프로젝트를 리드하면서도 이런 설계는 내가 코드로 확인하고 싶었다.</p><p>AWS와 GCP에서 실행하는 애플리케이션은 이미 클라우드가 관리하는 신원이 있다. 다른 서비스에 접근하기 위해 별도의 장기 인증키까지 발급받는다면 개발자나 운영자가 관리해야 할 비밀이 하나 더 늘어난다. 기존 신원을 증명하는 방식으로 연동하고 싶었다. Credential 방식도 따로 지원하되, 클라우드 신원을 쓸 수 있는 경로에서는 새 장기 키를 배포하지 않는 것이 목표였다.</p></section><section id="s2"><h2>AWS는 서명된 요청, GCP는 서명된 토큰</h2><p>AWS에서는 실행 환경에 부여된 IAM Role의 임시 자격증명으로 STS GetCallerIdentity 요청을 서명한 URL을 생성하도록 했다. 인증 서버가 그 요청을 AWS STS에 전달하면 AWS가 서명을 검증하고 호출 주체의 신원을 반환한다. 원래의 비밀키를 인증 서버로 보낼 필요가 없다. 호출자가 주장하는 이름만 믿는 것과는 다르다. 지금 다시 설계한다면 검증 대상과 유효기간을 제한해 서명된 요청의 재사용 위험도 함께 관리하고 싶다.</p><p>GCP에서는 Google이 발행하는 OIDC ID Token을 사용했다. 인증 서버가 Google의 공개키로 JWT 서명을 검증할 수 있어서 매 인증마다 Google API를 호출할 필요는 없다. 발행자(iss), 대상(aud), 만료(exp)도 확인해야 한다. 공개키를 영구히 저장하는 것은 피하고 HTTP 응답의 Cache-Control 수명에 맞춰 받아오는 방식으로 인증서 캐시를 관리했다.</p><p>두 방식의 차이는 공통 인터페이스 뒤에 두었다. AWS의 경우 검증 요청에 필요한 네트워크 호출이 생기고, GCP의 경우 키 캐시가 있으면 로컬에서 토큰을 검증할 수 있다. 캐시 갱신과 키 회전 실패 역시 다룰 일이다. 어느 경우든 신원 확인에 성공했다고 해서 그것만으로 서비스 접근 권한을 부여할 수는 없다.</p></section><section id="s3"><h2>등록하는 사람의 눈에는 다르게 보였다</h2><p>구현 자체보다 의외로 어려웠던 일이 인증 정보를 어떻게 등록할지 정하는 것이었다. Keyless 인증 정보 등록 화면을 처음에는 사람들이 잘 이해하지 못했다. 클라우드에서 이미 보고 있는 Service Account 이름을 등록할 수 있게 바꿨고, GCP에서는 토큰의 이메일 정보를 인증 주체와 연결했다.</p><p>그때 고려해야 할 제약이 하나 더 있었다. 연동되는 GCP 인프라와 내가 관리하는 시스템은 별개였다. 다른 프로젝트에 있는 Service Account를 내 시스템이 IAM API로 조회할 권한은 없었다. 사용자에게 익숙한 계정 이름을 받는 선택은 그 권한 경계 안에서 연동하기 쉽게 만드는 방법이기도 했다.</p></section><figure class="visual"><div class="visual-head"><h3>신원 증명은 다르고, 권한 판단은 같다</h3><span class="badge">한눈에 보기</span></div><div class="info-compare"><table aria-label="신원 증명은 다르고, 권한 판단은 같다"><thead><tr><th scope="col">인증 방식</th><th scope="col">신원 검증</th><th scope="col">설계할 부분</th></tr></thead><tbody><tr><td data-label="인증 방식">AWS IAM</td><td data-label="신원 검증">서명된 GetCallerIdentity 요청을 STS에서 검증</td><td data-label="설계할 부분">외부 호출 비용·유효기간·서비스 권한 매핑</td></tr><tr><td data-label="인증 방식">Google OIDC</td><td data-label="신원 검증">Google 공개키로 ID Token 로컬 검증</td><td data-label="설계할 부분">공개키 갱신·토큰 대상·고유 주체 매핑</td></tr><tr><td data-label="인증 방식">Credential</td><td data-label="신원 검증">별도의 등록 자격증명 검증</td><td data-label="설계할 부분">발급·보관·회전과 서비스 권한 매핑</td></tr></tbody></table></div><figcaption>AWS와 GCP의 인증 비용을 같은 방법으로 줄일 수는 없다. 대신 인증 이후의 권한 판단은 공통화할 수 있다.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>클라우드별 검증과 공통 권한 검사</h3><span class="badge">Mermaid · 흐름</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+  A[AWS 애플리케이션] --&gt; B[서명된 STS 요청]
+  B --&gt; C[AWS STS 검증]
+  D[GCP 애플리케이션] --&gt; E[OIDC ID Token]
+  E --&gt; F[서명 및 클레임 검증]
+  G[Google 공개키 캐시] --&gt; F
+  C --&gt; H[검증된 신원]
+  F --&gt; H
+  H --&gt; I{등록된 서비스 권한?}
+  I -- 예 --&gt; J[서비스 요청 허용]
+  I -- 아니오 --&gt; K[접근 거부]</pre></div><details class="diagram-code"><summary>Mermaid 원본 보기</summary><pre>flowchart TD
+  A[AWS 애플리케이션] --&gt; B[서명된 STS 요청]
+  B --&gt; C[AWS STS 검증]
+  D[GCP 애플리케이션] --&gt; E[OIDC ID Token]
+  E --&gt; F[서명 및 클레임 검증]
+  G[Google 공개키 캐시] --&gt; F
+  C --&gt; H[검증된 신원]
+  F --&gt; H
+  H --&gt; I{등록된 서비스 권한?}
+  I -- 예 --&gt; J[서비스 요청 허용]
+  I -- 아니오 --&gt; K[접근 거부]</pre></details><figcaption>증명된 주체를 공통 권한 검사에 넘기는 흐름. 계정 등록은 검증 과정과 별개의 권한 부여 행위다.</figcaption></figure><section id="s4"><h2>다시 만든다면 신원과 권한을 구분할 것 같다</h2><p>돌아보면 서비스 계정의 이메일보다 OIDC 토큰의 sub를 내부 식별자로 쓰는 편이 낫다. 이메일은 계정이 삭제되고 같은 이름으로 재생성되면 다시 쓰일 수 있지만, Google이 발행한 서비스 계정 토큰의 sub는 그 계정의 고유 ID다.</p><p>그렇다고 다른 프로젝트의 IAM을 조회하는 권한을 받아올 필요는 없다. 유효한 토큰이 제시되면 그 안에서 sub를 확인할 수 있다. 문제는 그 ID를 누가 어떤 서비스 권한에 연결할 수 있느냐는 것이다. 등록된 이름으로 처음 들어온 토큰의 sub를 무조건 기억하는 것이 아니라, 권한 있는 관리자가 검증된 신원을 등록하도록 하고 싶다. 사용자에게 보이는 이름은 그대로 두면서 내부 권한의 기준을 바꾸는 셈이다.</p><p>인증 방식은 안전하게 설계해야 하고, 등록 과정은 사용하는 사람이 이해할 수 있어야 한다. 당시에는 그 두 요구를 함께 만족시키는 데에도 꽤 많은 설계가 필요했다.</p></section><blockquote>클라우드마다 다른 인증 방식을 다루면서도, 사용하는 사람에게 그 복잡성을 그대로 넘기고 싶지는 않았다.</blockquote>
+<ul class="article-source"><li><a href="https://docs.aws.amazon.com/STS/latest/APIReference/API_GetCallerIdentity.html" rel="noopener noreferrer">AWS STS · GetCallerIdentity ↗</a></li><li><a href="https://cloud.google.com/iam/docs/workload-identity-federation-with-other-clouds" rel="noopener noreferrer">Google Cloud · AWS Workload Identity Federation ↗</a></li><li><a href="https://developers.google.com/identity/openid-connect/openid-connect" rel="noopener noreferrer">Google · OpenID Connect ↗</a></li><li><a href="https://cloud.google.com/docs/authentication/token-types#service_account_id_tokens" rel="noopener noreferrer">Google Cloud · 서비스 계정 ID Token ↗</a></li><li><a href="https://www.youtube.com/watch?v=lHx8-XStvWM" rel="noopener noreferrer">관련 발표 · 멀티 클라우드를 아우르는 힘, GCP의 인증 전략 알아보기 ↗</a></li></ul></div>
+</article>
+<aside class="related"><h3>함께 읽으면 좋은 글</h3><ul><li><a href="../multi-region-key-rotation/index.html">멀티 리전에서 키를 바꾸는 순서</a></li><li><a href="../jupyter-gateway-session-recovery/index.html">Jupyter Gateway가 죽어도 커널은 살아 있다</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>박은수 (Evan Park)</div><div>개발하고 일하면서 배운 것들.</div></div></footer>
+</body></html>

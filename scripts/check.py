@@ -49,6 +49,24 @@ for p, parsed in pages.items():
         if u.scheme or u.netloc:
             if ref not in {
                 "https://www.cncf.co.kr/blog/adr-guide/",
+                "https://2020.middleware-conference.org/conference-program.html",
+                "https://cloud.google.com/docs/authentication/token-types#service_account_id_tokens",
+                "https://cloud.google.com/iam/docs/workload-identity-federation-with-other-clouds",
+                "https://developers.google.com/identity/openid-connect/openid-connect",
+                "https://discourse.jupyter.org/t/scalable-enterprise-gateway/2014",
+                "https://discourse.jupyter.org/t/why-does-nb2kg-connect-to-the-kernel-via-eg-rather-than-directly/1619",
+                "https://docs.aws.amazon.com/STS/latest/APIReference/API_GetCallerIdentity.html",
+                "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys-manually.html",
+                "https://docs.cloud.google.com/kms/docs/key-states",
+                "https://doi.org/10.1145/3429357.3430523",
+                "https://github.com/jupyter-server/enterprise_gateway/issues/732",
+                "https://github.com/jupyter/nb2kg/pull/42",
+                "https://github.com/jupyter/notebook/pull/4777",
+                "https://ssdc2022.sdc-korea.com/sessions?lang=ENG",
+                "https://www.ssdc.kr/sessions?lang=KOR",
+                "https://www.ssdc.kr/stream",
+                "https://www.ssdc.kr/stream?lang=KOR",
+                "https://www.youtube.com/watch?v=lHx8-XStvWM",
                 "https://ricomariani.medium.com/the-pit-of-success-cfefc6cb64c8",
                 "https://www.aboutamazon.com/news/company-news/2016-letter-to-shareholders",
                 "https://api.pageplace.de/preview/DT0400.9780135896501_A41640626/preview-9780135896501_A41640626.pdf#page=60",
@@ -67,12 +85,14 @@ for p, parsed in pages.items():
             self_link=pages[target].alts.get(parsed.lang)
             if not self_link or (target.parent/self_link).resolve()!=p:
                 errors.append(f"{p}: alternate {lang} is not reciprocal")
-expected_dates=[a["date"] for a in sorted(articles,key=lambda a:(a["date"],a["slug"]),reverse=True)]
+def displayed_date(a):
+    return a["date"][:4] if a.get("dateKind")=="historical" else a["date"]
+expected_dates=[displayed_date(a) for a in sorted(articles,key=lambda a:(a["date"],a["slug"]),reverse=True)]
 for loc in ("", "en/"):
     if pages[(docs/loc/"index.html").resolve()].dates!=expected_dates:errors.append(f"{loc}index: dates/order differ from original dates")
 for a in articles:
     try:
-        if date.fromisoformat(a["date"]).isoformat()!=a["date"] or a.get("dateKind") not in ("note","conversation"):
+        if date.fromisoformat(a["date"]).isoformat()!=a["date"] or a.get("dateKind") not in ("note","conversation","historical") or (a.get("dateKind")=="historical" and not a["date"].endswith("-01-01")):
             errors.append(f"{a['slug']}: original date metadata incomplete")
     except (ValueError, TypeError, KeyError):errors.append(f"{a.get('slug')}: malformed original date")
     forbidden={"adapted","adaptationDate","publishedDate","publishedAt","updatedAt","revisionDate","evidence"}
@@ -80,7 +100,7 @@ for a in articles:
         errors.append(f"{a['slug']}: unexpected edit-date or disclaimer field")
     for loc in ("", "en/"):
         page=pages[(docs/loc/"posts"/a["slug"]/"index.html").resolve()]
-        if page.dates!=[a["date"]]:errors.append(f"{a['slug']} {loc}: expected exactly the original date")
+        if page.dates!=[displayed_date(a)]:errors.append(f"{a['slug']} {loc}: expected exactly the original date")
     ko,en=a["ko"],a["en"]
     if set(ko)!=set(en):errors.append(f"{a['slug']}: locale fields differ")
     if len(ko["sections"])!=len(en["sections"]):errors.append(f"{a['slug']}: section count differs")

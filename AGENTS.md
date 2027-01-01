@@ -41,3 +41,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory docs
 - `fonts/nanum-pen-script/`: upstream unmodified font and OFL license; generated SVG outlines avoid web-font dependencies.
 - `EDITORIAL_BACKLOG.md`, `.preview/`, `.venv/`: local-only ignored files; never commit them.
 - `design-reference/`: tracked non-deployed reference. It is still publicly visible in GitHub, so audit the image and text as public content; use it rather than reinventing the brand.
+
+## Historical engineering archive
+
+For author-approved retrospective engineering articles, use the relevant project year, not the date of transcription or publication. Set `dateKind: historical` and a January 1 sorting key for that year; display only the year as the design period. Cite the actual dates of public PRs, papers and talks in the text. This does not backdate authorship or apply to ordinary original notes or essays. These explainers use diagrams and meaningful comparisons without comics.

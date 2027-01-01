@@ -3738,5 +3738,1105 @@
       "comicIntro": "Turtle goes to a meeting.",
       "quote": "How many more decisions can the people doing the work make themselves?"
     }
+  },
+  {
+    "slug": "jupyter-gateway-session-recovery",
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2019-01-01",
+    "dateKind": "historical",
+    "cover": "archive-gateway.svg",
+    "ko": {
+      "title": "Jupyter Gateway가 죽어도 커널은 살아 있다",
+      "summary": "Gateway의 생명주기와 커널의 생명주기를 분리하고, 세션 복구와 WebSocket 재연결을 구현하며 배운 것들.",
+      "alt": "Gateway 재생성 후 외부 저장소의 세션 정보를 이용해 실행 중인 원격 커널에 다시 연결하는 구조",
+      "caption": "실행 중인 커널을 살려 두는 것과 그 커널에 다시 연결하는 것은 서로 다른 문제다.",
+      "sections": [
+        {
+          "title": "커널은 살아 있는데 Notebook은 멈췄다",
+          "paragraphs": [
+            "2019년에는 Kubernetes 위에서 Jupyter Enterprise Gateway를 운영하고 있었다. Notebook 서버가 Gateway에 WebSocket으로 연결하고, Gateway는 별도 Pod에서 실행되는 원격 커널과 ZeroMQ로 통신하는 구조였다.",
+            "Gateway를 재시작해도 원격 커널은 살아 있을 수 있다. 그런데 Notebook에서는 코드가 실행 중인 것처럼 보이면서 더 이상 출력을 받지 못하는 문제가 있었다. 커널을 다시 띄우면 되지 않냐고 생각할 수도 있겠지만, 메모리에 올려 둔 데이터와 계산 중이던 작업을 날리는 건 꽤 아까운 일이다."
+          ]
+        },
+        {
+          "title": "Stateful Gateway를 어떻게 배포할 것인가",
+          "paragraphs": [
+            "Gateway에 커널과 연결 상태가 남아 있으니 단순히 Replica 수를 늘린다고 문제가 해결되지는 않는다. 다른 Gateway가 요청을 받아도 해당 커널을 관리하는 객체가 없다면 연결 정보를 알 수 없다.",
+            "나는 배포 전략을 Recreate로 설정하고 커널 세션 정보를 외부 저장소에 남기도록 구성했다. 기존 Gateway를 종료한 뒤 새 Gateway를 띄우면, 이전 세션 정보로 살아 있는 커널과의 연결을 복구하는 방식이다. 커널의 Python 객체를 저장하는 것이 아니라 커널을 다시 찾고 통신하는 데 필요한 메타데이터를 저장한다.",
+            "이 방식은 Gateway 교체 중 잠깐의 연결 단절을 감수한다. 여러 Gateway를 동시에 서비스하는 것보다 관리할 상태가 단순하지만, Gateway 자체를 무중단 서비스로 만들지는 않는다. 원격 커널까지 종료됐다면 세션 정보만으로 그 안의 계산 상태를 되살릴 수도 없다."
+          ]
+        },
+        {
+          "title": "WebSocket은 누가 다시 연결하지?",
+          "paragraphs": [
+            "세션 정보를 복구하더라도 Notebook에서 Gateway로 연결하는 WebSocket은 이미 끊어졌을 수 있다. 브라우저와 Notebook 사이의 WebSocket이 살아 있다는 사실만으로 그 뒤의 연결도 살아 있다고 가정하면 안 된다.",
+            "그래서 Notebook과 Gateway 사이의 연결이 끊겼을 때 다시 연결을 시도하도록 NB2KG를 수정했다. 커널에 반복적으로 숫자를 출력하는 코드를 실행한 상태에서 Gateway를 종료하고, 출력이 다시 들어오는지 확인했다. 공개 PR에 남긴 테스트에서는 34까지 보이던 출력이 복구 후 95부터 다시 나타났다. 커널의 실행은 계속됐지만 단절 기간의 출력이 모두 복원된 것은 아니었다.",
+            "이 수정은 2019년 7월 22일 NB2KG에 머지됐고, 8월 7일에는 Jupyter Notebook의 Gateway 연동 코드에도 반영됐다."
+          ]
+        },
+        {
+          "title": "무엇을 복구해야 하는가",
+          "paragraphs": [
+            "이 설계를 하면서 서비스의 가용성을 Gateway가 살아 있느냐 하나로 판단하기 어렵다는 걸 느꼈다. 커널의 실행 상태를 유지하는 것, 연결에 필요한 메타데이터를 복구하는 것, 사용자에게 출력을 전달하는 것은 각각 다른 생명주기를 갖는다.",
+            "모든 컴포넌트를 무상태로 만들 수 있으면 편하겠지만, 그보다 먼저 어떤 상태가 어느 컴포넌트에 있어야 하는지 정하는 게 중요하다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "세 가지 복구 대상",
+        "columns": [
+          "상태",
+          "복구 방법",
+          "복구의 한계"
+        ],
+        "rows": [
+          [
+            "커널 실행 상태",
+            "Gateway와 별도 프로세스로 유지",
+            "커널 자체가 죽으면 메모리 상태 유실"
+          ],
+          [
+            "커널 연결 메타데이터",
+            "외부 저장소에서 새 Gateway로 복구",
+            "실행 중인 원격 커널이 필요"
+          ],
+          [
+            "WebSocket 통신",
+            "Notebook에서 Gateway로 재연결",
+            "단절 중 출력의 재전송은 별도 문제"
+          ]
+        ],
+        "caption": "커널, 세션 정보, 사용자 연결을 분리하면 장애가 어디까지 전파되는지 이해하기 쉽다."
+      },
+      "diagram": {
+        "heading": "Gateway 재생성 이후 연결 복구",
+        "code": "flowchart TD\n  N[Notebook 서버] -->|WebSocket| G[기존 Gateway]\n  G <-->|ZeroMQ| K[실행 중인 원격 커널]\n  G -->|세션 정보 저장| S[(외부 저장소)]\n  G -->|종료 후 재생성| R[새 Gateway]\n  S -->|세션 정보 복구| R\n  N -->|WebSocket 재연결| R\n  R <-->|기존 커널과 재연결| K",
+        "caption": "Gateway를 교체하더라도 원격 커널이 살아 있다면 외부 세션 정보로 연결을 복구할 수 있다."
+      },
+      "quote": "커널의 생명주기와 커널에 연결하는 통로의 생명주기는 다르다.",
+      "sourceLinks": [
+        {
+          "label": "2019년 Jupyter 커뮤니티의 Gateway 아키텍처 논의",
+          "url": "https://discourse.jupyter.org/t/why-does-nb2kg-connect-to-the-kernel-via-eg-rather-than-directly/1619"
+        },
+        {
+          "label": "NB2KG PR #42: WebSocket 연결 복구 및 테스트",
+          "url": "https://github.com/jupyter/nb2kg/pull/42"
+        },
+        {
+          "label": "Jupyter Notebook PR #4777: Gateway 재연결",
+          "url": "https://github.com/jupyter/notebook/pull/4777"
+        }
+      ]
+    },
+    "en": {
+      "title": "The Jupyter Gateway is down, but the kernel is still alive",
+      "summary": "What I learned separating the lifecycles of the gateway and its kernels, recovering sessions, and reconnecting WebSockets.",
+      "alt": "A replacement Gateway retrieves session metadata from external storage to reconnect to a running remote kernel",
+      "caption": "Keeping a kernel running and reconnecting to it are two separate problems.",
+      "sections": [
+        {
+          "title": "The kernel was alive, but the notebook was stuck",
+          "paragraphs": [
+            "In 2019, I was operating Jupyter Enterprise Gateway on Kubernetes. A Notebook server connected to the Gateway over a WebSocket, and the Gateway communicated with remote kernels running in separate pods over ZeroMQ.",
+            "A remote kernel could survive a Gateway restart. Yet the notebook could appear to be executing code without receiving any more output. I could restart the kernel, of course, but throwing away the data in memory and the computation already under way seemed wasteful."
+          ]
+        },
+        {
+          "title": "Deploying a stateful gateway",
+          "paragraphs": [
+            "Increasing the replica count was not enough. The Gateway held kernel and connection state. A different Gateway receiving a request would not know how to reach a kernel if it had no corresponding kernel manager.",
+            "I configured a Recreate deployment strategy and persisted kernel session metadata to external storage. When the replacement Gateway started, it could use the previous session information to reconnect to a surviving kernel. The persisted data was not a copy of the Python objects inside that kernel; it was the metadata required to find and communicate with it again.",
+            "This approach accepted a brief connection interruption during replacement. It kept state management simpler than serving through multiple Gateway instances at once, but it did not make the Gateway itself continuously available. If a remote kernel had also terminated, session metadata alone could not restore its computational state."
+          ]
+        },
+        {
+          "title": "Who reconnects the WebSocket?",
+          "paragraphs": [
+            "Recovering the session metadata did not guarantee that the Notebook server still had an open WebSocket to the Gateway. A live WebSocket between the browser and the Notebook server did not imply that the next connection in the chain was also alive.",
+            "I modified NB2KG to retry the connection when it lost the Gateway. I tested it by running a cell that printed numbers repeatedly, shutting down the Gateway, and watching for output to resume. In the test recorded in the public pull request, the output jumped from 34 to 95 after recovery. The kernel had kept running, but output produced during the interruption was not replayed in full.",
+            "The change was merged into NB2KG on July 22, 2019, and then into Jupyter Notebook's Gateway integration on August 7."
+          ]
+        },
+        {
+          "title": "What actually needs to recover?",
+          "paragraphs": [
+            "Working on this made it difficult for me to judge availability simply by asking whether the Gateway was up. Preserving the kernel's execution state, recovering connection metadata, and delivering output to the user all had different lifecycles.",
+            "Making every component stateless would be convenient, but the first question is which component should own each piece of state."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "Three things to recover",
+        "columns": [
+          "State",
+          "Recovery approach",
+          "Recovery limits"
+        ],
+        "rows": [
+          [
+            "Kernel execution state",
+            "Keep the kernel in a separate process",
+            "Kernel termination loses in-memory state"
+          ],
+          [
+            "Kernel connection metadata",
+            "Restore it from external storage",
+            "Requires a surviving remote kernel"
+          ],
+          [
+            "WebSocket communication",
+            "Reconnect Notebook to the Gateway",
+            "Replaying missed output is a separate problem"
+          ]
+        ],
+        "caption": "Separating kernel state, session metadata, and user communication clarifies how failures propagate."
+      },
+      "diagram": {
+        "heading": "Reconnecting after Gateway replacement",
+        "code": "flowchart TD\n  N[Notebook server] -->|WebSocket| G[Original Gateway]\n  G <-->|ZeroMQ| K[Running remote kernel]\n  G -->|Persist session metadata| S[(External storage)]\n  G -->|Terminate and recreate| R[Replacement Gateway]\n  S -->|Restore session metadata| R\n  N -->|Reconnect WebSocket| R\n  R <-->|Reconnect to existing kernel| K",
+        "caption": "If the remote kernel survives, the replacement Gateway can recover its connection using persisted session metadata."
+      },
+      "quote": "A kernel's lifecycle is different from that of the connection used to reach it.",
+      "sourceLinks": [
+        {
+          "label": "2019 Jupyter community discussion on Gateway architecture",
+          "url": "https://discourse.jupyter.org/t/why-does-nb2kg-connect-to-the-kernel-via-eg-rather-than-directly/1619"
+        },
+        {
+          "label": "NB2KG PR #42: WebSocket recovery and test",
+          "url": "https://github.com/jupyter/nb2kg/pull/42"
+        },
+        {
+          "label": "Jupyter Notebook PR #4777: Reconnecting to the Gateway",
+          "url": "https://github.com/jupyter/notebook/pull/4777"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "separating-spark-submit-from-gateway",
+      "secure-volume-hot-plugging"
+    ]
+  },
+  {
+    "slug": "separating-spark-submit-from-gateway",
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2019-01-01",
+    "dateKind": "historical",
+    "cover": "archive-spark.svg",
+    "ko": {
+      "title": "Spark Submit을 Gateway 밖으로 빼기",
+      "summary": "커널은 이미 분산되어 있었지만, 커널을 띄우는 JVM은 한 Pod에 몰리고 있었다.",
+      "alt": "Gateway와 Spark Submitter가 메시지 큐로 분리된 실행 구조",
+      "caption": "Gateway는 실행 요청을 전달하고 Submitter는 JVM 실행을 맡는다.",
+      "sections": [
+        {
+          "title": "커널을 띄우는 과정부터 병목이었다",
+          "paragraphs": [
+            "Jupyter Enterprise Gateway를 Kubernetes에서 운영하면서 커널의 동시 시작을 부하 테스트했다. 2019년 8월 커뮤니티에 공유한 테스트는 30개의 동시 시작 요청을 Gateway가 제대로 처리하지 못하는 상황이었다. 실제 커널은 각각 별도의 Pod에서 실행되고 있었는데도 말이다.",
+            "Spark 커널을 생성하기 위해 Gateway가 spark-submit을 실행하면 JVM 프로세스가 생긴다. 요청이 몰리면 이 JVM들도 Gateway Pod 안에 몰린다. 커널의 실행 자원을 분리했지만, 그 커널을 띄우는 데 필요한 자원은 여전히 한곳에 있었던 것이다."
+          ]
+        },
+        {
+          "title": "실행 요청과 실행 프로세스의 분리",
+          "paragraphs": [
+            "Gateway를 늘릴 수 있다면 어느 정도 부하를 분산할 수 있다. 하지만 Gateway는 커널 연결과 세션 상태를 관리하는 컴포넌트라 단순히 복제 수를 늘리기 어려웠다. 각 커널 시작 요청마다 별도 Pod에서 spark-submit을 실행하는 방식과 Submitter를 별도 컴포넌트로 두는 방식을 커뮤니티에서 논의했다.",
+            "내가 회사에서 도입해 운영한 방식은 메시지 큐를 사이에 두는 것이었다. Gateway가 커널 생성 요청을 큐에 전달하고 별도의 Submitter가 이를 받아 spark-submit을 실행하도록 했다. 이렇게 하면 Gateway의 규모와 Submitter의 동시 실행 수를 별개로 조절할 수 있다. Gateway가 커널과 통신하는 역할은 그대로 남겨둔다."
+          ]
+        },
+        {
+          "title": "큐를 놓는다고 모든 문제가 해결되지는 않는다",
+          "paragraphs": [
+            "메시지 큐는 부하를 없애는 장치가 아니다. 무거운 실행을 다른 곳에 맡기고 처리량을 제어할 수 있도록 만드는 장치다. 요청이 처리되지 않고 쌓일 수도 있으니 큐 대기 시간과 커널 준비 시간을 나누어 보는 것이 중요하다. 대기열이나 실행 동시성의 한계도 정해야 한다.",
+            "한 가지 더 생각할 것은 실패다. Submitter가 실행 요청을 보낸 뒤 결과를 기록하기 전에 죽는 경우 같은 요청의 재처리로 커널이 중복 생성될 수 있다. 요청 ID를 유지하고 기존 실행 여부를 확인한 뒤 재시도하는 식으로 설계해야 한다. 큐 전달 자체가 성공했다고 해서 커널 생성까지 성공한 것은 아니다."
+          ]
+        },
+        {
+          "title": "확장해야 할 것은 어디인가",
+          "paragraphs": [
+            "이미 분산된 시스템에서도 병목은 남는다. 실행하는 컴포넌트만 살펴보면 실행을 시작하는 컴포넌트를 놓치기 쉽다. 커널의 실행 용량과 커널을 생성하는 처리량은 서로 다른 문제였다.",
+            "이 경험 이후에는 리소스를 만들거나 작업을 실행하는 요청 경로도 독립적인 확장 단위로 볼 필요가 있다고 생각했다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "확장 단위의 변화",
+        "columns": [
+          "구성",
+          "Gateway 내부 실행",
+          "Submitter 분리"
+        ],
+        "rows": [
+          [
+            "커널 실행",
+            "별도 Pod",
+            "별도 Pod"
+          ],
+          [
+            "spark-submit JVM",
+            "Gateway Pod 내 생성",
+            "Submitter에서 실행"
+          ],
+          [
+            "동시 실행 제어",
+            "Gateway 자원 한계에 묶임",
+            "Submitter별 동시성 제한"
+          ],
+          [
+            "확장 단위",
+            "연결 관리와 실행 요청이 함께 확장",
+            "두 컴포넌트를 독립적으로 확장"
+          ],
+          [
+            "추가 운영 고려",
+            "Gateway 프로세스 자원",
+            "큐 지연, 실패 복구, 중복 실행 방지"
+          ]
+        ],
+        "caption": "커널 실행 위치를 바꾼 것이 아니라 커널을 생성하는 프로세스의 위치를 바꾼 것이다."
+      },
+      "diagram": {
+        "heading": "실행을 분리한 구조",
+        "code": "flowchart TD\n  N[Notebook] -->|커널 생성 요청| G[Enterprise Gateway]\n  G --> Q[메시지 큐]\n  Q --> S1[Submitter 1]\n  Q --> S2[Submitter 2]\n  S1 -->|spark-submit| K1[Kernel Pod 1]\n  S2 -->|spark-submit| K2[Kernel Pod 2]\n  G <-->|커널 연결| K1\n  G <-->|커널 연결| K2",
+        "caption": "Gateway의 연결 관리와 JVM 실행 부하의 확장 단위를 분리했다."
+      },
+      "quote": "커널의 실행 용량과 커널을 생성하는 처리량은 서로 다른 문제였다.",
+      "sourceLinks": [
+        {
+          "label": "2019년 8월 29일 Jupyter 커뮤니티 논의",
+          "url": "https://discourse.jupyter.org/t/scalable-enterprise-gateway/2014"
+        },
+        {
+          "label": "Enterprise Gateway Issue #732",
+          "url": "https://github.com/jupyter-server/enterprise_gateway/issues/732"
+        }
+      ]
+    },
+    "en": {
+      "title": "Moving Spark Submit out of the Gateway",
+      "summary": "The kernels were already distributed. The JVMs launching them were still crowded into one pod.",
+      "alt": "A message queue separates the gateway from Spark submitters",
+      "caption": "The gateway forwards launch requests; submitters take on JVM execution.",
+      "sections": [
+        {
+          "title": "The bottleneck was in launching kernels",
+          "paragraphs": [
+            "While operating Jupyter Enterprise Gateway on Kubernetes, I stress-tested concurrent kernel launches. In August 2019 I shared a test with the Jupyter community: the gateway struggled to handle 30 concurrent starts, even though each actual kernel ran in a separate pod.",
+            "Starting a Spark kernel requires the gateway to run spark-submit, which launches a JVM process. When requests arrive together, those JVMs all compete for resources inside the gateway pod. We had distributed the kernels' execution resources, but not the resources needed to launch them."
+          ]
+        },
+        {
+          "title": "Separating the launch request from the launch process",
+          "paragraphs": [
+            "More gateway replicas could spread some of the load. But the gateway was responsible for managing kernel connections and session state, so simply increasing its replica count was not straightforward. I discussed two alternatives with the community: launch spark-submit in a separate pod per kernel request, or make the submitter an independent component.",
+            "The approach I introduced and operated at work put a message queue between them. The gateway passes kernel-creation requests into the queue, and separate submitters consume those requests and run spark-submit. This lets us adjust submitter concurrency independently of gateway capacity. The gateway retains responsibility for communicating with the kernels."
+          ]
+        },
+        {
+          "title": "A queue is not a cure for every problem",
+          "paragraphs": [
+            "A message queue does not make the load disappear. It moves expensive execution elsewhere and makes throughput controllable. Requests can still accumulate, so it is worth measuring queue wait separately from kernel startup time. Queue capacity and worker concurrency need limits too.",
+            "Failure deserves attention as well. If a submitter dies after launching a kernel but before recording the result, processing that request again could create a duplicate kernel. A design should preserve a request ID and check for an existing launch before retrying. Successful delivery to the queue is not the same as successful kernel creation."
+          ]
+        },
+        {
+          "title": "What actually needs to scale?",
+          "paragraphs": [
+            "Even distributed systems have bottlenecks. Focusing only on the components executing the work can hide the components responsible for starting it. Kernel execution capacity and kernel launch throughput were two different problems.",
+            "Since then I have considered the path that creates resources or starts work as a scaling boundary of its own."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "What changed about the scaling boundary",
+        "columns": [
+          "Component",
+          "Launch inside gateway",
+          "Separate submitters"
+        ],
+        "rows": [
+          [
+            "Kernel execution",
+            "Separate pod",
+            "Separate pod"
+          ],
+          [
+            "spark-submit JVM",
+            "Launch in gateway pod",
+            "Run in submitter"
+          ],
+          [
+            "Concurrency control",
+            "Bound to gateway resources",
+            "Concurrency limits per submitter"
+          ],
+          [
+            "Scaling boundary",
+            "Connection management and launches scale together",
+            "Scale the components independently"
+          ],
+          [
+            "Operational concerns",
+            "Gateway process resources",
+            "Queue latency, recovery, duplicate launches"
+          ]
+        ],
+        "caption": "It was not the kernel's execution location that changed, but the location of the process that launched it."
+      },
+      "diagram": {
+        "heading": "Separate the launch path",
+        "code": "flowchart TD\n  N[Notebook] -->|Create kernel| G[Enterprise Gateway]\n  G --> Q[Message queue]\n  Q --> S1[Submitter 1]\n  Q --> S2[Submitter 2]\n  S1 -->|spark-submit| K1[Kernel pod 1]\n  S2 -->|spark-submit| K2[Kernel pod 2]\n  G <-->|Kernel connection| K1\n  G <-->|Kernel connection| K2",
+        "caption": "Connection management and JVM execution can scale independently."
+      },
+      "quote": "Kernel execution capacity and kernel launch throughput were two different problems.",
+      "sourceLinks": [
+        {
+          "label": "Jupyter community discussion, August 29, 2019",
+          "url": "https://discourse.jupyter.org/t/scalable-enterprise-gateway/2014"
+        },
+        {
+          "label": "Enterprise Gateway Issue #732",
+          "url": "https://github.com/jupyter-server/enterprise_gateway/issues/732"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "jupyter-gateway-session-recovery",
+      "msa-for-etl-pipelines"
+    ]
+  },
+  {
+    "slug": "secure-volume-hot-plugging",
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2020-01-01",
+    "dateKind": "historical",
+    "cover": "archive-volume.svg",
+    "ko": {
+      "title": "실행 중인 컨테이너에 스토리지를 안전하게 붙이기",
+      "summary": "컨테이너를 다시 띄우지 않고 외부 볼륨을 연결하려면, 마운트 권한과 애플리케이션의 권한부터 분리해야 했다.",
+      "alt": "애플리케이션과 볼륨 연결을 담당하는 사이드카의 역할 분리",
+      "caption": "실행 중인 애플리케이션의 수명과 스토리지 연결 작업의 수명을 분리했다.",
+      "sections": [
+        {
+          "title": "컨테이너는 이미 실행 중이다",
+          "paragraphs": [
+            "Notebook처럼 사용자가 코드를 실행하고 있으면, 컨테이너를 다시 띄운다는 말이 그리 가볍지 않다. 메모리에 읽어 둔 데이터와 변수도 사라질 수 있기 때문이다. 당시 컨테이너 기반 플랫폼을 만들면서 나는 상태를 가진 애플리케이션에 외부 스토리지를 어떻게 연결할지 고민했다.",
+            "시작할 때 볼륨이 정해져 있다면 배포 명세에 포함하면 된다. 문제는 NFS나 NAS 같은 스토리지가 나중에 필요해질 때였다. 실행 중인 컨테이너를 교체하지 않고 저장소를 연결할 수 있어야 했다."
+          ]
+        },
+        {
+          "title": "마운트를 할 수 있다는 것과 해야 한다는 것",
+          "paragraphs": [
+            "컨테이너 안에서 필요한 볼륨을 직접 마운트 할 수 있는 권한을 부여하는 방법은 단순해 보인다. 하지만 일반적인 코드 실행 권한과 스토리지 연결에 필요한 시스템 권한은 범위가 다르다. 사용자가 코드를 자유롭게 실행하는 환경이라면 특히 그렇다.",
+            "나는 필요한 데이터를 읽고 쓰는 애플리케이션과 볼륨의 연결 작업을 처리할 별도 컴포넌트의 책임을 나눴다. 사이드카 패턴을 적용한 이유가 여기에 있다. 애플리케이션의 권한을 포괄적으로 확대하는 대신, 연결 작업을 별도의 경로로 다루는 방식이다."
+          ]
+        },
+        {
+          "title": "볼륨이 붙는 것이 끝은 아니다",
+          "paragraphs": [
+            "운영 관점에서 중요한 건 연결 요청이 실패했을 때의 동작이다. 어느 주체가 어떤 저장소를 연결할 수 있는지, 요청을 중복으로 받으면 어떻게 처리할지, 연결을 해제할 때 아직 데이터를 사용하고 있다면 어떻게 할지까지 생각해야 한다.",
+            "사이드카라는 배치 형태 자체가 격리를 보장하는 건 아니다. 네임스페이스와 권한의 경계를 명확히 하고, 애플리케이션에 필요한 접근 범위만 열어두는 설계가 함께 가야 한다. 새 컴포넌트를 추가한 만큼 그 컴포넌트의 장애와 권한도 관리해야 한다."
+          ]
+        },
+        {
+          "title": "배운 것을 논문으로 남기다",
+          "paragraphs": [
+            "우리 접근으로 볼륨 연결 시간을 줄일 수 있었고, 약 1년간의 운영에서 얻은 경험과 함께 ACM/IFIP Middleware 2020 Industry Track 논문으로 정리했다. 2020년 12월 9일 발표했다.",
+            "여기서 내가 중요하게 보는 설계는 동적으로 볼륨을 연결하는 테크닉 하나보다 수명의 분리다. 저장소 하나 추가하려고 계산 중인 애플리케이션까지 같이 교체할 필요는 없다는 것. 그렇다고 모든 애플리케이션에 마운트 권한을 넘겨줄 필요도 없었다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "어떤 책임을 분리할 것인가",
+        "columns": [
+          "설계 선택",
+          "얻는 것",
+          "주의할 점"
+        ],
+        "rows": [
+          [
+            "시작 전에 볼륨 설정",
+            "단순한 배포와 권한 경계",
+            "추가 스토리지는 배포 변경 필요"
+          ],
+          [
+            "애플리케이션이 직접 마운트",
+            "런타임 연결의 유연성",
+            "코드 실행에 불필요한 권한까지 커질 수 있음"
+          ],
+          [
+            "별도 연결 컴포넌트",
+            "실행 수명과 연결 수명 분리",
+            "연결 컴포넌트의 격리·오류·해제 책임 관리"
+          ]
+        ],
+        "caption": "볼륨을 나중에 연결하더라도 시스템 권한을 일반 애플리케이션에 넘길 필요는 없다."
+      },
+      "diagram": {
+        "heading": "사이드카로 연결 책임 분리",
+        "code": "flowchart TD\n  A[스토리지 연결 요청] --> B[볼륨 연결 담당 사이드카]\n  B --> C[허가된 외부 스토리지]\n  C --> D[연결된 볼륨]\n  E[실행 중인 애플리케이션] -->|읽기와 쓰기| D\n  B -. 연결 수명 관리 .-> D",
+        "caption": "논리적 책임의 구분. 애플리케이션은 연결된 데이터를 사용하고 연결 담당 컴포넌트는 볼륨의 수명을 관리한다."
+      },
+      "quote": "볼륨의 수명이 애플리케이션의 수명과 같을 이유는 없었다.",
+      "sourceLinks": [
+        {
+          "label": "Secure Volume Hot-plugging for Containers, ACM Middleware 2020",
+          "url": "https://doi.org/10.1145/3429357.3430523"
+        },
+        {
+          "label": "Middleware 2020 공식 발표 프로그램 (12월 9일)",
+          "url": "https://2020.middleware-conference.org/conference-program.html"
+        }
+      ]
+    },
+    "en": {
+      "title": "Attaching storage to a running container, safely",
+      "summary": "Connecting a volume without replacing a container called for separating the authority to mount it from the authority to use it.",
+      "alt": "Separation of responsibilities between a running application and a volume attachment sidecar",
+      "caption": "The running application's lifecycle is separate from that of its storage attachments.",
+      "sections": [
+        {
+          "title": "The container is already running",
+          "paragraphs": [
+            "Replacing a container is not a trivial operation when someone is running code in a notebook. Data and variables held in memory may disappear. While working on a container-based platform, I looked into how to attach external storage to a stateful application.",
+            "If the required volumes are known at startup, they can be part of the deployment specification. The interesting case is when a user needs storage such as NFS or NAS later. I wanted to attach it without replacing the running container."
+          ]
+        },
+        {
+          "title": "The ability to mount is not the right to mount",
+          "paragraphs": [
+            "Giving a container the permissions to mount storage on its own might look straightforward. But the permissions needed to execute ordinary code differ from those needed to attach storage. That distinction matters particularly when users can run arbitrary code.",
+            "I separated the responsibility of reading and writing data from that of attaching storage. That was the reason for using a sidecar pattern. Rather than broadly elevating the application's privileges, we handled attachment as a separate concern."
+          ]
+        },
+        {
+          "title": "Attachment is only part of the lifecycle",
+          "paragraphs": [
+            "From an operational perspective, the important question is what happens when attachment fails. Who may attach which storage, what happens if the request arrives twice, and how should detachment work if the data is still being used? These are all questions the design has to address.",
+            "A sidecar alone is not an isolation guarantee. The namespace and privilege boundaries need to be explicit, with the application receiving only the access it needs. Adding a component also means taking responsibility for its failures and privileges."
+          ]
+        },
+        {
+          "title": "Putting the experience on paper",
+          "paragraphs": [
+            "Our approach reduced volume attachment time. We captured the lessons from about a year of operation in an ACM/IFIP Middleware 2020 Industry Track paper, which I presented on December 9, 2020.",
+            "What matters to me about the design is the separation of lifecycles rather than just the mechanics of dynamic mounting. Adding a volume need not require replacing an application in the middle of a computation. Nor does every application need the authority to mount a volume."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "Which responsibilities do we separate?",
+        "columns": [
+          "Design choice",
+          "Benefit",
+          "Consideration"
+        ],
+        "rows": [
+          [
+            "Configure volumes at startup",
+            "Simple deployment and privilege boundary",
+            "Adding storage requires a deployment change"
+          ],
+          [
+            "Application mounts storage itself",
+            "Flexible runtime attachment",
+            "Code execution can inherit unnecessary privileges"
+          ],
+          [
+            "Separate attachment component",
+            "Independent application and attachment lifecycles",
+            "Manage attachment isolation, errors and detachment"
+          ]
+        ],
+        "caption": "Runtime attachment does not require passing system-level authority to an ordinary application."
+      },
+      "diagram": {
+        "heading": "Separate attachment responsibility with a sidecar",
+        "code": "flowchart TD\n  A[Storage attachment request] --> B[Volume attachment sidecar]\n  B --> C[Authorized external storage]\n  C --> D[Attached volume]\n  E[Running application] -->|Read and write| D\n  B -. Manage attachment lifecycle .-> D",
+        "caption": "Logical responsibilities: the application uses the attached data, while the attachment component manages the volume lifecycle."
+      },
+      "quote": "There was no reason for a volume and its application to have the same lifecycle.",
+      "sourceLinks": [
+        {
+          "label": "Secure Volume Hot-plugging for Containers, ACM Middleware 2020",
+          "url": "https://doi.org/10.1145/3429357.3430523"
+        },
+        {
+          "label": "Middleware 2020 conference program (December 9)",
+          "url": "https://2020.middleware-conference.org/conference-program.html"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "jupyter-gateway-session-recovery",
+      "separating-spark-submit-from-gateway"
+    ]
+  },
+  {
+    "slug": "msa-for-etl-pipelines",
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2022-01-01",
+    "dateKind": "historical",
+    "cover": "archive-etl.svg",
+    "ko": {
+      "title": "ETL Pipeline 개발에도 필요했던 MSA",
+      "summary": "파이프라인을 늘릴 때마다 새로운 코드를 쓰는 대신, 작업의 정의와 실행을 분리하는 구조를 고민했다.",
+      "alt": "공통 파이프라인 정의와 실행 책임을 나눈 구조",
+      "caption": "하나의 실행 흐름에서 각 작업에 맞는 처리기를 선택할 수 있다.",
+      "sections": [
+        {
+          "title": "파이프라인 하나를 추가하는 일",
+          "paragraphs": [
+            "2021년부터 데이터 플랫폼에서 메타데이터 기반의 파이프라인 프레임워크를 설계했다. ETL 개발이 데이터를 잘 옮기는 코드 하나를 짜는 데서 끝나면 좋겠지만, 소스 하나가 추가될 때마다 설정하고 배포하고 운영할 대상도 함께 늘어난다. 이 과정 자체를 줄여야 했다.",
+            "예를 들어 매일 DB에서 테이블을 읽어 분석 환경으로 보내는 작업과, 특정 경로에 쌓인 파일을 읽어 변환하는 작업은 다르다. 그렇다고 두 작업의 스케줄 관리, 실행 결과 확인, 실패 시 대응 방식까지 전부 달라야 할까? 나는 이 공통 부분부터 떼어내고 싶었다."
+          ]
+        },
+        {
+          "title": "ETL에서 MSA가 필요한 지점",
+          "paragraphs": [
+            "서비스를 Extract, Transform, Load라는 이름으로 무조건 세 개로 쪼개는 건 별 의미가 없다고 본다. 실제로 나눌 기준은 달라지는 이유다. 소스 시스템에 접근하는 방식, 계산하는 방식, 결과를 저장하는 방식은 서로 다른 이유로 바뀐다. 각 부분의 배포 주기와 필요한 자원도 다를 수 있다.",
+            "파이프라인 정의와 실행 순서를 관리하는 쪽은 이런 세부 구현을 알 필요가 없다. 정의에 들어 있는 작업 종류와 파라미터를 읽고, 그 작업을 수행할 처리기를 호출하면 된다. 처리기는 별도의 책임을 가지되 실행 식별자, 입력과 출력, 상태처럼 서로 약속한 정보는 지켜야 한다."
+          ]
+        },
+        {
+          "title": "Polyglot보다 중요한 공통 약속",
+          "paragraphs": [
+            "작업이 SQL로 끝나면 굳이 분산 계산 엔진을 띄울 필요가 없다. 비교적 단순한 데이터 이동과 대규모 변환에 반드시 같은 언어나 런타임을 써야 하는 것도 아니다. 반대로 모든 처리기를 각자 하고 싶은 대로 만들면 그 복잡함은 운영하는 사람에게 돌아온다.",
+            "그래서 공통화를 할 범위가 중요하다. 작업 정의와 실행 상태를 다루는 약속은 공통으로 두고, 계산 방식은 적합한 도구에게 맡기는 것이다. 큰 데이터 자체를 서비스 간 API 호출로 계속 전달하기보다는 저장 위치나 처리할 대상을 전달하고 데이터는 처리기에서 읽고 쓰도록 구성할 수 있다."
+          ]
+        },
+        {
+          "title": "분리할수록 챙겨야 할 것들",
+          "paragraphs": [
+            "분석용 테이블에 데이터를 적재했는데 완료 응답이 전달되기 전에 연결이 끊겼다고 해 보자. 오케스트레이터 입장에서는 실패다. 하지만 동일한 요청을 다시 보냈을 때 데이터가 두 번 들어가면 더 큰 문제가 된다. 실행 ID, 대상 파티션과 같은 기준으로 중복 실행의 영향을 제어하고, 실제 적재 상태를 확인한 다음 재시도를 결정할 수 있어야 한다.",
+            "작업마다 서비스를 따로 운영하면 네트워크 호출, 인증, 관측, 호환성 관리도 필요하다. 단순한 작업 하나를 위해 복잡한 시스템을 만들 이유는 없다. 여러 파이프라인이 공유하는 기능이나 독립적으로 확장해야 하는 부분에서 서비스 경계가 제 역할을 한다."
+          ]
+        },
+        {
+          "title": "Beyond Polyglot",
+          "paragraphs": [
+            "2022년 11월 16일 SSDC에서 발표했던 주제는 'ETL Pipeline 개발에도 필요했던 MSA'였다. 영문 제목에는 Beyond Polyglot이라는 말을 붙였다. ETL에서도 언어를 자유롭게 고르는 것 이상으로 중요한 일이 있기 때문이다.",
+            "새로운 소스가 들어오면 어떤 코드를 더 만들어야 할지보다 기존 구조에서 어떤 정의를 추가할 수 있을지를 먼저 생각하게 만드는 설계. 나는 그게 파이프라인 프레임워크를 만드는 이유라고 생각한다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "어디까지 공통화할까",
+        "columns": [
+          "관점",
+          "공통화",
+          "독립적인 책임"
+        ],
+        "rows": [
+          [
+            "작업 정의",
+            "작업 종류와 파라미터",
+            "소스·대상별 설정"
+          ],
+          [
+            "실행",
+            "실행 ID·상태·입출력 약속",
+            "커넥터와 계산 엔진"
+          ],
+          [
+            "운영",
+            "실패 확인·재시도 기준·관측",
+            "처리기별 자원과 배포"
+          ]
+        ],
+        "caption": "서로 다른 실행기를 지원하면서도 운영 방식은 제각각이 되지 않도록 한다."
+      },
+      "diagram": {
+        "heading": "메타데이터 기반 파이프라인의 역할 분리",
+        "code": "flowchart TD\n  A[파이프라인 정의] --> B[실행 순서 및 상태 관리]\n  B --> C{작업 종류}\n  C --> D[DB 추출 처리기]\n  C --> E[파일 처리기]\n  C --> F[분산 변환 처리기]\n  D --> G[공통 실행 상태와 출력 참조]\n  E --> G\n  F --> G\n  G --> B",
+        "caption": "작업 정의에 따라 실행기가 선택되고, 결과는 동일한 상태 약속을 통해 다음 작업의 입력이 된다."
+      },
+      "quote": "파이프라인을 재사용한다는 건 계산 방식까지 하나로 정하는 것이 아니라, 새 작업에도 같은 실행 약속을 적용할 수 있게 만드는 일이다.",
+      "sourceLinks": [
+        {
+          "label": "SSDC 2022 발표 다시보기 (11월 16일)",
+          "url": "https://www.ssdc.kr/stream?lang=KOR"
+        },
+        {
+          "label": "SSDC 2022 공식 프로그램",
+          "url": "https://www.ssdc.kr/sessions?lang=KOR"
+        }
+      ]
+    },
+    "en": {
+      "title": "MSA for ETL Pipeline Development, and Beyond Polyglot",
+      "summary": "Instead of writing more deployment code for every pipeline, I worked on separating how a job is defined from how it runs.",
+      "alt": "A common pipeline definition and independently responsible execution components",
+      "caption": "One orchestration flow can select the appropriate executor for each job.",
+      "sections": [
+        {
+          "title": "Adding one more pipeline",
+          "paragraphs": [
+            "Starting in 2021, I designed a metadata-driven pipeline framework for a data platform. An ETL job would be easy if it were just code that moved data correctly. But every new source also adds another thing to configure, deploy, and operate. I wanted to reduce that work.",
+            "Consider a daily job that reads database tables into an analytical environment and a job that reads and transforms files from a particular path. They are different jobs. Do their scheduling, run-status checks, and failure handling all need to be different as well? I wanted to pull out those common parts first."
+          ]
+        },
+        {
+          "title": "Where ETL needs a microservice architecture",
+          "paragraphs": [
+            "Splitting a system mechanically into three services named Extract, Transform, and Load is not particularly useful. I prefer boundaries based on what causes a component to change. The way a job accesses a source, computes a result, and stores that result can change for different reasons. Their resource requirements and deployment cycles can also differ.",
+            "The part responsible for pipeline definitions and execution order doesn't need to know these implementation details. It can read a job's type and parameters and dispatch it to the appropriate executor. Each executor has its own responsibilities, but all share agreements about run identities, inputs, outputs, and execution status."
+          ]
+        },
+        {
+          "title": "The common contract matters more than polyglot",
+          "paragraphs": [
+            "If SQL does the job, I don't need to launch a distributed computing engine. A simple transfer and a large-scale transformation need not use the same programming language or runtime. But if each executor does everything its own way, that complexity lands on the people operating the platform.",
+            "The important decision is what to standardize. Keep a common contract for job definitions and execution status, and let the appropriate tool handle the computation. Instead of repeatedly sending large datasets through service APIs, a design can pass storage locations or references to work items and let executors read and write the data directly."
+          ]
+        },
+        {
+          "title": "What separation makes me responsible for",
+          "paragraphs": [
+            "Suppose a job writes to an analytical table, then loses its connection before reporting completion. From the orchestrator's perspective it failed. Resending the request and inserting the data twice would create a bigger problem. The design must control duplicate execution using a run identity or a target partition, for instance, and be able to check the actual write before retrying.",
+            "Operating separate services also means network calls, authentication, observability, and compatibility management. I wouldn't build a complex system just to execute one simple job. Service boundaries earn their keep where several pipelines share capabilities or where one component needs to scale independently."
+          ]
+        },
+        {
+          "title": "Beyond polyglot",
+          "paragraphs": [
+            "On November 16, 2022, I spoke at SSDC on MSA for ETL Pipeline Development, and Beyond Polyglot. There is more to ETL architecture than the freedom to choose a programming language.",
+            "When a new source arrives, I would rather first ask what definition we can add to the existing architecture than what code we need to write next. That, to me, is the reason to build a pipeline framework."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "What should be standardized?",
+        "columns": [
+          "Concern",
+          "Common contract",
+          "Independent responsibility"
+        ],
+        "rows": [
+          [
+            "Job definition",
+            "Type and parameters",
+            "Source and destination configuration"
+          ],
+          [
+            "Execution",
+            "Run identity, status, inputs, outputs",
+            "Connectors and compute engines"
+          ],
+          [
+            "Operations",
+            "Failure checks, retry criteria, observability",
+            "Executor resources and releases"
+          ]
+        ],
+        "caption": "Support different executors without giving each its own operating model."
+      },
+      "diagram": {
+        "heading": "Responsibilities in a metadata-driven pipeline",
+        "code": "flowchart TD\n  A[Pipeline definition] --> B[Execution order and state]\n  B --> C{Job type}\n  C --> D[DB extraction executor]\n  C --> E[File executor]\n  C --> F[Distributed transformation executor]\n  D --> G[Common run status and output references]\n  E --> G\n  F --> G\n  G --> B",
+        "caption": "The job definition determines the executor; its results become inputs to later jobs through a common execution contract."
+      },
+      "quote": "Pipeline reuse is not about making all computation identical. It is about carrying the same execution contract into the next job.",
+      "sourceLinks": [
+        {
+          "label": "SSDC 2022 session replay (November 16)",
+          "url": "https://www.ssdc.kr/stream"
+        },
+        {
+          "label": "SSDC 2022 official program",
+          "url": "https://ssdc2022.sdc-korea.com/sessions?lang=ENG"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "separating-spark-submit-from-gateway",
+      "multi-region-key-rotation"
+    ]
+  },
+  {
+    "slug": "multi-region-key-rotation",
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2023-01-01",
+    "dateKind": "historical",
+    "cover": "archive-rotation.svg",
+    "ko": {
+      "title": "멀티 리전에서 키를 바꾸는 순서",
+      "summary": "분산 키 관리 시스템을 설계하면서 키 발급과 활성화를 구분했다. 복제는 늦어도 되지만 새 암호문을 읽을 수 없는 순간을 만들고 싶지는 않았다.",
+      "alt": "키 발급 허브와 여러 리전 사이에서 새 키의 준비 상태를 확인한 뒤 암호화에 사용하도록 전환하는 흐름",
+      "caption": "서로 다른 리전에서 새 키를 사용할 수 있는 상태를 먼저 만든 뒤 암호화에 사용할 키 버전을 변경한다.",
+      "sections": [
+        {
+          "title": "키 하나를 바꾸는데 왜 리전까지 신경 써야 할까",
+          "paragraphs": [
+            "글로벌 서비스의 암호화를 위한 분산 키 관리 시스템을 설계할 때 고민했던 문제 중 하나가 키 로테이션이었다. 키를 사용하는 요청은 각 리전에서 많이 발생하지만 새 키를 발급하거나 수명을 관리하는 일은 상대적으로 드물었다. 나는 키 발급과 활성화는 중앙에서 조정하고 조회는 각 리전에 분산하는 Hub-and-Spoke 구조로 접근했다.",
+            "예를 들어 리전 A에서 새 키로 데이터를 암호화했다고 하자. 이 데이터를 읽는 리전 B에는 아직 그 키가 도착하지 않았다면, B의 서비스나 데이터베이스가 멀쩡해도 복호화에 실패한다. 데이터 복제와 키 복제가 서로 다른 경로를 타는 이상, 데이터보다 키가 먼저 도착한다고 가정할 수는 없다.",
+            "결국 키가 생성됐다는 사실과 그 키로 암호화를 시작해도 괜찮다는 사실은 다른 이야기였다."
+          ]
+        },
+        {
+          "title": "발급하고, 배포하고, 확인하고, 활성화한다",
+          "paragraphs": [
+            "내가 선택한 순서는 간단했다. 새 키를 발급하고 필요한 리전에 배포한 뒤 준비 여부를 확인한다. 그 키를 사용해야 하는 리전이 모두 준비된 시점에만 신규 암호화에 사용할 수 있도록 활성화한다.",
+            "모든 키를 모든 리전에 복제할 필요는 없다. 어떤 서비스를 어느 리전에서 제공하는지에 따라 키가 필요한 범위도 다를 수 있다. 여기서 기다려야 하는 대상은 그 키를 사용할 수 있도록 정해진 리전이다.",
+            "준비 여부를 확인할 때는 단순히 복제 요청이 접수됐는지가 아니라 실제로 허용된 리전에서 해당 버전을 읽고 사용할 수 있는 상태인지가 중요하다. 준비가 지연된 리전이 있으면 활성화도 미룬다. 키 발급을 성공시켰다고 해서 암호화 트래픽까지 새 버전으로 넘길 이유는 없었다."
+          ]
+        },
+        {
+          "title": "암호화와 복호화의 조건을 따로 본다",
+          "paragraphs": [
+            "새 데이터를 암호화하는 쪽은 현재 활성 버전을 고르면 된다. 반면 복호화하는 쪽에서는 지금 활성화된 버전이 아니라 해당 데이터가 암호화될 때 사용한 키를 찾아야 한다. 암호문에 키 ID나 버전을 함께 기록하는 이유이기도 하다.",
+            "새 키가 활성화됐다는 정보가 리전마다 전파되는 데 걸리는 시간은 다를 수 있다. 준비 단계를 먼저 끝내 놓으면 전환 정보를 아직 받지 않은 리전에서도, 이미 새 키를 사용하는 곳에서 생성된 암호문을 읽을 수 있도록 설계할 수 있다. 물론 기존 키로 보호된 데이터도 계속 읽을 수 있어야 하므로 복호화용 키의 보존과 폐기는 별도로 관리해야 한다.",
+            "이렇게 모아 보면 신규 암호화에 쓸 버전을 결정하는 일과 과거 데이터를 읽을 수 있는 상태를 유지하는 일은 같은 키 수명 관리 안에서도 제약 조건이 다르다."
+          ]
+        },
+        {
+          "title": "모든 요청이 기다릴 필요는 없다",
+          "paragraphs": [
+            "리전 하나가 준비되지 못하면 새 키로 바꾸는 일정은 늦어진다. 정기 로테이션을 할 때 기존 키가 여전히 사용 가능하다면 그 키로 처리를 이어갈 수 있다. 키가 유출돼 즉시 사용을 멈춰야 하는 경우에는 다른 정책이 필요하다.",
+            "이 구조의 장점은 준비 상태를 확인하는 작업이 키 로테이션 경로에 한정된다는 것이다. 데이터의 매 암복호화 요청마다 여러 리전이 합의할 필요는 없다. 자주 일어나는 일을 지연시키지 않고 가끔 일어나는 상태 변경에 필요한 조정을 넣는 쪽을 택했다.",
+            "분산 시스템을 설계하면서 모든 데이터에 강한 일관성을 요구하기보다, 어떤 이벤트가 어느 이벤트보다 먼저 일어나야 하는지를 찾는 일이 중요하다고 느꼈다. 이 문제에서는 그 순서가 곧 암호화 서비스의 안전한 전환 조건이었다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "같은 키, 서로 다른 사용 조건",
+        "columns": [
+          "상태",
+          "신규 암호화",
+          "복호화"
+        ],
+        "rows": [
+          [
+            "기존 버전만 활성",
+            "기존 키 사용",
+            "암호문에 해당하는 키"
+          ],
+          [
+            "새 버전 준비 중",
+            "기존 키 사용",
+            "준비된 버전 중 암호문에 해당하는 키"
+          ],
+          [
+            "필요한 리전 모두 준비",
+            "새 버전 활성화 가능",
+            "기존·새 키 모두 조회 가능"
+          ],
+          [
+            "새 버전 활성화",
+            "새 버전 사용 (전환 전 리전은 기존 버전)",
+            "암호문에 지정된 유효한 키 사용"
+          ]
+        ],
+        "caption": "정기 로테이션에서 기존 키가 여전히 유효하고 권한이 있다는 전제하에, 신규 암호화의 버전 전환과 복호화 가능성을 분리한다."
+      },
+      "diagram": {
+        "heading": "멀티 리전 키 활성화 흐름",
+        "code": "flowchart TD\n  A[새 키 버전 발급] --> B[필요한 리전에 배포]\n  B --> C{모든 대상 리전 준비 완료?}\n  C -- 아니오 --> D[기존 버전 유지]\n  D --> C\n  C -- 예 --> E[새 버전을 활성화]\n  E --> F[새 데이터 암호화]\n  G[복호화 요청] --> H[암호문에 해당하는 유효한 키 조회]",
+        "caption": "복제를 마치기 전에 활성화하지 않는다. 복호화 요청은 활성화 순서와 별개의 경로로, 암호문에 사용된 유효한 키를 찾는다."
+      },
+      "quote": "키가 생성됐다는 사실과 그 키로 암호화를 시작해도 괜찮다는 사실은 다른 이야기였다.",
+      "sourceLinks": [
+        {
+          "label": "AWS KMS: 수동 키 로테이션",
+          "url": "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys-manually.html"
+        },
+        {
+          "label": "Google Cloud KMS: 키 버전의 상태",
+          "url": "https://docs.cloud.google.com/kms/docs/key-states"
+        }
+      ]
+    },
+    "en": {
+      "title": "The order of key rotation across regions",
+      "summary": "While designing a distributed key management system, I separated issuing a key from activating it. Replication can take time; newly encrypted data should not become unreadable while it catches up.",
+      "alt": "A key issuance hub distributes a new key version and checks readiness across regions before activation for encryption",
+      "caption": "Make the new key usable in every required region before changing the version selected for encryption.",
+      "sections": [
+        {
+          "title": "Why does changing one key involve multiple regions?",
+          "paragraphs": [
+            "One of the problems I considered while designing a distributed key management system for global services was key rotation. Key requests were common in each region, while issuing and managing the lifecycle of new keys happened far less often. I used a hub-and-spoke approach: coordinate issuance and activation centrally and distribute reads across regions.",
+            "Suppose a service in region A encrypts data with a new key. If the data arrives in region B before the key does, decryption may fail even though the service and its database are perfectly healthy. Data and keys can travel along different replication paths, so I could not assume the key would arrive first.",
+            "Having created a key and being able to start encrypting with it turned out to be two different things."
+          ]
+        },
+        {
+          "title": "Issue, distribute, verify, activate",
+          "paragraphs": [
+            "The order I chose was simple. Issue the new key, distribute it to the required regions, and check that it is ready. Only once all the regions that need it are ready should it become eligible for new encryption.",
+            "Not every key needs to be replicated into every region. The regions that need a key may vary with where a service is offered. The set I need to wait for is the one in which that key is intended to be used.",
+            "The readiness check should establish that the relevant version can actually be retrieved and used in an authorized region, rather than merely that a replication request was accepted. If one of those regions is late, activation waits. Successfully issuing the key is not a reason to move encryption traffic to the new version yet."
+          ]
+        },
+        {
+          "title": "Give encryption and decryption different conditions",
+          "paragraphs": [
+            "For new encryption, select the currently active version. For decryption, find the key that protected the data, not the one that happens to be active today. That is why a ciphertext can carry the corresponding key ID or version identifier.",
+            "The news that a new key has become active can reach different regions at different times. Completing preparation first lets us design for a region that has not yet received the activation update to read data encrypted with the new key elsewhere. Data protected with the old key still needs to be readable, so retaining and eventually retiring decryption keys is a separate consideration.",
+            "Both decisions belong to key lifecycle management, but choosing the key for new encryption and keeping past data readable have different constraints."
+          ]
+        },
+        {
+          "title": "Not every request needs to wait",
+          "paragraphs": [
+            "If one region is not ready, the switch to the new key is delayed. During routine rotation, if the old key remains permitted, the service can keep using it. An incident requiring an immediate stop to the use of a compromised key calls for a different policy.",
+            "The advantage of this structure is that readiness checks are confined to the rotation path. Every individual encryption or decryption request does not need agreement from multiple regions. I chose to put the coordination where the infrequent state change occurs rather than slowing down the common operation.",
+            "In designing distributed systems, I found it more useful to identify which events must precede which others than to demand strong consistency for every piece of data. Here, that ordering was the condition for switching keys safely."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "One key, different conditions for use",
+        "columns": [
+          "State",
+          "New encryption",
+          "Decryption"
+        ],
+        "rows": [
+          [
+            "Only old version active",
+            "Use old key",
+            "Key corresponding to the ciphertext"
+          ],
+          [
+            "New version preparing",
+            "Use old key",
+            "Ready key matching the ciphertext"
+          ],
+          [
+            "All required regions ready",
+            "New version eligible for activation",
+            "Both old and new keys retrievable"
+          ],
+          [
+            "New version active",
+            "Use new version (old until switch propagates)",
+            "Use the valid key specified by ciphertext"
+          ]
+        ],
+        "caption": "For routine rotation, assuming the old key remains valid and authorized, switching the encryption version is separate from the ability to decrypt."
+      },
+      "diagram": {
+        "heading": "Multi-region key activation flow",
+        "code": "flowchart TD\n  A[Issue new key version] --> B[Distribute to required regions]\n  B --> C{All target regions ready?}\n  C -- No --> D[Keep old version]\n  D --> C\n  C -- Yes --> E[Activate new version]\n  E --> F[Encrypt new data]\n  G[Decryption request] --> H[Retrieve valid key matching ciphertext]",
+        "caption": "Do not activate before replication is ready. Decryption follows a separate path, finding the valid key originally used for the ciphertext."
+      },
+      "quote": "Having created a key and being able to start encrypting with it turned out to be two different things.",
+      "sourceLinks": [
+        {
+          "label": "AWS KMS: Rotate keys manually",
+          "url": "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys-manually.html"
+        },
+        {
+          "label": "Google Cloud KMS: Key version states",
+          "url": "https://docs.cloud.google.com/kms/docs/key-states"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "keyless-multicloud-authentication",
+      "msa-for-etl-pipelines"
+    ]
+  },
+  {
+    "slug": "keyless-multicloud-authentication",
+    "kind": "explainer",
+    "category": "architecture",
+    "date": "2023-01-01",
+    "dateKind": "historical",
+    "cover": "archive-auth.svg",
+    "ko": {
+      "title": "멀티 클라우드에서 인증키 없이 연동하기",
+      "summary": "AWS와 GCP의 신원을 검증하는 방법은 달랐다. 공통 인증 인터페이스를 구현하면서, 인증 정보를 등록하는 사람의 입장도 생각해야 했다.",
+      "alt": "AWS의 서명된 STS 요청과 GCP의 ID 토큰이 각기 검증된 뒤 공통 권한 검사로 연결되는 구조",
+      "caption": "클라우드별 신원 증명은 다르게 처리하되, 검증된 주체에 대한 서비스 권한은 한 곳에서 판단한다.",
+      "sections": [
+        {
+          "title": "인증키 없이 연동하고 싶었다",
+          "paragraphs": [
+            "분산 키 관리 시스템을 설계하면서 AWS, GCP, Credential 기반 인증 연동을 직접 구현했다. 프로젝트를 리드하면서도 이런 설계는 내가 코드로 확인하고 싶었다.",
+            "AWS와 GCP에서 실행하는 애플리케이션은 이미 클라우드가 관리하는 신원이 있다. 다른 서비스에 접근하기 위해 별도의 장기 인증키까지 발급받는다면 개발자나 운영자가 관리해야 할 비밀이 하나 더 늘어난다. 기존 신원을 증명하는 방식으로 연동하고 싶었다. Credential 방식도 따로 지원하되, 클라우드 신원을 쓸 수 있는 경로에서는 새 장기 키를 배포하지 않는 것이 목표였다."
+          ]
+        },
+        {
+          "title": "AWS는 서명된 요청, GCP는 서명된 토큰",
+          "paragraphs": [
+            "AWS에서는 실행 환경에 부여된 IAM Role의 임시 자격증명으로 STS GetCallerIdentity 요청을 서명한 URL을 생성하도록 했다. 인증 서버가 그 요청을 AWS STS에 전달하면 AWS가 서명을 검증하고 호출 주체의 신원을 반환한다. 원래의 비밀키를 인증 서버로 보낼 필요가 없다. 호출자가 주장하는 이름만 믿는 것과는 다르다. 지금 다시 설계한다면 검증 대상과 유효기간을 제한해 서명된 요청의 재사용 위험도 함께 관리하고 싶다.",
+            "GCP에서는 Google이 발행하는 OIDC ID Token을 사용했다. 인증 서버가 Google의 공개키로 JWT 서명을 검증할 수 있어서 매 인증마다 Google API를 호출할 필요는 없다. 발행자(iss), 대상(aud), 만료(exp)도 확인해야 한다. 공개키를 영구히 저장하는 것은 피하고 HTTP 응답의 Cache-Control 수명에 맞춰 받아오는 방식으로 인증서 캐시를 관리했다.",
+            "두 방식의 차이는 공통 인터페이스 뒤에 두었다. AWS의 경우 검증 요청에 필요한 네트워크 호출이 생기고, GCP의 경우 키 캐시가 있으면 로컬에서 토큰을 검증할 수 있다. 캐시 갱신과 키 회전 실패 역시 다룰 일이다. 어느 경우든 신원 확인에 성공했다고 해서 그것만으로 서비스 접근 권한을 부여할 수는 없다."
+          ]
+        },
+        {
+          "title": "등록하는 사람의 눈에는 다르게 보였다",
+          "paragraphs": [
+            "구현 자체보다 의외로 어려웠던 일이 인증 정보를 어떻게 등록할지 정하는 것이었다. Keyless 인증 정보 등록 화면을 처음에는 사람들이 잘 이해하지 못했다. 클라우드에서 이미 보고 있는 Service Account 이름을 등록할 수 있게 바꿨고, GCP에서는 토큰의 이메일 정보를 인증 주체와 연결했다.",
+            "그때 고려해야 할 제약이 하나 더 있었다. 연동되는 GCP 인프라와 내가 관리하는 시스템은 별개였다. 다른 프로젝트에 있는 Service Account를 내 시스템이 IAM API로 조회할 권한은 없었다. 사용자에게 익숙한 계정 이름을 받는 선택은 그 권한 경계 안에서 연동하기 쉽게 만드는 방법이기도 했다."
+          ]
+        },
+        {
+          "title": "다시 만든다면 신원과 권한을 구분할 것 같다",
+          "paragraphs": [
+            "돌아보면 서비스 계정의 이메일보다 OIDC 토큰의 sub를 내부 식별자로 쓰는 편이 낫다. 이메일은 계정이 삭제되고 같은 이름으로 재생성되면 다시 쓰일 수 있지만, Google이 발행한 서비스 계정 토큰의 sub는 그 계정의 고유 ID다.",
+            "그렇다고 다른 프로젝트의 IAM을 조회하는 권한을 받아올 필요는 없다. 유효한 토큰이 제시되면 그 안에서 sub를 확인할 수 있다. 문제는 그 ID를 누가 어떤 서비스 권한에 연결할 수 있느냐는 것이다. 등록된 이름으로 처음 들어온 토큰의 sub를 무조건 기억하는 것이 아니라, 권한 있는 관리자가 검증된 신원을 등록하도록 하고 싶다. 사용자에게 보이는 이름은 그대로 두면서 내부 권한의 기준을 바꾸는 셈이다.",
+            "인증 방식은 안전하게 설계해야 하고, 등록 과정은 사용하는 사람이 이해할 수 있어야 한다. 당시에는 그 두 요구를 함께 만족시키는 데에도 꽤 많은 설계가 필요했다."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "신원 증명은 다르고, 권한 판단은 같다",
+        "columns": [
+          "인증 방식",
+          "신원 검증",
+          "설계할 부분"
+        ],
+        "rows": [
+          [
+            "AWS IAM",
+            "서명된 GetCallerIdentity 요청을 STS에서 검증",
+            "외부 호출 비용·유효기간·서비스 권한 매핑"
+          ],
+          [
+            "Google OIDC",
+            "Google 공개키로 ID Token 로컬 검증",
+            "공개키 갱신·토큰 대상·고유 주체 매핑"
+          ],
+          [
+            "Credential",
+            "별도의 등록 자격증명 검증",
+            "발급·보관·회전과 서비스 권한 매핑"
+          ]
+        ],
+        "caption": "AWS와 GCP의 인증 비용을 같은 방법으로 줄일 수는 없다. 대신 인증 이후의 권한 판단은 공통화할 수 있다."
+      },
+      "diagram": {
+        "heading": "클라우드별 검증과 공통 권한 검사",
+        "code": "flowchart TD\n  A[AWS 애플리케이션] --> B[서명된 STS 요청]\n  B --> C[AWS STS 검증]\n  D[GCP 애플리케이션] --> E[OIDC ID Token]\n  E --> F[서명 및 클레임 검증]\n  G[Google 공개키 캐시] --> F\n  C --> H[검증된 신원]\n  F --> H\n  H --> I{등록된 서비스 권한?}\n  I -- 예 --> J[서비스 요청 허용]\n  I -- 아니오 --> K[접근 거부]",
+        "caption": "증명된 주체를 공통 권한 검사에 넘기는 흐름. 계정 등록은 검증 과정과 별개의 권한 부여 행위다."
+      },
+      "quote": "클라우드마다 다른 인증 방식을 다루면서도, 사용하는 사람에게 그 복잡성을 그대로 넘기고 싶지는 않았다.",
+      "sourceLinks": [
+        {
+          "label": "AWS STS · GetCallerIdentity",
+          "url": "https://docs.aws.amazon.com/STS/latest/APIReference/API_GetCallerIdentity.html"
+        },
+        {
+          "label": "Google Cloud · AWS Workload Identity Federation",
+          "url": "https://cloud.google.com/iam/docs/workload-identity-federation-with-other-clouds"
+        },
+        {
+          "label": "Google · OpenID Connect",
+          "url": "https://developers.google.com/identity/openid-connect/openid-connect"
+        },
+        {
+          "label": "Google Cloud · 서비스 계정 ID Token",
+          "url": "https://cloud.google.com/docs/authentication/token-types#service_account_id_tokens"
+        },
+        {
+          "label": "관련 발표 · 멀티 클라우드를 아우르는 힘, GCP의 인증 전략 알아보기",
+          "url": "https://www.youtube.com/watch?v=lHx8-XStvWM"
+        }
+      ]
+    },
+    "en": {
+      "title": "Keyless authentication across clouds",
+      "summary": "AWS and GCP proved workload identity in different ways. While implementing a common authentication interface, I also had to think about the engineer registering those identities.",
+      "alt": "Signed AWS STS requests and GCP ID tokens are verified separately before reaching a shared authorization check",
+      "caption": "Handle identity proof differently for each cloud, then make the service authorization decision in one place.",
+      "sections": [
+        {
+          "title": "I wanted an integration without another key",
+          "paragraphs": [
+            "While designing a distributed key management system, I personally implemented the AWS, GCP and credential-based authentication integrations. I was leading the project, but this was the kind of design I wanted to work through in code myself.",
+            "Applications running on AWS and GCP already have identities managed by their clouds. Issuing another long-lived credential just to access a different service gives developers and operators one more secret to manage. I wanted the integration to rely on proof of the existing identity instead. I supported a separate credential-based route, but the goal for the cloud-native paths was to avoid distributing new long-lived keys."
+          ]
+        },
+        {
+          "title": "A signed request on AWS, a signed token on GCP",
+          "paragraphs": [
+            "On AWS, the application used the temporary credentials of its IAM role to generate a signed URL for an STS GetCallerIdentity request. The authentication server sent that request to AWS STS, which verified the signature and returned the caller's identity. The original secret key did not need to be sent to my authentication server. That is quite different from accepting a name asserted by the caller. If I designed this again, I would explicitly limit the intended recipient and validity period to address replay risk.",
+            "On GCP, I used an OIDC ID token issued by Google. The authentication server could verify its JWT signature against Google's public keys without calling a Google API for every authentication. The issuer (iss), audience (aud), and expiration (exp) also need to be checked. Rather than keeping the keys indefinitely, I managed the certificate cache according to the lifetime advertised in the HTTP Cache-Control response header.",
+            "I kept these differences behind a common interface. AWS requires a network call for this verification path; GCP can verify the token locally when the relevant key is cached. Cache refreshes and failures around key rotation still have to be handled. Neither successful verification, on its own, gives a caller permission to access the service."
+          ]
+        },
+        {
+          "title": "Registration looked different to its users",
+          "paragraphs": [
+            "An unexpectedly tricky part was deciding how engineers should register their authentication information. People did not understand the original keyless registration interface. I changed it so they could register the Service Account name they already recognized, and on GCP used the email in the token to associate the request with a registered identity.",
+            "There was another constraint. The GCP infrastructure integrating with the service and the system I managed were separate. My system did not have permission to look up Service Accounts through IAM in other projects. Accepting a familiar account name was also a way to make the integration approachable within that permission boundary."
+          ]
+        },
+        {
+          "title": "What I would change about identity and authorization",
+          "paragraphs": [
+            "Looking back, I would rather use the OIDC token's sub than the service account email as the internal identifier. The email can be reused if an account is deleted and another is created with the same name. The sub of a Google-issued service account ID token identifies the particular account.",
+            "Getting permission to query another project's IAM is not required to learn that identifier. A valid token already carries it. The actual question is who is allowed to bind that identity to a service permission. Rather than automatically remembering the sub from the first token that arrives under a registered name, I would have an authorized administrator approve a verified identity binding. The name displayed to the user could stay the same while the identifier used for authorization changes.",
+            "Authentication needs to be secure, and the people setting it up need to understand the registration process. Getting both right required quite a bit of design in its own right."
+          ]
+        }
+      ],
+      "info": {
+        "heading": "Different identity proofs, a shared authorization decision",
+        "columns": [
+          "Authentication method",
+          "Identity verification",
+          "Design considerations"
+        ],
+        "rows": [
+          [
+            "AWS IAM",
+            "STS verifies a signed GetCallerIdentity request",
+            "Remote call cost, expiry, service permission mapping"
+          ],
+          [
+            "Google OIDC",
+            "Local verification of an ID token using Google's public key",
+            "Key refresh, token audience, stable subject mapping"
+          ],
+          [
+            "Credential",
+            "Validate a separately registered credential",
+            "Issuance, storage, rotation, permission mapping"
+          ]
+        ],
+        "caption": "The two cloud paths have different verification costs. Authorization can still follow a common policy."
+      },
+      "diagram": {
+        "heading": "Cloud-specific verification and a shared authorization check",
+        "code": "flowchart TD\n  A[AWS application] --> B[Signed STS request]\n  B --> C[AWS STS verification]\n  D[GCP application] --> E[OIDC ID token]\n  E --> F[Signature and claim checks]\n  G[Google public key cache] --> F\n  C --> H[Verified identity]\n  F --> H\n  H --> I{Registered service permission?}\n  I -- Yes --> J[Allow service request]\n  I -- No --> K[Deny access]",
+        "caption": "A verified identity feeds into a common authorization check. Registering an account is a distinct act of granting permission."
+      },
+      "quote": "I needed to handle different cloud authentication mechanisms without handing all of that complexity straight to the user.",
+      "sourceLinks": [
+        {
+          "label": "AWS STS · GetCallerIdentity",
+          "url": "https://docs.aws.amazon.com/STS/latest/APIReference/API_GetCallerIdentity.html"
+        },
+        {
+          "label": "Google Cloud · Workload Identity Federation with AWS",
+          "url": "https://cloud.google.com/iam/docs/workload-identity-federation-with-other-clouds"
+        },
+        {
+          "label": "Google · OpenID Connect",
+          "url": "https://developers.google.com/identity/openid-connect/openid-connect"
+        },
+        {
+          "label": "Google Cloud · Service account ID tokens",
+          "url": "https://cloud.google.com/docs/authentication/token-types#service_account_id_tokens"
+        },
+        {
+          "label": "Related talk · GCP authentication strategies across multiple clouds (Korean)",
+          "url": "https://www.youtube.com/watch?v=lHx8-XStvWM"
+        }
+      ]
+    },
+    "relatedSlugs": [
+      "multi-region-key-rotation",
+      "jupyter-gateway-session-recovery"
+    ]
   }
 ]

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spark Submit을 Gateway 밖으로 빼기 | Evan’s blog</title>
+<meta name="description" content="커널은 이미 분산되어 있었지만, 커널을 띄우는 JVM은 한 Pod에 몰리고 있었다."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="index.html">
+<link rel="alternate" hreflang="en" href="../../en/posts/separating-spark-submit-from-gateway/index.html">
+<script defer src="../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 이동</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">글 목록</a></li><li><a href="../../design/index.html">디자인 시스템</a></li></ul>
+<div class="lang" aria-label="Language"><a href="index.html" lang="ko" hreflang="ko" aria-current="true">KO</a><a href="../../en/posts/separating-spark-submit-from-gateway/index.html" lang="en" hreflang="en">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← 글 목록으로</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">설명문</span><span>·</span><span>아키텍처</span><span>·</span><span class="record-date">설계 시기 <time datetime="2019">2019</time></span></div><h1>Spark Submit을 Gateway 밖으로 빼기</h1><p class="dek">커널은 이미 분산되어 있었지만, 커널을 띄우는 JVM은 한 Pod에 몰리고 있었다.</p><p class="article-byline">박은수 (Evan Park)</p></header>
+
+<nav class="toc" aria-label="목차"><span class="toc-title">목차</span><a href="#s1">01 · 커널을 띄우는 과정부터 병목이었다</a><a href="#s2">02 · 실행 요청과 실행 프로세스의 분리</a><a href="#s3">03 · 큐를 놓는다고 모든 문제가 해결되지는 않는다</a><a href="#s4">04 · 확장해야 할 것은 어디인가</a></nav>
+<div class="prose"><section id="s1"><h2>커널을 띄우는 과정부터 병목이었다</h2><p>Jupyter Enterprise Gateway를 Kubernetes에서 운영하면서 커널의 동시 시작을 부하 테스트했다. 2019년 8월 커뮤니티에 공유한 테스트는 30개의 동시 시작 요청을 Gateway가 제대로 처리하지 못하는 상황이었다. 실제 커널은 각각 별도의 Pod에서 실행되고 있었는데도 말이다.</p><p>Spark 커널을 생성하기 위해 Gateway가 spark-submit을 실행하면 JVM 프로세스가 생긴다. 요청이 몰리면 이 JVM들도 Gateway Pod 안에 몰린다. 커널의 실행 자원을 분리했지만, 그 커널을 띄우는 데 필요한 자원은 여전히 한곳에 있었던 것이다.</p></section><section id="s2"><h2>실행 요청과 실행 프로세스의 분리</h2><p>Gateway를 늘릴 수 있다면 어느 정도 부하를 분산할 수 있다. 하지만 Gateway는 커널 연결과 세션 상태를 관리하는 컴포넌트라 단순히 복제 수를 늘리기 어려웠다. 각 커널 시작 요청마다 별도 Pod에서 spark-submit을 실행하는 방식과 Submitter를 별도 컴포넌트로 두는 방식을 커뮤니티에서 논의했다.</p><p>내가 회사에서 도입해 운영한 방식은 메시지 큐를 사이에 두는 것이었다. Gateway가 커널 생성 요청을 큐에 전달하고 별도의 Submitter가 이를 받아 spark-submit을 실행하도록 했다. 이렇게 하면 Gateway의 규모와 Submitter의 동시 실행 수를 별개로 조절할 수 있다. Gateway가 커널과 통신하는 역할은 그대로 남겨둔다.</p></section><section id="s3"><h2>큐를 놓는다고 모든 문제가 해결되지는 않는다</h2><p>메시지 큐는 부하를 없애는 장치가 아니다. 무거운 실행을 다른 곳에 맡기고 처리량을 제어할 수 있도록 만드는 장치다. 요청이 처리되지 않고 쌓일 수도 있으니 큐 대기 시간과 커널 준비 시간을 나누어 보는 것이 중요하다. 대기열이나 실행 동시성의 한계도 정해야 한다.</p><p>한 가지 더 생각할 것은 실패다. Submitter가 실행 요청을 보낸 뒤 결과를 기록하기 전에 죽는 경우 같은 요청의 재처리로 커널이 중복 생성될 수 있다. 요청 ID를 유지하고 기존 실행 여부를 확인한 뒤 재시도하는 식으로 설계해야 한다. 큐 전달 자체가 성공했다고 해서 커널 생성까지 성공한 것은 아니다.</p></section><figure class="visual"><div class="visual-head"><h3>확장 단위의 변화</h3><span class="badge">한눈에 보기</span></div><div class="info-compare"><table aria-label="확장 단위의 변화"><thead><tr><th scope="col">구성</th><th scope="col">Gateway 내부 실행</th><th scope="col">Submitter 분리</th></tr></thead><tbody><tr><td data-label="구성">커널 실행</td><td data-label="Gateway 내부 실행">별도 Pod</td><td data-label="Submitter 분리">별도 Pod</td></tr><tr><td data-label="구성">spark-submit JVM</td><td data-label="Gateway 내부 실행">Gateway Pod 내 생성</td><td data-label="Submitter 분리">Submitter에서 실행</td></tr><tr><td data-label="구성">동시 실행 제어</td><td data-label="Gateway 내부 실행">Gateway 자원 한계에 묶임</td><td data-label="Submitter 분리">Submitter별 동시성 제한</td></tr><tr><td data-label="구성">확장 단위</td><td data-label="Gateway 내부 실행">연결 관리와 실행 요청이 함께 확장</td><td data-label="Submitter 분리">두 컴포넌트를 독립적으로 확장</td></tr><tr><td data-label="구성">추가 운영 고려</td><td data-label="Gateway 내부 실행">Gateway 프로세스 자원</td><td data-label="Submitter 분리">큐 지연, 실패 복구, 중복 실행 방지</td></tr></tbody></table></div><figcaption>커널 실행 위치를 바꾼 것이 아니라 커널을 생성하는 프로세스의 위치를 바꾼 것이다.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>실행을 분리한 구조</h3><span class="badge">Mermaid · 흐름</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+  N[Notebook] --&gt;|커널 생성 요청| G[Enterprise Gateway]
+  G --&gt; Q[메시지 큐]
+  Q --&gt; S1[Submitter 1]
+  Q --&gt; S2[Submitter 2]
+  S1 --&gt;|spark-submit| K1[Kernel Pod 1]
+  S2 --&gt;|spark-submit| K2[Kernel Pod 2]
+  G &lt;--&gt;|커널 연결| K1
+  G &lt;--&gt;|커널 연결| K2</pre></div><details class="diagram-code"><summary>Mermaid 원본 보기</summary><pre>flowchart TD
+  N[Notebook] --&gt;|커널 생성 요청| G[Enterprise Gateway]
+  G --&gt; Q[메시지 큐]
+  Q --&gt; S1[Submitter 1]
+  Q --&gt; S2[Submitter 2]
+  S1 --&gt;|spark-submit| K1[Kernel Pod 1]
+  S2 --&gt;|spark-submit| K2[Kernel Pod 2]
+  G &lt;--&gt;|커널 연결| K1
+  G &lt;--&gt;|커널 연결| K2</pre></details><figcaption>Gateway의 연결 관리와 JVM 실행 부하의 확장 단위를 분리했다.</figcaption></figure><section id="s4"><h2>확장해야 할 것은 어디인가</h2><p>이미 분산된 시스템에서도 병목은 남는다. 실행하는 컴포넌트만 살펴보면 실행을 시작하는 컴포넌트를 놓치기 쉽다. 커널의 실행 용량과 커널을 생성하는 처리량은 서로 다른 문제였다.</p><p>이 경험 이후에는 리소스를 만들거나 작업을 실행하는 요청 경로도 독립적인 확장 단위로 볼 필요가 있다고 생각했다.</p></section><blockquote>커널의 실행 용량과 커널을 생성하는 처리량은 서로 다른 문제였다.</blockquote>
+<ul class="article-source"><li><a href="https://discourse.jupyter.org/t/scalable-enterprise-gateway/2014" rel="noopener noreferrer">2019년 8월 29일 Jupyter 커뮤니티 논의 ↗</a></li><li><a href="https://github.com/jupyter-server/enterprise_gateway/issues/732" rel="noopener noreferrer">Enterprise Gateway Issue #732 ↗</a></li></ul></div>
+</article>
+<aside class="related"><h3>함께 읽으면 좋은 글</h3><ul><li><a href="../jupyter-gateway-session-recovery/index.html">Jupyter Gateway가 죽어도 커널은 살아 있다</a></li><li><a href="../msa-for-etl-pipelines/index.html">ETL Pipeline 개발에도 필요했던 MSA</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>박은수 (Evan Park)</div><div>개발하고 일하면서 배운 것들.</div></div></footer>
+</body></html>

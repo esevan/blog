@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Attaching storage to a running container, safely | Evan’s blog</title>
+<meta name="description" content="Connecting a volume without replacing a container called for separating the authority to mount it from the authority to use it."><meta name="theme-color" content="#f9f7f1">
+<link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/style.css">
+<link rel="alternate" hreflang="ko" href="../../../posts/secure-volume-hot-plugging/index.html">
+<link rel="alternate" hreflang="en" href="index.html">
+<script defer src="../../../assets/vendor/mermaid.min.js"></script>
+<script defer src="../../../assets/diagram.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-head">
+<nav class="site-nav wrap" aria-label="Main">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">E.</span><span>Evan’s blog<small>EVAN PARK · DEV NOTES</small></span></a>
+<ul><li><a href="../../index.html">Writing</a></li><li><a href="../../design/index.html">Design system</a></li></ul>
+<div class="lang" aria-label="Language"><a href="../../../posts/secure-volume-hot-plugging/index.html" lang="ko" hreflang="ko">KO</a><a href="index.html" lang="en" hreflang="en" aria-current="true">EN</a></div>
+</nav>
+</header>
+<main id="main" class="wrap article">
+<a class="breadcrumb" href="../../index.html">← All writing</a>
+<article>
+<header class="article-head"><div class="meta"><span class="kind explainer">Explainer</span><span>·</span><span>Architecture</span><span>·</span><span class="record-date">Design period <time datetime="2020">2020</time></span></div><h1>Attaching storage to a running container, safely</h1><p class="dek">Connecting a volume without replacing a container called for separating the authority to mount it from the authority to use it.</p><p class="article-byline">Evan Park</p></header>
+
+<nav class="toc" aria-label="On this page"><span class="toc-title">On this page</span><a href="#s1">01 · The container is already running</a><a href="#s2">02 · The ability to mount is not the right to mount</a><a href="#s3">03 · Attachment is only part of the lifecycle</a><a href="#s4">04 · Putting the experience on paper</a></nav>
+<div class="prose"><section id="s1"><h2>The container is already running</h2><p>Replacing a container is not a trivial operation when someone is running code in a notebook. Data and variables held in memory may disappear. While working on a container-based platform, I looked into how to attach external storage to a stateful application.</p><p>If the required volumes are known at startup, they can be part of the deployment specification. The interesting case is when a user needs storage such as NFS or NAS later. I wanted to attach it without replacing the running container.</p></section><section id="s2"><h2>The ability to mount is not the right to mount</h2><p>Giving a container the permissions to mount storage on its own might look straightforward. But the permissions needed to execute ordinary code differ from those needed to attach storage. That distinction matters particularly when users can run arbitrary code.</p><p>I separated the responsibility of reading and writing data from that of attaching storage. That was the reason for using a sidecar pattern. Rather than broadly elevating the application&#x27;s privileges, we handled attachment as a separate concern.</p></section><section id="s3"><h2>Attachment is only part of the lifecycle</h2><p>From an operational perspective, the important question is what happens when attachment fails. Who may attach which storage, what happens if the request arrives twice, and how should detachment work if the data is still being used? These are all questions the design has to address.</p><p>A sidecar alone is not an isolation guarantee. The namespace and privilege boundaries need to be explicit, with the application receiving only the access it needs. Adding a component also means taking responsibility for its failures and privileges.</p></section><figure class="visual"><div class="visual-head"><h3>Which responsibilities do we separate?</h3><span class="badge">At a glance</span></div><div class="info-compare"><table aria-label="Which responsibilities do we separate?"><thead><tr><th scope="col">Design choice</th><th scope="col">Benefit</th><th scope="col">Consideration</th></tr></thead><tbody><tr><td data-label="Design choice">Configure volumes at startup</td><td data-label="Benefit">Simple deployment and privilege boundary</td><td data-label="Consideration">Adding storage requires a deployment change</td></tr><tr><td data-label="Design choice">Application mounts storage itself</td><td data-label="Benefit">Flexible runtime attachment</td><td data-label="Consideration">Code execution can inherit unnecessary privileges</td></tr><tr><td data-label="Design choice">Separate attachment component</td><td data-label="Benefit">Independent application and attachment lifecycles</td><td data-label="Consideration">Manage attachment isolation, errors and detachment</td></tr></tbody></table></div><figcaption>Runtime attachment does not require passing system-level authority to an ordinary application.</figcaption></figure><figure class="visual"><div class="visual-head"><h3>Separate attachment responsibility with a sidecar</h3><span class="badge">Mermaid · flow</span></div><div class="mermaid-wrap"><pre class="mermaid">flowchart TD
+  A[Storage attachment request] --&gt; B[Volume attachment sidecar]
+  B --&gt; C[Authorized external storage]
+  C --&gt; D[Attached volume]
+  E[Running application] --&gt;|Read and write| D
+  B -. Manage attachment lifecycle .-&gt; D</pre></div><details class="diagram-code"><summary>View Mermaid source</summary><pre>flowchart TD
+  A[Storage attachment request] --&gt; B[Volume attachment sidecar]
+  B --&gt; C[Authorized external storage]
+  C --&gt; D[Attached volume]
+  E[Running application] --&gt;|Read and write| D
+  B -. Manage attachment lifecycle .-&gt; D</pre></details><figcaption>Logical responsibilities: the application uses the attached data, while the attachment component manages the volume lifecycle.</figcaption></figure><section id="s4"><h2>Putting the experience on paper</h2><p>Our approach reduced volume attachment time. We captured the lessons from about a year of operation in an ACM/IFIP Middleware 2020 Industry Track paper, which I presented on December 9, 2020.</p><p>What matters to me about the design is the separation of lifecycles rather than just the mechanics of dynamic mounting. Adding a volume need not require replacing an application in the middle of a computation. Nor does every application need the authority to mount a volume.</p></section><blockquote>There was no reason for a volume and its application to have the same lifecycle.</blockquote>
+<ul class="article-source"><li><a href="https://doi.org/10.1145/3429357.3430523" rel="noopener noreferrer">Secure Volume Hot-plugging for Containers, ACM Middleware 2020 ↗</a></li><li><a href="https://2020.middleware-conference.org/conference-program.html" rel="noopener noreferrer">Middleware 2020 conference program (December 9) ↗</a></li></ul></div>
+</article>
+<aside class="related"><h3>Related reading</h3><ul><li><a href="../jupyter-gateway-session-recovery/index.html">The Jupyter Gateway is down, but the kernel is still alive</a></li><li><a href="../separating-spark-submit-from-gateway/index.html">Moving Spark Submit out of the Gateway</a></li></ul></aside>
+</main>
+<footer><div class="wrap footer-row"><div>Evan Park</div><div>Things I’ve learned from writing code and doing the work.</div></div></footer>
+</body></html>

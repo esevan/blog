@@ -613,3 +613,40 @@ panel("decision-authority",1,turtle(83,120,.73,"worried",pose="think")+scribble_
 panel("decision-authority",2,turtle(47,122,.68,"neutral",pose="point")+turtle(268,122,.68,"worried",facing="left",pose="stand")+scribble_table(132,194,121)+scribble_doc(184,145,.80)+ground(42,206,83)+ground(265,206,85),"A manager asks the engineer about the missing evidence",(40,57),False,245)
 panel("decision-authority",3,turtle(83,120,.73,"worried",pose="sit")+scribble_table(211,203,139)+scribble_stack(226,177,.78,7)+scribble_doc(300,156,.87)+ground(80,211,87),"Turtle prepares backup plans with a larger stack of paperwork",(145,57),True,240)
 panel("decision-authority",4,turtle(83,122,.73,"happy",pose="point")+scribble_laptop(218,149,1.2)+scribble_check(302,163,1.05)+scribble_mug(329,186,.62)+scribble_table(211,203,144)+ground(80,211,88),"Turtle now has data on the desk and can make the decision independently",(145,57),False,240)
+
+
+# Engineering archive thumbnails: compact, topic-specific topologies.
+def archive_node(x,y,w,h,label,fill=MINT):
+    return r(x,y,w,h,fill,INK,8,2.2)+txt(x+w/2,y+h/2+5,label,14)
+# Reconnection: a replacement gateway hydrates the session from durable metadata.
+a=coverbase()+archive_node(85,135,110,76,"Notebook",PAPER)+archive_node(264,79,142,68,"Gateway A",LIGHT)+archive_node(264,200,142,68,"Gateway B")+archive_node(489,136,122,76,"Kernel",GOLD)
+a+=arrow(195,154,264,113,RUST,2,dash="5 4")+arrow(195,196,264,234)+arrow(406,234,489,194)+arrow(406,113,489,150,RUST,2,dash="5 4")
+a+=r(284,155,102,33,PAPER,INK,5,2)+txt(335,176,"Session",12)+arrow(335,147,335,155)+arrow(335,188,335,200)
+svg("archive-gateway.svg",700,350,a,"A replacement gateway reconnects to a surviving kernel using stored session metadata")
+# Independent launcher scaling.
+a=coverbase()+archive_node(80,139,126,68,"Gateway",PAPER)+archive_node(254,140,111,66,"Queue",GOLD)
+a+=arrow(206,173,254,173)
+for y in (90,211):
+    a+=archive_node(421,y,108,50,"Submitter")+archive_node(558,y,70,50,"Kernel",PAPER)+arrow(365,173,421,y+25)+arrow(529,y+25,558,y+25)
+svg("archive-spark.svg",700,350,a,"A queue fans launch work out to separately scalable submitters")
+# Attach storage without restarting the running app.
+a=coverbase()+archive_node(84,100,150,59,"Sidecar",GOLD)+archive_node(84,211,150,59,"Application",MINT)
+a+=r(311,118,122,108,LIGHT,INK,9,2.2)+txt(372,179,"Volume")+archive_node(510,140,103,65,"Storage",PAPER)
+a+=arrow(234,130,311,147)+arrow(234,240,311,197)+arrow(433,173,510,173)
+svg("archive-volume.svg",700,350,a,"The sidecar manages attachment while the application uses the volume")
+# Separate ETL execution units.
+a=coverbase()+archive_node(83,133,127,75,"Definition",LIGHT)+archive_node(282,133,127,75,"Orchestrator",GOLD)
+a+=arrow(210,170,282,170)
+for y,label in ((75,"Extract"),(145,"Transform"),(215,"Load")):
+    a+=archive_node(495,y,125,52,label,MINT)+arrow(409,170,495,y+26)
+svg("archive-etl.svg",700,350,a,"A shared orchestration definition dispatches independent pipeline capabilities")
+# Rotation gate: preparation before a key becomes current.
+a=coverbase()+archive_node(85,139,135,70,"New version",LIGHT)+archive_node(275,139,150,70,"Readiness",GOLD)+archive_node(484,139,130,70,"Activate",MINT)+arrow(220,174,275,174)+arrow(425,174,484,174)
+for x in (294,350,406):
+    a+=c(x,102,14,MINT,INK,2)+check(x,102,.55)+arrow(x,116,x,139)
+a+=r(285,236,130,34,PAPER,INK,5,2)+txt(350,258,"Old: decrypt",12)
+svg("archive-rotation.svg",700,350,a,"A new key version activates after readiness checks; older versions still decrypt")
+# Different proofs reach a shared authorization interface.
+a=coverbase()+archive_node(87,92,153,61,"AWS STS",PAPER)+archive_node(87,199,153,61,"GCP OIDC",PAPER)+archive_node(300,139,133,70,"Verify",GOLD)+archive_node(488,139,126,70,"Authorize",MINT)
+a+=arrow(240,122,300,157)+arrow(240,229,300,192)+arrow(433,174,488,174)
+svg("archive-auth.svg",700,350,a,"Different cloud identity proofs converge at a shared authorization boundary")
