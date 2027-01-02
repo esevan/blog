@@ -7888,5 +7888,125 @@
       "keyless-multicloud-authentication",
       "jupyter-kubernetes-kernel-templates"
     ]
+  },
+  {
+    "slug": "why-i-took-the-project",
+    "kind": "essay",
+    "category": "leadership",
+    "date": "2026-12-31",
+    "dateKind": "conversation",
+    "cover": "why-i-took-the-project.svg",
+    "comic": "taking-the-project",
+    "relatedSlugs": [
+      "who-gets-to-decide",
+      "experience-in-the-pit-of-success",
+      "what-i-valued-in-ai-era-2026"
+    ],
+    "ko": {
+      "title": "나보다 잘하는 사람이 많은데, 왜 나였을까?",
+      "summary": "처음 파트장이 됐던 과제. 좋은 기회인 동시에 잘못된 방향으로 흘러갈 수도 있는 프로젝트였다.",
+      "alt": "큰 시스템의 설계도와 그 안의 세부 구현을 나란히 놓고 연결하는 그림",
+      "caption": "큰 그림과 그 안의 세부 구현을 오가며 판단했던 경험.",
+      "sections": [
+        {
+          "title": "다들 선뜻 맡으려 하지 않았던 과제",
+          "paragraphs": [
+            "처음 파트장이 됐을 때가 생각난다. 자의 반 타의 반으로 맡게 된 과제였는데, 선뜻 하겠다는 사람이 많지는 않았다. ㅎㅎ",
+            "막상 내가 맡는다고 생각하고 고민해보니, 두 가지 생각이 들었다. 하나는 이게 나에게 너무 큰 기회라는 것. 또 하나는 이 프로젝트가 자칫 산으로 갈 수도 있겠다는 것이었다.",
+            "그래서 문득 이런 자신감이 생겼다. 내가 이 일을 맡으면 꽤 잘 해낼 수 있을 것 같은데?"
+          ]
+        },
+        {
+          "title": "하이레벨과 로우레벨 사이",
+          "paragraphs": [
+            "당시에도 우리 조직에 나보다 개발을 잘하는 사람은 많았다. 전략을 세우고 여러 조직을 설득하는 데 훨씬 능숙한 매니저들도 계셨다. 내가 어느 한쪽에서 제일 뛰어난 사람이 아니라는 건 분명했다.",
+            "그런데 그 과제에서는 두 가지를 다 챙겨야 했다. 여러 조직이 사용할 서비스의 큰 아키텍처를 그리는 것도 중요했지만, 막상 서비스 안으로 들어가면 REST API를 어떻게 설계할지, 장애가 발생해도 서비스를 어떻게 유지할지, 여러 리전에서 복합적인 작업을 어떻게 처리할지 같은 고민이 줄줄이 나왔다.",
+            "개발자가 늘어나면서 코드가 뒤죽박죽되지 않도록 프레임워크와 규칙을 정하는 것도 필요했다. 그러면서 납기는 맞춰야 했다. 이미 운영 중인 중요한 서비스들을 망가뜨리지 않으면서 말이다.",
+            "전략을 설명할 때는 상대방에게 어떤 정보가 필요한지 생각해야 하고, 구현을 설계할 때는 아주 작은 논리적 허점까지 따져봐야 한다. 내가 특히 자신 있었던 건 이 두 영역 사이를 오가면서 놓치는 부분을 챙기는 일이었던 것 같다. 나도 이런 능력이 필요하다고 느낀 만큼, 당시 매니저도 내게 그런 기대를 했던 걸까?"
+          ]
+        },
+        {
+          "title": "그때의 자신감",
+          "paragraphs": [
+            "막상 파트장이 되고 나니 커뮤니케이션도 얼마나 부족했는지, 기술적으로도 얼마나 더 배울 게 많은지 여실히 깨달았다. 그래도 프로젝트는 성공적으로 마무리했고 돌이켜보면 내 커리어에서 가장 중요한 전환점 중 하나였다.",
+            "특정 기술을 잘한다는 것, 사람을 잘 설득한다는 것. 어느 한쪽만 떼어내면 더 잘하는 사람은 얼마든지 있었다. 당시에는 그 둘을 함께 챙길 수 있다는 자신감이 나에게 기회를 잡을 용기를 줬던 것 같다.",
+            "요즘 AI 시대에 내 가치에 대해 한참 고민하다 보니, 그때의 내가 좀 떠오른다. 디테일을 놓치지 않을 만큼 깊게 들어가고, 전체를 볼 수 있을 만큼 한 발 물러서는 능력. 앞으로도 그 능력을 계속 키워봐야겠다."
+          ]
+        }
+      ],
+      "comicIntro": "첫 파트장 시절의 거북이.",
+      "comicNarration": [
+        "첫 파트장. 선뜻 맡는 사람이 없던 과제.",
+        "막상 과제를 들여다보니.",
+        "설계부터 구현, 운영까지 챙겨야 한다.",
+        "실제로 맡아보고 나니."
+      ],
+      "comicDialogue": [
+        "이거 잘하면 큰 기회인데?",
+        "잘못하면 산으로 가겠군.",
+        "내가 하면 잘할 수 있을 것 같은데!",
+        "아직 배울 게 많구나."
+      ],
+      "comicCaptions": [
+        "남들이 선뜻 맡지 않았던 일이 내게는 큰 기회로 보였다.",
+        "프로젝트가 잘못된 방향으로 흘러갈 위험도 보였다.",
+        "기술의 깊이와 전체 방향을 함께 챙길 자신감이 있었다.",
+        "성과를 내면서도 두 영역에서 더 성장해야 함을 깨달았다."
+      ],
+      "quote": "디테일을 놓치지 않을 만큼 깊게 들어가고, 전체를 볼 수 있을 만큼 한 발 물러서기."
+    },
+    "en": {
+      "title": "There Were Better Engineers Than Me. Why Was I the One?",
+      "summary": "My first project as an engineering manager looked like a huge opportunity, and one that could easily go off track.",
+      "alt": "A high-level system drawing connected to the detailed implementation beneath it",
+      "caption": "Moving between the big picture and the details of how it works.",
+      "sections": [
+        {
+          "title": "A project few people wanted to take on",
+          "paragraphs": [
+            "I remember becoming an engineering manager for the first time. Half by choice and half by circumstance, I took on a project that few people were eager to lead. :)",
+            "Once I seriously considered taking it on, two things stood out. First, this was a huge opportunity for me. Second, the project could easily go off track.",
+            "And somehow I found myself thinking: I think I could actually pull this off."
+          ]
+        },
+        {
+          "title": "Between the high level and the low level",
+          "paragraphs": [
+            "There were already plenty of developers in my organization who were better than I was. There were also managers who were much better at setting strategy and getting different teams on board. I certainly wasn't the best at either.",
+            "But this project needed both. Designing the overall architecture for a service that multiple organizations would use was important. Once you got inside each service, though, there were plenty of questions: how to design the REST APIs, how to keep the service running through failures, and how to handle complex operations across regions.",
+            "We also needed frameworks and conventions to keep the codebase from getting messy as the team grew. And we still had to meet the deadline without disrupting important services that were already running.",
+            "When explaining a strategy, I had to think about what mattered to the person listening. When designing an implementation, I had to look for the smallest holes in the logic. What I felt particularly confident about was moving between those two levels and catching things that might otherwise fall through the cracks. Perhaps my manager had seen the same need and had hoped I could fill it."
+          ]
+        },
+        {
+          "title": "The confidence I had back then",
+          "paragraphs": [
+            "Once I actually became a manager, I realized just how much I still had to learn about communication and engineering alike. We managed to deliver the project successfully, though, and looking back, it was one of the biggest turning points in my career.",
+            "Taken separately, there were always people better than me at a particular technology or at persuading others. I think my confidence that I could look after both sides gave me the courage to take that opportunity.",
+            "I've been thinking a lot about my value as an engineer in the AI era, and I keep coming back to that moment. Going deep enough to understand the details, while stepping back far enough to see the whole picture. That's an ability I'd like to keep developing."
+          ]
+        }
+      ],
+      "comicIntro": "Turtle's first engineering management assignment.",
+      "comicNarration": [
+        "My first project as a manager. Few volunteered.",
+        "Then I took a closer look.",
+        "Design, code, and operations all mattered.",
+        "Once I actually took the role..."
+      ],
+      "comicDialogue": [
+        "This is a huge opportunity.",
+        "It could go off track, too.",
+        "I think I can pull this off!",
+        "I've still got a lot to learn."
+      ],
+      "comicCaptions": [
+        "A project few wanted to lead looked like a huge opportunity.",
+        "I also saw how easily it could go in the wrong direction.",
+        "I felt confident I could look after both the big picture and the technical details.",
+        "Delivering the project also showed me how much I still needed to learn."
+      ],
+      "quote": "Go deep enough to understand the details, while stepping back far enough to see the whole picture."
+    }
   }
 ]

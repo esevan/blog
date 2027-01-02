@@ -721,3 +721,17 @@ for y in (91,144,197):
 a+=archive_box(311,131,128,78,"Batch",GOLD)+arrow(439,170,509,170)+archive_box(509,131,102,78,["Query","files"],MINT)
 svg("archive-audit-log.svg",700,350,a,"Batching and organizing audit events affects storage and query behavior")
 archive_chain("gcp-workload-identity",[["Kubernetes","identity"],["Federated","identity"],["Cloud IAM","policy"]],"A workload identity bridges Kubernetes and cloud authorization without a long-lived key")
+
+
+# An engineer connects the architecture to its implementation.
+a=coverbase(LIGHT)+r(82,84,230,183,MINT,INK,8,2.4)+r(386,84,230,183,PAPER,INK,8,2.4)
+for x,y in [(125,118),(234,118),(178,206)]:
+    a+=r(x,y,45,30,PAPER,INK,4,2)
+a+=path("M170 133H234M147 148L193 206M256 148L193 206",JADE,sw=2.8)
+a+=c(350,175,21,GOLD,INK,2.2)+arrow(312,175,329,175)+arrow(371,175,386,175)
+a+=path("M415 118H505M415 142H574M435 166H540M435 190H568M415 214H487",JADE,sw=3.2)
+svg("why-i-took-the-project.svg",700,350,a,"A whole-system design is connected to the details of its implementation")
+panel("taking-the-project",1,turtle(75,121,.75,"happy",pose="think")+scribble_stack(233,175,.85,4)+scribble_doc(297,154,1.04)+ground(72,211,91),"Turtle sees an opportunity in the assignment",(140,60),True,245)
+panel("taking-the-project",2,turtle(79,121,.75,"worried",pose="think")+scribble_node(228,161,.9)+scribble_node(339,161,.9)+ink("M241 161L277 161M289 161L326 161 M277 151L289 171M289 151L277 171",2)+ground(76,211,91),"Turtle notices a possible gap in the architecture",(142,60),True,245)
+panel("taking-the-project",3,turtle(80,121,.75,"happy",pose="point")+scribble_doc(213,143,.95)+scribble_node(277,153,.68)+scribble_node(277,181,.68)+ink("M277 162V172",1.3)+scribble_laptop(303,166,.8)+scribble_table(200,210,155)+ground(76,211,91),"Turtle considers design and implementation together",(136,60),True,250)
+panel("taking-the-project",4,turtle(80,121,.75,"neutral",pose="sit")+scribble_stack(213,179,.77,5)+scribble_laptop(280,156,1.1)+scribble_mug(340,184,.65)+scribble_table(205,211,151)+ground(76,211,91),"Turtle returns to learning with experience under his belt",(142,60),True,245)
